@@ -477,6 +477,18 @@ def test_the_topic_briefing_on_the_war_in_ukraine_can_cite_a_vetoed_draft(settin
                for v in found)
 
 
+def test_council_votes_that_tie_come_back_in_the_same_order_every_time(settings):
+    """Six votes at one meeting tie on words and date: the resolution adopted comes first, then the vetoed drafts,
+    then the drafts that failed for want of votes, each in the order of its symbol (found when a test of the Ukraine
+    topic failed one run in three)."""
+    council_data(settings)
+    finder = VoteFinder(settings, countries())
+    runs = {tuple(v["vote_id"] for v in finder.find("ukraine", Filters(), 10, body="Security Council"))
+            for _ in range(8)}
+    assert runs == {("4077111", "draft:S/2025/115", "draft:S/2025/116", "draft:S/2025/114", "draft:S/2025/117",
+                     "draft:S/2025/118")}
+
+
 
 def test_names_with_and_are_read_whole_and_untrusted_lists_name_no_member():
     """A name with "and" in it is one member, a page number is dropped, and a list that runs on into the President's
