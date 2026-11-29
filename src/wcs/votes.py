@@ -82,7 +82,7 @@ class VoteFinder:
                      lower(concat_ws(' ', any_value(title), any_value(agenda_title), any_value(subjects))) haystack
               FROM read_parquet('{self.path}') {where} GROUP BY undl_id)
             SELECT *, {hits} AS hits FROM res WHERE {hits} >= {need}
-            ORDER BY hits DESC, date DESC LIMIT {int(limit)}""", params).fetchall()
+            ORDER BY hits DESC, date DESC, undl_id LIMIT {int(limit)}""", params).fetchall()
         cols = [d[0] for d in self.con.description]
         out = []
         for row in rows:
@@ -97,6 +97,12 @@ class VoteFinder:
     def _hits(words: list[str]) -> str:
         return " + ".join(f"(CASE WHEN regexp_matches(haystack, '\\b{re.escape(w).replace(chr(39), chr(39) * 2)}') "
                           f"THEN 1 ELSE 0 END)" for w in words)
+
+    # The Council often votes on several drafts at one meeting, so votes tie on words and date; without a fixed order
+    # the same question got a different three each time. Ties go to what the Council did (a resolution adopted, then a
+    # draft vetoed), then to drafts that failed for want of votes, then in the order of their symbols.
+    COUNCIL_TIES = ("CASE WHEN outcome = 'adopted' THEN 0 WHEN reason = 'veto' THEN 1 ELSE 2 END, "
+                    "length(vote_id), vote_id")
 
     def find_council(self, words: list[str], filters: Filters, limit: int, every_word: bool) -> list[dict[str, Any]]:
         """Security Council votes (resolutions and drafts not adopted) whose description, agenda item or subjects
@@ -133,7 +139,7 @@ class VoteFinder:
                                           WHEN any_value(outcome) = 'not adopted' THEN 'draft not adopted' END)) haystack
               FROM read_parquet('{path}') {where} GROUP BY vote_id)
             SELECT *, {hits} AS hits FROM res WHERE {hits} >= {need}{place_clause}
-            ORDER BY hits DESC, date DESC LIMIT {int(limit)}""", params).fetchall()
+            ORDER BY hits DESC, date DESC, {self.COUNCIL_TIES} LIMIT {int(limit)}""", params).fetchall()
         cols = [d[0] for d in self.con.description]
         out = []
         for row in rows:
