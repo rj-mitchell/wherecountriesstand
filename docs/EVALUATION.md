@@ -91,3 +91,23 @@ server:
 ```bash
 wcs eval compare /data/eval/runs/20261119-230110-eval-599ae09b95da.json /data/eval/runs/<the new run>.json
 ```
+
+## Trying another model
+
+To see whether another model writes better briefings, run the test set with it in place of the briefing model
+(`[answer] model`), without changing the site. The command copies the settings into the container's `/tmp`,
+changes that one line in the copy, and points the run at the copy with `WCS_CONFIG`; everything else, including
+the model that reads questions, stays as it is. The run is filed under its own configuration id, so `wcs eval
+compare` sets it beside a run with the site as it stands. The copy is also given the model's price table
+(`[usage.models."<name>"]`, the figures of Where MPs Stand's `config/settings.toml`): this file names only the
+models the site calls, and a test run with a model that has no table is not refused but costed at the file's base
+prices, so with a dearer model its limit would count too little.
+With the larger model, `claude-opus-5-5`, a run of the whole set costs about $17, twice the briefing model's $8.40:
+
+```bash
+cd /opt/wherecountriesstand/deploy
+docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-5\"/model = \"claude-opus-5-5\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-5\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-5\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && WCS_CONFIG=/tmp/trial/settings.toml wcs eval run --max-cost 20'
+```
+
+The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
+change to `config/settings.toml`, made only after the comparison.
