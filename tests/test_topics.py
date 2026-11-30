@@ -399,7 +399,7 @@ def test_the_timer_runs_the_refresh_weekly_and_update_sh_installs_it():
     deploy = ROOT / "deploy"
     service = (deploy / "wcs-topics.service").read_text()
     timer = (deploy / "wcs-topics.timer").read_text()
-    assert "ExecStart=/usr/bin/docker compose run --rm --no-deps -T app wcs topics refresh" in service
+    assert "ExecStart=/usr/bin/docker compose run --name wcs-topics --rm --no-deps -T app wcs topics refresh" in service
     assert "OnFailure=alert@%n.service" in service and "flock" not in service.split("ExecStart=")[1]
     assert "OnCalendar=Sun *-*-* 11:23:00 UTC" in timer and "Persistent=true" in timer
     update = (deploy / "update.sh").read_text()

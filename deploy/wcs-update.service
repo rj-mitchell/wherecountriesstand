@@ -14,7 +14,12 @@ WorkingDirectory=/opt/wherecountriesstand/deploy
 # Exits 1 when something needs attention; the report is in /data/logs/update-*.json.
 # Every site's scheduled update takes this lock, so only one heavy job runs on the shared server at a time; this one
 # waits rather than fails.
-ExecStart=/usr/bin/flock /var/lock/wheretheystand-update.lock /usr/bin/docker compose run --rm -T app wcs update --embed-seconds 3600
+ExecStart=/usr/bin/flock /var/lock/wheretheystand-update.lock /usr/bin/docker compose run --name wcs-update --rm -T app wcs update --embed-seconds 3600
 Nice=10
 # Up to 3 hours of its own, plus the wait for the other sites' updates (Where MPs Stand's can take 6)
 TimeoutStartSec=9h
+# The containers are named, and removed however the unit ends. When systemd gives up on a run (TimeoutStartSec)
+# it stops `docker compose run`, not the container that started, which then runs on unseen: Where Councils Stand's
+# update of 20 November 2026 was still running ten days later, beside every update since. A container left over by
+# its name also stops the next run starting beside it: the unit fails, and the failure alert says so.
+ExecStopPost=-/usr/bin/docker rm -f wcs-update
