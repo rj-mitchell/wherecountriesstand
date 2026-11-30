@@ -449,6 +449,8 @@ def configuration(settings: Settings, log: SqliteBriefingLog | None) -> Briefing
     so a figure can be compared before and after a change. Never a key, and nothing about a reader. Given the record
     of briefings, the same call keeps the settings behind the id there."""
     answer, embedding = settings.answer, settings.embedding
+    # source excerpts (decision 32) are part of it only while they are on: off, the id is the one it always was
+    excerpt_words = int(answer.get("source_excerpt_words", 0))
     return briefing_config(
         log=log, model=str(answer.get("model")), parse_model=parse_model(settings),
         instructions=SITE.instructions_version, site_version=SITE.version,
@@ -456,7 +458,8 @@ def configuration(settings: Settings, log: SqliteBriefingLog | None) -> Briefing
               "embedding": {k: embedding.get(k) for k in ("backend", "model", "dim", "passage_words")},
               "answer": {k: answer.get(k) for k in ("summary_sources", "comprehensive_sources", "summary_effort",
                                                     "comprehensive_effort", "query_parse_effort", "max_tokens",
-                                                    "use_fallbacks", "cache_instructions")}})
+                                                    "use_fallbacks", "cache_instructions")}
+              | ({"source_excerpt_words": excerpt_words} if excerpt_words else {})})
 
 
 def start_logging(settings: Settings, clock: Clock = SYSTEM_CLOCK) -> logging.Handler:

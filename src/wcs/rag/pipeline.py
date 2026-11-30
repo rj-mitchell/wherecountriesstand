@@ -147,7 +147,9 @@ class Pipeline:
             council = "Security Council"
             votes += self.votes.find(own, plan.filters, m, strict, body=council) or \
                 self.votes.find(plan.search_text, plan.filters, m, strict, body=council)
-        return result, votes, build_sources(result.records, votes, plan.group_by)
+        # a long statement in part, if the settings say so (decision 32; 0, as it ships: every statement whole)
+        excerpt_words = int(self.settings.answer.get("source_excerpt_words", 0))
+        return result, votes, build_sources(result.records, votes, plan.group_by, excerpt_words)
 
     def run(self, req: AskRequest, keep: Callable[..., None] | None = None) -> Iterator[dict[str, Any]]:
         """The events of one briefing. ``keep``, if given, is handed what the model was sent and what it wrote back
