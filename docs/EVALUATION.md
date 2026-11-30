@@ -112,6 +112,32 @@ docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^mode
 The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
 change to `config/settings.toml`, made only after the comparison.
 
+## The runs of 30 November 2026: low effort
+
+The whole set twice, back to back: as the site stands (`summary_effort` and `query_parse_effort` both "medium";
+configuration `1ddd72a40c8c`), then with both "low" (configuration `b4daed082b9f`), the second made with a copy of
+the settings as [Trying another model](#trying-another-model) shows. The runs are
+`/data/eval/runs/20261130-201844-eval-1ddd72a40c8c.json` and `/data/eval/runs/20261130-202945-eval-b4daed082b9f.json`.
+
+| Figure | Medium | Low |
+|---|---|---|
+| Questions asked | 55 of 55; 49 written, 6 "no records" | the same |
+| Grounded ratio (mean) | 0.763 | 0.861 |
+| Citations not found in their source | none | none |
+| Quotations not found word for word | 2 | 3 |
+| Sentences with no citation | 119 | 84 |
+| Loaded words | 8 | 2 |
+| Questions read as expected | 94.5% | 90.9% |
+| Time to the first word | median 3.2 s; 95th percentile 10.9 s | median 3.2 s; 95th percentile 7.0 s |
+| Time to the end | median 12.2 s; 95th percentile 19.4 s | median 11.9 s; 95th percentile 15.1 s |
+| Cost | $7.44, or $0.135 a question | $7.54, or $0.137 a question |
+
+Written at low effort, the briefings were better grounded, with fewer sentences left without a citation and fewer
+loaded words, and the slowest were four seconds quicker; the cost was the same. Read at low effort, three questions
+were read less well than at medium (`us-china-taiwan` lost a country, `p5-veto` the request for votes, `sc-haiti` a
+group) and one better (`sc-reform`). So the next run keeps "medium" for reading the question and "low" for writing,
+and is compared with the first of these, the baseline for [source excerpts](#trying-source-excerpts) too.
+
 ## Trying source excerpts
 
 To see whether briefings are as good when the model is sent only the relevant part of each long statement
