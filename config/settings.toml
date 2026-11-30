@@ -83,7 +83,11 @@ model = "claude-sonnet-5-5"
 query_parse_model = "claude-haiku-5-5"
 summary_sources = 24
 comprehensive_sources = 40
-summary_effort = "medium"
+# How much the model thinks before writing a summary briefing: "low" since 1 December 2026 (it was "medium"). The test
+# runs of 30 November 2026 wrote briefings better grounded at low effort, with fewer sentences left without a
+# citation and fewer loaded words, and the slowest quicker, for the same cost; reading the question stays at medium
+# (query_parse_effort), as low read some questions less well (docs/EVALUATION.md).
+summary_effort = "low"
 comprehensive_effort = "high"
 query_parse_effort = "medium"
 max_tokens = 16000

@@ -138,6 +138,31 @@ were read less well than at medium (`us-china-taiwan` lost a country, `p5-veto` 
 group) and one better (`sc-reform`). So the next run keeps "medium" for reading the question and "low" for writing,
 and is compared with the first of these, the baseline for [source excerpts](#trying-source-excerpts) too.
 
+### The confirming runs: low effort for writing, and source excerpts
+
+Two more runs that evening, back to back, both writing at low effort and reading at medium: as the site stands
+otherwise (configuration `12ce94086998`; `/data/eval/runs/20261130-221520-eval-12ce94086998.json`), then with
+[source excerpts](#trying-source-excerpts) of 900 words (configuration `4c4c12332c02`;
+`/data/eval/runs/20261130-222615-eval-4c4c12332c02.json`).
+
+| Figure | Medium (baseline) | Low for writing | Low for writing, excerpts of 900 words |
+|---|---|---|---|
+| Grounded ratio (mean) | 0.763 | 0.818 | 0.800 |
+| Sentences with no citation | 119 | 100 | 97 |
+| Loaded words | 8 | 5 | 0 |
+| Quotations not found word for word | 2 of 594 | 13 of 602 (11 in one briefing, `oic-gaza`) | 6 of 620 (one or two in each of five) |
+| Questions read as expected | 94.5% | 94.5% | 94.5% |
+| Time to the first word | median 3.2 s; 95th percentile 10.9 s | median 3.0 s; 95th percentile 5.3 s | median 3.3 s; 95th percentile 7.1 s |
+| Time to the end | median 12.2 s; 95th percentile 19.4 s | median 11.4 s; 95th percentile 14.7 s | median 11.7 s; 95th percentile 15.8 s |
+| Tokens read | 3,315,404 | 3,340,934 | 2,153,097 |
+| Cost | $7.44, or $0.135 a question | $7.43, or $0.135 a question | $5.08, or $0.092 a question |
+
+Low effort for writing is better grounded than medium and quicker, as in the first pair, so the site writes at low
+effort from 1 December 2026 (`[answer] summary_effort`). Excerpts read 36% fewer tokens and cost a third less a
+question, with briefings as well grounded and every question read the same; they had a few more quotations not
+found word for word than the baseline, each flagged to the reader as such. They stay off until the owner decides,
+and until the source card and the methodology page say what an excerpt is (decision 32).
+
 ## Trying source excerpts
 
 To see whether briefings are as good when the model is sent only the relevant part of each long statement

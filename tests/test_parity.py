@@ -47,10 +47,12 @@ ADDED = {
 # briefings a day for each visitor, each briefing in progress counted at the dearest briefings' cost, and medium
 # effort, not low, for the question reader (a reading costs a fiftieth of a penny). And what a run of the test set
 # may spend, written in with the move at $3 (``ADDED``) and raised to $10 by the owner on 19 November 2026, after
-# the whole set on the real archive cost $8.40 in two runs (docs/EVALUATION.md).
+# the whole set on the real archive cost $8.40 in two runs (docs/EVALUATION.md). And low effort, not medium, for
+# writing a summary briefing, from 1 December 2026, after the test runs of 30 November (docs/EVALUATION.md).
 CHANGED = {("usage", "per_visitor_daily_questions"): (40, 8), ("usage", "briefing_estimate_usd"): (0.1, 0.25),
            ("answer", "query_parse_effort"): ("low", "medium"), ("usage", "daily_spend_cap_usd"): (3.0, 25.0),
-           ("usage", "monthly_spend_cap_usd"): (50.0, 100.0), ("eval", "max_cost_usd"): (3.0, 10.0)}
+           ("usage", "monthly_spend_cap_usd"): (50.0, 100.0), ("eval", "max_cost_usd"): (3.0, 10.0),
+           ("answer", "summary_effort"): ("medium", "low")}
 
 # Sections added to config/settings.toml since the recording, for something new (each as the file has it): the
 # topic briefings (decision 27, 21 November 2026). Nothing read before reads them.
@@ -241,9 +243,9 @@ def settings_in(folder, monkeypatch, **usage):
     monkeypatch.setenv("WCS_DATA_DIR", str(folder / "data"))
     settings = load_settings(**shared.SETTINGS_FOR_TESTS)
     settings.raw["usage"] = {**settings.raw["usage"], **usage}
-    # the recordings were made with the question read at low effort, since raised to medium (CHANGED): played with
-    # the effort they were made with, so that everything else the model is sent is checked whole
-    settings.raw["answer"] = {**settings.raw["answer"], "query_parse_effort": "low"}
+    # the recordings were made with the question read at low effort, since raised to medium, and briefings written
+    # at medium, since lowered to low (CHANGED): played with the efforts they were made with, so that everything else the model is sent is checked whole
+    settings.raw["answer"] = {**settings.raw["answer"], "query_parse_effort": "low", "summary_effort": "medium"}
     return settings
 
 
