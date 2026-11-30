@@ -39,6 +39,8 @@ ADDED = {
     ("sources", "veto_list"): "https://research.un.org/en/docs/sc/quick/veto",
     # the rest of the General Assembly's plenary record, from the 49th session (decision 31)
     ("live", "plenary_from_session"): 49,
+    # source excerpts (decision 32), off: every statement is sent to the model whole, as before
+    ("answer", "source_excerpt_words"): 0,
 }
 
 # Values in config/settings.toml changed on purpose since the recording, each (as it was, as it is): fewer new

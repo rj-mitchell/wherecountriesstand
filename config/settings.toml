@@ -91,6 +91,12 @@ use_fallbacks = true
 # How the instructions to the model are kept in the provider's prompt cache between requests: "short" (a few
 # minutes, as always), "long" (an hour, which costs more to write) or "off".
 cache_instructions = "short"
+# Source excerpts (docs/DECISIONS.md, 32). 0, as it ships: every statement is sent to the model whole, as always.
+# With a number of words (900, say), a statement longer than that is sent as an excerpt of about that many words:
+# the passage the search matched and the text before and after it, word for word, with a note in its title that it
+# is an excerpt. Statements at or under the number are sent whole. Off until a test run shows briefings written
+# from excerpts are as good as the baseline's (docs/EVALUATION.md, "Trying source excerpts").
+source_excerpt_words = 0
 
 [embedding]
 # "fastembed" (local ONNX model; weights fetched once from Hugging Face and pinned)

@@ -646,3 +646,45 @@ what delegations say in explanation of their votes, can be read and cited.
 - Country pages (decision 29): plenary statements join the latest statements with their label, and a section "Its
   explanations of vote" lists the 10 most recent linked to a vote with a page, each linked to it; a statement made on
   behalf of a group is not listed as its speaker's country's.
+
+## 32. Source excerpts, built and switched off
+
+Most of a briefing's cost is what the model reads: about 75,000 tokens of sources a question, because each of its 24
+statements is sent whole, while the search matched one passage of about 250 words in each
+([EVALUATION.md](EVALUATION.md#the-first-baseline-on-the-real-archive-19-november-2026), which names sending only
+the relevant part of each long statement as the first improvement to try). It is built (30 November 2026) and off,
+so the site is what it was until a test run shows that briefings written from excerpts are as good:
+
+- The switch is `[answer] source_excerpt_words` in `config/settings.toml`, 0: every statement is sent whole. With a
+  number of words (900 is the first to be tried), a statement longer than that is sent as an excerpt of at most that
+  many words, and a statement at or under it is sent whole. Votes are always sent whole. It applies wherever a
+  briefing is written: a reader's question, a topic briefing and a test run.
+- An excerpt is the passage the search matched and the text before and after it in the same statement, as one
+  unbroken run in the statement's own order. It starts as the citable blocks the matched passage lies in (a block is
+  a paragraph, or a few sentences of a long one), and grows by one block at a time, the next after and the next
+  before in turn, until the next would take it over the limit or the statement ends. It is never less than the
+  matched passage.
+- Why neighbours, and not the two or three best passages: the search keeps one best passage for each statement and
+  does not reliably give a second (search by meaning notes only the nearest, and search by words keeps no score for
+  the others). One unbroken run also needs no mark where text was left out, and reads as the speaker said it.
+- The text is the record's, word for word: the excerpt's blocks are the very blocks the whole statement would have
+  been sent as, with nothing added and no ellipsis. If the matched passage cannot be found in the statement's text
+  (the index is behind the store), the statement is sent whole, never a guess at which part.
+- An excerpt says it is one. Its title, which the model reads, ends "an excerpt of a longer statement: the passage
+  the search matched and the text around it, 880 of the statement's 3,412 words; the rest is not given here". Its
+  address is still the whole statement's. The source's card keeps the whole text for the reader, and gains
+  `excerpted` (the words sent, and the statement's).
+- The checks read what the model was given, as they always have: a citation is looked up, and a quotation looked for
+  word for word, in the blocks sent (and the title). Words from a part of the statement that was not sent are marked
+  as not found, though the statement has them.
+- Off, nothing is different: the same sources, the same documents sent to the model and the same cards, byte for
+  byte, and the configuration's id is the one it was (`1ddd72a40c8c`). The setting is part of the configuration only
+  while it is on, so a test run with excerpts is filed under an id of its own.
+- It stays off until a run of the test set with excerpts on
+  ([EVALUATION.md](EVALUATION.md#trying-source-excerpts)) has been compared with the baseline of 30 November 2026:
+  configuration `1ddd72a40c8c`, 55 questions, a grounded ratio of 0.763, $0.135 a question and a median of 3.2
+  seconds to the first word. The owner turns it on only if the briefings are as good or better.
+- Before it is turned on for readers, the methodology page's "What the model is given" is to say that a long
+  statement is given in part, and the pages are to say so beside such a source (from `excerpted`). Neither is done
+  yet: the pages and their scripts are untouched, so that, off, nothing a reader loads has changed. A briefing in
+  the answer cache from before the switch is served until the data changes, or for a week.

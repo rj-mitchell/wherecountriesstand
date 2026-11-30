@@ -3,6 +3,11 @@
 Each source's title tells the model who spoke and in what capacity, using only facts from the record and the
 reference data: the speaker as printed, the country's UN name on the day, the groups it belonged to, whether the
 statement was made on behalf of a group, the language spoken and the meeting.
+
+A long statement can be sent as an excerpt (decision 32; ``[answer] source_excerpt_words``, 0 as it ships: every
+statement whole): the passage the search matched and the text before and after it. The excerpt is a run of the
+statement's own citable blocks, so its text is the record's word for word; the title says it is an excerpt, and the
+address is still the whole statement's.
 """
 
 from __future__ import annotations
@@ -70,6 +75,44 @@ def blocks_for(text: str, words: int = BLOCK_WORDS) -> list[str]:
     return out or [text]
 
 
+def excerpt_span(blocks: list[str], passage: str | None, words: int) -> tuple[int, int] | None:
+    """Which of a long statement's citable blocks to send (decision 32): ``(first, end)``, for ``blocks[first:end]``,
+    or None to send them all. ``passage`` is the passage the search matched, as the index holds it; ``words`` the
+    most an excerpt may hold (0: no excerpts).
+
+    The excerpt starts as the blocks the matched passage lies in. It then grows by one block at a time, the next
+    after and the next before in turn, for as long as it stays within ``words``; a side stops at the first block that
+    does not fit, or at the end of the statement. So it is always a single run of the statement, in order, and never
+    less than the matched passage. A statement of ``words`` or fewer is sent whole, and so is one the matched passage
+    cannot be found in (no passage was given, or the index is behind the store): never a guess at which part."""
+    sizes = [len(b.split()) for b in blocks]
+    if words <= 0 or sum(sizes) <= words:
+        return None
+    # blocks_for keeps every word in order, so the blocks joined by spaces are the text with its spacing evened out,
+    # and so is a passage from the index (wcs.index.build.chunk_text)
+    text, wanted = " ".join(blocks), " ".join((passage or "").split())
+    at = text.find(wanted) if wanted else -1
+    if at < 0:
+        return None
+    starts = [0]
+    for b in blocks[:-1]:
+        starts.append(starts[-1] + len(b) + 1)
+    first = max(i for i, start in enumerate(starts) if start <= at)
+    end = max(i for i, start in enumerate(starts) if start < at + len(wanted)) + 1
+    total = sum(sizes[first:end])
+    after = before = True
+    while after or before:
+        after = after and end < len(blocks) and total + sizes[end] <= words
+        if after:
+            total += sizes[end]
+            end += 1
+        before = before and first > 0 and total + sizes[first - 1] <= words
+        if before:
+            first -= 1
+            total += sizes[first]
+    return first, end
+
+
 def groups_label(r: dict[str, Any]) -> str | None:
     """The groups that may explain a country's position, in plain words."""
     groups = set(r.get("groups") or [])
@@ -125,7 +168,9 @@ TEXT_SOURCE_NOTES = {
 }
 
 
-def record_source(n: int, r: dict[str, Any], group_by: str = "region") -> Source:
+def record_source(n: int, r: dict[str, Any], group_by: str = "region", excerpt_words: int = 0) -> Source:
+    """A statement as a numbered source. ``excerpt_words``: the most words of a long statement to send (decision
+    32; 0, as it ships: all of it). The card keeps the whole text either way, for the reader."""
     notes = []
     if r.get("language"):
         notes.append(f"English translation from {r['language']} provided by the delegation"
@@ -134,6 +179,15 @@ def record_source(n: int, r: dict[str, Any], group_by: str = "region") -> Source
         notes.append("text recognised from a scanned record and may contain errors")
     if r.get("text_source") in TEXT_SOURCE_NOTES:
         notes.append(TEXT_SOURCE_NOTES[r["text_source"]])
+    blocks = blocks_for(r["text"])
+    span = excerpt_span(blocks, r.get("excerpt"), excerpt_words)
+    excerpted = None
+    if span:
+        whole = sum(len(b.split()) for b in blocks)
+        blocks = blocks[span[0]:span[1]]
+        excerpted = {"words": sum(len(b.split()) for b in blocks), "of": whole}
+        notes.append("an excerpt of a longer statement: the passage the search matched and the text around it, "
+                     f"{excerpted['words']:,} of the statement's {whole:,} words; the rest is not given here")
     ref = r.get("symbol")
     title = " — ".join(x for x in (speaker_label(r), when_label(r), ref, r.get("agenda"),
                                    "; ".join(notes) if notes else None) if x)
@@ -159,7 +213,9 @@ def record_source(n: int, r: dict[str, Any], group_by: str = "region") -> Source
         "text": r["text"],
         "ranking": r.get("ranking"),
     }
-    return Source(n, "record", title, r["url"], blocks_for(r["text"]), meta)
+    if excerpted:  # only on a source sent in part, so that every other card is as it was
+        meta["excerpted"] = excerpted
+    return Source(n, "record", title, r["url"], blocks, meta)
 
 
 VOTE_WORDS = {"Y": "in favour", "N": "against", "A": "abstained", "X": "did not vote"}
@@ -240,8 +296,8 @@ def vote_source(n: int, v: dict[str, Any], speakers: list[str] | None = None) ->
 
 
 def build_sources(records: list[dict[str, Any]], votes: list[dict[str, Any]] | None = None,
-                  group_by: str = "region") -> list[Source]:
-    out = [record_source(i, r, group_by) for i, r in enumerate(records, 1)]
+                  group_by: str = "region", excerpt_words: int = 0) -> list[Source]:
+    out = [record_source(i, r, group_by, excerpt_words) for i, r in enumerate(records, 1)]
     speakers = list(dict.fromkeys(r["country_name"] for r in records if r.get("country_code") and r.get("country_name")
                                   and not r.get("on_behalf_of")))
     out += [vote_source(len(out) + i, v, speakers) for i, v in enumerate(votes or [], 1)]

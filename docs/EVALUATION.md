@@ -111,3 +111,39 @@ docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^mode
 
 The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a
 change to `config/settings.toml`, made only after the comparison.
+
+## Trying source excerpts
+
+To see whether briefings are as good when the model is sent only the relevant part of each long statement
+([decision 32](DECISIONS.md#32-source-excerpts-built-and-switched-off)), run the test set with
+`[answer] source_excerpt_words` set, without changing the site. As for another model, the command copies the
+settings into the container's `/tmp`, changes the copy, checks that each changed line is there, and points the run
+at the copy with `WCS_CONFIG`. The copy also sets `summary_effort = "low"`, the configuration to be confirmed next,
+and the command checks that `query_parse_effort` is still `"medium"`. With a limit of 900 words:
+
+```bash
+cd /opt/wherecountriesstand/deploy
+docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i -e "s/^source_excerpt_words = 0/source_excerpt_words = 900/" -e "s/^summary_effort = \"medium\"/summary_effort = \"low\"/" /tmp/trial/settings.toml && grep -q "^source_excerpt_words = 900" /tmp/trial/settings.toml && grep -q "^summary_effort = \"low\"" /tmp/trial/settings.toml && grep -q "^query_parse_effort = \"medium\"" /tmp/trial/settings.toml && WCS_CONFIG=/tmp/trial/settings.toml wcs eval run'
+```
+
+The run is limited to `[eval] max_cost_usd` ($10), as any run is, and should cost less than the baseline's. It is
+filed under a configuration id of its own, because both changed settings are part of the configuration. Compare it
+with the baseline of 30 November 2026 (configuration `1ddd72a40c8c`: 55 questions, a grounded ratio of 0.763, $0.135
+a question and a median of 3.2 seconds to the first word); a run's file name ends with its configuration id:
+
+```bash
+docker compose run --rm -T --no-deps app ls /data/eval/runs
+docker compose run --rm -T app wcs eval compare /data/eval/runs/<the baseline run>-eval-1ddd72a40c8c.json /data/eval/runs/<the new run>.json
+```
+
+Look first at the citations not found, the quotations not found word for word and the grounded ratio: the checks
+read the excerpts the model was given, so a claim or quotation drawn from a part that was not sent shows there.
+Then at the cost and the time to the first word.
+
+What to expect of the cost: the 384 General Debate statements of the 80th and 81st sessions that come with the
+repository (`data_static/gd_website/`) average 2,124 words, and 377 of them are over 900. Taking each of their 4,037
+passages in turn as the one the search matched, an excerpt of at most 900 words holds 877 words on average where the
+whole statement holds 2,459: 64% fewer. Security Council statements are shorter, so fewer of them are cut.
+
+The copy goes when the container does, and nothing the site serves changes: turning excerpts on for readers is a
+change to `config/settings.toml`, made only after the comparison, with what decision 32 says must come first.
