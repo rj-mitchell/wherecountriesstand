@@ -54,6 +54,18 @@ async function loadNames() {
   } catch (e) { /* the codes are shown instead */ }
 }
 
+// What to show, chosen under the question box (decision 33): an executive summary or a detailed briefing, each written
+// by AI (the server's "summary" and "comprehensive"), or the sources only, with no AI. The button says what it will do.
+let noModel = false;
+const kind = () => document.querySelector("input[name=kind]:checked").value;
+function labelGo() { $("go").textContent = noModel ? "Find sources" : kind() === "sources" ? "Find" : "Ask"; }
+function setKind(mode, sourcesOnly) {
+  document.querySelector(`input[name=kind][value=${sourcesOnly ? "sources" : mode}]`).checked = true;
+  labelGo();
+}
+// "Type a question first.", in the box's status line, which a screen reader announces
+function hint(on) { $("q-hint").textContent = on ? "Type a question first." : ""; }
+
 async function loadCoverage() {
   const list = $("coverage");
   try {
@@ -64,9 +76,10 @@ async function loadCoverage() {
       ...[["General Debate", c.gd], ["General Assembly debates", c.ga], ["Security Council debates", c.sc], ["General Assembly votes", c.votes], ["Security Council votes", c.council_votes]].map(
         ([label, x]) => el("div", {}, el("dt", {}, label), el("dd", {}, span(x)))));
     if (!meta.briefings) {
-      // no model: the main button finds the sources, so the second would only repeat it
-      $("go").textContent = "Find sources";
-      $("go-sources").hidden = true;
+      // no model: the button finds the sources, so there is nothing to choose between
+      noModel = true;
+      $("kinds").hidden = true;
+      labelGo();
     }
   } catch (e) {
     // The server wrote the dates into the page; if they can't be refreshed, they stay as they are.
@@ -776,8 +789,9 @@ async function openSaved(id) {
   const b = await res.json();
   reset(b.question);
   $("q").value = b.question;
+  hint(false);
   const mode = b.options && b.options.mode === "comprehensive" ? "comprehensive" : "summary";
-  document.querySelector(`input[name=mode][value=${mode}]`).checked = true;
+  setKind(mode, !!(b.options && b.options.sources_only));
   written(b.at.slice(0, 10));
   const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id };
   for (const ev of b.events) handle(ev, st);
@@ -793,7 +807,6 @@ async function ask(question, mode, sourcesOnly) {
   const top = $("result").getBoundingClientRect().top;
   if (top > innerHeight * 0.6) $("result").scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   $("go").disabled = true;
-  $("go-sources").disabled = true;
   const st = { drafting: null, sources: [] };
   try {
     const res = await fetch("/api/ask", {
@@ -824,7 +837,6 @@ async function ask(question, mode, sourcesOnly) {
     if (e.name !== "AbortError") { stopWait(); announce(""); note(e.message || String(e), true); }
   } finally {
     $("go").disabled = false;
-    $("go-sources").disabled = false;
   }
 }
 
@@ -841,9 +853,11 @@ function fromUrl() {
     return;
   }
   $("q").value = q;
+  hint(false);
   const mode = params.get("mode") === "comprehensive" ? "comprehensive" : "summary";
-  document.querySelector(`input[name=mode][value=${mode}]`).checked = true;
-  ask(q, mode, params.get("sources") === "1");
+  const sourcesOnly = params.get("sources") === "1";
+  setKind(mode, sourcesOnly);
+  ask(q, mode, sourcesOnly);
 }
 
 // A topic briefing's page (decision 27) is written by the server, whole, for readers without scripts and for search
@@ -872,13 +886,23 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     if (!$("go").disabled) $("ask").requestSubmit($("go"));  // as Enter in a one-line box: not while a briefing is written
   });
-  // Two equal choices beside the question box: a briefing written by AI, or the sources alone, with no AI.
+  $("q").addEventListener("input", () => hint(false));
+  for (const radio of document.querySelectorAll("input[name=kind]")) radio.addEventListener("change", labelGo);
+  labelGo();  // a browser may have kept the choice made before the page was reloaded
+  // With nothing typed, the page says so itself (the browser's own message is for readers without scripts).
+  $("ask").noValidate = true;
   $("ask").addEventListener("submit", (e) => {
     e.preventDefault();
     const q = $("q").value.replace(/\s+/g, " ").trim();
-    if (q.length < 3) return;
-    const mode = document.querySelector("input[name=mode]:checked").value;
-    const sourcesOnly = !!e.submitter && e.submitter.value === "sources";
+    if (q.length < 3) {
+      hint(true);
+      $("q").focus();
+      return;
+    }
+    hint(false);
+    // sources only is asked for as the old "Sources only (no AI)" button asked for it, beside "Summary"
+    const sourcesOnly = kind() === "sources";
+    const mode = sourcesOnly ? "summary" : kind();
     const params = new URLSearchParams({ q });
     if (mode !== "summary") params.set("mode", mode);
     if (sourcesOnly) params.set("sources", "1");

@@ -186,8 +186,9 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .panel > :first-child { margin-block-start: 0; }
 .panel > :last-child { margin-block-end: 0; }
 
-/* Home page: the question box with the line and disclosure on how briefings are checked under it, the proof of
-   the checking (the kit's wts-proof), then the example questions beside the record */
+/* Home page: the question box, the panel that shows the checking straight under it (the kit's wts-proof, with the
+   family's line on AI briefings and the fold-out on how they are checked), then the example questions beside the
+   record */
 
 .home-grid {
   display: grid;
@@ -199,9 +200,9 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
   .home-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
-.home-top { display: grid; gap: 0.75rem; max-inline-size: 52rem; }
-.showing-result .home-top { max-inline-size: none; margin-block-end: 2rem; }
-.showing-result :is(#why, .lede, #proof) { display: none; }
+.home-top { display: grid; gap: 0.75rem; }
+.showing-result .home-top { margin-block-end: 2rem; }
+.showing-result :is(.lede, #proof) { display: none; }
 
 .lede { max-inline-size: var(--column); margin: 0 0 1.25rem; font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.375rem); line-height: 1.45; }
 
@@ -238,29 +239,65 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 }
 .button--quiet { color: var(--link); background: var(--page); box-shadow: inset 0 0 0 2px var(--link); }
 .button--quiet:disabled { color: var(--ink-muted); background: var(--page); box-shadow: inset 0 0 0 2px var(--ink-muted); }
-.ask__options { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-block-start: 0.5rem; font-size: 1rem; }
-.ask__options label { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: var(--target); cursor: pointer; }
 
-.why { font-size: 1rem; }
-.why__line { margin: 0; }
+/* The home page's question box, as on Where MPs Stand (decision 33): one wide line that grows with the question
+   (as tall as its placeholder where that wraps, on a phone), "Ask" beside it at the height of one line, and under
+   them what to show, as three choices that wrap */
+.ask--line { display: flex; flex-wrap: wrap; align-items: start; gap: 0.5rem; }
+.ask--line textarea {
+  flex: 1 1 12rem;  /* "Find sources" (no model) goes under the box on a narrow phone, where "Ask" stays beside it */
+  padding: 0.7rem 1rem;
+  min-block-size: calc(1lh + 1.4rem + 2px);
+  max-block-size: calc(4lh + 1.4rem + 2px);
+}
+@supports not (field-sizing: content) {
+  /* a box that cannot grow is tall enough for its placeholder: four lines on the narrowest phones, three on others,
+     two from 30rem */
+  .ask--line textarea { block-size: calc(4lh + 1.4rem + 2px); }
+  @media (min-width: 22rem) {
+    .ask--line textarea { block-size: calc(3lh + 1.4rem + 2px); }
+  }
+  @media (min-width: 30rem) {
+    .ask--line textarea { block-size: calc(2lh + 1.4rem + 2px); }
+  }
+}
+/* wide enough for "Find" as for "Ask", so the box does not move when the choice changes */
+.ask--line > button { flex: none; min-inline-size: 4.75rem; min-block-size: calc(1.55em * 1.125 + 1.4rem + 2px); padding-inline: 1.4rem; }
+.ask__under { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; min-inline-size: 0; font-size: 1rem; }
+.ask__kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.ask__kind label { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: var(--wts-target); cursor: pointer; }
+.ask__kind input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; }
+.ask__kind input:focus-visible { outline-offset: 2px; }  /* the ring clear of the words beside it */
+.ask__note { color: var(--ink-muted); }
+/* on a phone the choices wrap, each with its note: whether AI is used is the point of the choice (the owner,
+   1 December 2026) */
+@media (max-width: 30rem) {
+  .ask__kind { column-gap: 1rem; }
+}
+
+/* "Type a question first.", said when Ask is pressed with nothing typed */
+.ask__hint { margin: 0; color: var(--warning); font-weight: 600; }
+.ask__hint:not(:empty) { padding-block: 0.4rem; }
+
+/* The checking, shown, on a panel straight under the question box: the kit's wts-proof (two cards of the same
+   height side by side from 48rem, one above the other on phones), with the heading and the family's line on AI
+   briefings at its head, and the fold-out and the methodology link at its foot */
+.proof { margin-block: 1.25rem 2rem; }
+.proof__head { display: grid; gap: 0.25rem; }
+.proof h2 { margin: 0; font-size: 1.375rem; }
+.proof__line { margin: 0; max-inline-size: var(--column); font-size: 1rem; }
+.proof__foot { display: grid; gap: 0.4rem; font-size: 1rem; }
+.proof__more { margin: 0; }
+.proof .wts-chip { cursor: default; }
 .why summary {
   inline-size: fit-content;
-  margin-block-start: 0.2rem;
   padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
   color: var(--link);
   font-weight: 600;
   cursor: pointer;
 }
-.why ul { margin: 0.5rem 0 0.75rem; padding-inline-start: 1.2em; max-inline-size: var(--column); }
+.why ul { margin: 0.5rem 0 0.25rem; padding-inline-start: 1.2em; max-inline-size: var(--column); }
 .why li { margin-block-end: 0.4rem; }
-.why details p { margin: 0; }
-
-/* The proof of the checking: the kit's wts-proof (two cards of the same height side by side from 48rem, one above
-   the other on phones), between rules on the page */
-.proof { margin-block: 2rem 1rem; padding-block: 1.5rem; border-block: 1px solid var(--rule); }
-.proof h2 { margin: 0; font-size: 1.375rem; }
-.proof__more { margin: 0; font-size: 1rem; }
-.proof .wts-chip { cursor: default; }
 
 .examples { margin: 0; padding-inline-start: 1.2em; }
 .examples li { margin-block-end: 0.5rem; }

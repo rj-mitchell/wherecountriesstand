@@ -20,6 +20,7 @@ const base = process.argv[2] ?? "http://localhost:8000";
 // checked on a computer, and the bottom sheet on a phone: open, focused, closed with Escape, focus back on its chip.
 // It offers the same question on Where MPs Stand, with that site's spine; a saved "No records found" and a saved
 // briefing that failed offer nothing (decision 24). The same briefing is checked again as a topic's (below).
+// Last, the home page's question box is checked with briefings on (decision 33): its three choices, at 360px too.
 const SAMPLE = "a11ysample";
 const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
@@ -311,6 +312,88 @@ for (const scheme of ["light", "dark"]) {
         console.log(`${scheme} ${width}px ${path}: the page scrolls sideways by ${overflow}px`);
       }
     }
+    // The home page's question box with briefings on (decision 33). The site under test has no model, so above it
+    // showed no choices and "Find sources": here /api/meta is answered as the live site answers it, and /api/ask is
+    // answered by this script, so the three choices are checked as they look and for what each one sends.
+    await ctx.route("**/api/meta", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), briefings: true } });
+    });
+    const sent = [];
+    await ctx.route("**/api/ask", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 200, contentType: "text/event-stream",
+        body: 'event: final\ndata: {"type":"final","answer":null,"usage":null,"note":""}\n\n' });
+    });
+    for (const w of width < 1000 ? [width, 360] : [width]) {
+      const at = `${scheme} ${w}px the question box`;
+      const fail = (m) => { failures++; console.log(`${at}: ${m}`); };
+      const axeHome = async (when) => {
+        await page.addScriptTag({ content: axe });
+        const result = await page.evaluate(async () =>
+          window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
+        for (const v of result.violations.filter((v) => v.impact === "serious" || v.impact === "critical")) {
+          fail(`${when}: ${v.id} (${v.impact}) ${v.help}`);
+          for (const n of v.nodes.slice(0, 3)) console.log(`    ${n.target.join(" ")}`);
+        }
+      };
+      await page.setViewportSize({ width: w, height: 1000 });
+      await page.goto(base + "/", { waitUntil: "networkidle" }).catch(() => {});
+      sent.length = 0;
+      await axeHome("with its choices");
+      const box = await page.evaluate(() => {
+        const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+        const labels = [...document.querySelectorAll("#ask fieldset label")];
+        return {
+          legend: document.querySelector("#ask fieldset legend")?.textContent,
+          choices: labels.map((l) => l.textContent.trim().replace(/\s+/g, " ")),
+          shown: labels.every((l) => l.checkVisibility()),
+          rects: [...labels, document.getElementById("go"), document.getElementById("q")].map(rect),
+          name: document.querySelector('label[for="q"]')?.textContent.trim(),
+          go: document.getElementById("go").textContent,
+          sideways: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      const overlap = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+      [
+        box.legend !== "What to show" && "the choices are not in a fieldset with its legend",
+        box.choices.join(" | ") !== "Executive summary (AI) | Detailed briefing (AI, longer) | Sources only (no AI)"
+          && `the choices read "${box.choices.join(" | ")}"`,
+        !box.shown && "a choice is not shown",
+        box.name !== "Your question" && "the box has no label",
+        box.go !== "Ask" && `the button reads "${box.go}"`,
+        box.rects.some((r) => r.w < 24 || r.h < 24) && "a control is smaller than 24 by 24 pixels",
+        box.rects.some((r) => r.l < 0 || r.r > w + 0.5) && "a control runs off the side of the screen",
+        box.rects.some((a, i) => box.rects.some((b, j) => i < j && overlap(a, b))) && "two controls overlap",
+        box.sideways > 1 && `the page scrolls sideways by ${box.sideways}px`,
+      ].filter(Boolean).forEach(fail);
+      // asked with nothing typed: the box says so in its status line, and focus goes to the box
+      await page.locator("#go").click();
+      const empty = await page.evaluate(() => ({
+        hint: document.getElementById("q-hint").textContent, role: document.getElementById("q-hint").getAttribute("role"),
+        described: document.getElementById("q").getAttribute("aria-describedby"), focus: document.activeElement?.id }));
+      [
+        empty.hint !== "Type a question first." && `asked with nothing typed, the box says "${empty.hint}"`,
+        (empty.role !== "status" || empty.described !== "q-hint") && "the hint is not a status the box is described by",
+        empty.focus !== "q" && "asked with nothing typed, focus does not go to the box",
+        sent.length && "a question was sent with nothing typed",
+      ].filter(Boolean).forEach(fail);
+      await axeHome("with its hint");
+      // each choice sends what it says, and the button says what it will do
+      for (const [choice, button, mode, sourcesOnly] of [["summary", "Ask", "summary", false],
+        ["comprehensive", "Ask", "comprehensive", false], ["sources", "Find", "summary", true]]) {
+        sent.length = 0;
+        await page.goto(base + "/", { waitUntil: "networkidle" }).catch(() => {});
+        await page.locator("#q").fill(sample.question);
+        await page.locator(`#ask input[name=kind][value=${choice}]`).check();
+        const reads = await page.locator("#go").textContent();
+        await page.locator("#q").press("Enter");
+        await page.waitForFunction(() => !document.getElementById("result").hidden, null, { timeout: 5000 }).catch(() => {});
+        const want = JSON.stringify([{ question: sample.question, mode, sources_only: sourcesOnly }]);
+        if (reads !== button) fail(`with "${choice}" chosen the button reads "${reads}"`);
+        if (JSON.stringify(sent) !== want) fail(`"${choice}" sent ${JSON.stringify(sent)}, not ${want}`);
+      }
+    }
     await ctx.close();
   }
 }
@@ -318,5 +401,6 @@ await browser.close();
 console.log(failures ? `${failures} accessibility problem(s) found`
   : `No serious accessibility problems on ${pages.length} pages, the sample briefing's marks are all there in words ` +
     "(on its saved page and as a topic's, in the server's HTML too), only a written briefing offers the same " +
-    "question on Where MPs Stand, the vote pages carry their table, and the country pages their form");
+    "question on Where MPs Stand, the vote pages carry their table, the country pages their form, and the question " +
+    "box's three choices each send what they say");
 process.exit(failures ? 1 : 0);
