@@ -93,7 +93,7 @@ def test_off_no_page_names_measure_js_or_google_and_the_script_is_not_served(dat
     for path in ("/family/measure.js", "/family/measure-csp.json"):
         assert api.get(path).status_code == 404, path
     privacy = api.get("/privacy.html").text
-    assert "Where Countries Stand does not set cookies, show advertising or track visitors" in privacy
+    assert "This site uses no cookies, advertising or tracking, and needs no account." in privacy
     assert 'id="measurement"' not in privacy and "NNNNNNN" not in privacy
     assert "content-security-policy" not in api.get("/").headers   # the front door sets it
 
@@ -175,7 +175,7 @@ def test_the_conversions_are_marked_where_they_happen(data):
     # the report form is sent by its script, which tells measure.js once the site has taken it
     script = (SITE_DIR / "corrections.js").read_text()
     sent = script.index('window.wtsMeasure?.conversion("report_sent");')
-    assert script.index('await send("/api/report"') < sent < script.index("Thank you: your report has been sent.")
+    assert script.index('await send("/api/report"') < sent < script.index("Thank you. We have your report.")
     # the site offers no downloads, so its banner never says it counts one
     assert "download" not in MEASURES.split()
     assert all(f"{name}:" in KIT.decode() for name in MEASURES.split())

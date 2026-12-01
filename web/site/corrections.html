@@ -2,11 +2,11 @@
 <html lang="en-GB">
 <head>
   <!--#include head-->
-  <title>Corrections and problems | Where Countries Stand</title>
-  <meta name="description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the briefings it has withdrawn.">
+  <title>Corrections | Where Countries Stand</title>
+  <meta name="description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the log of corrections.">
   <link rel="canonical" href="__SITE__/corrections.html">
-  <meta property="og:title" content="Corrections and problems | Where Countries Stand">
-  <meta property="og:description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the briefings it has withdrawn.">
+  <meta property="og:title" content="Corrections | Where Countries Stand">
+  <meta property="og:description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the log of corrections.">
   <meta property="og:url" content="__SITE__/corrections.html">
   <script src="/corrections.js" defer></script>
 </head>
@@ -15,13 +15,13 @@
   <div class="page">
 
     <main class="columns prose" id="main">
-      <h1>Corrections and problems</h1>
+      <h1>Corrections</h1>
 
-      <p>Briefings are written by an AI model from the UN’s own records, and every point is checked against its
+      <p>Briefings are written by AI from the UN’s own records, and every point is checked against its
         source, but mistakes can still get through. If something is wrong, misleading or unfair, please report it.
         A briefing found to be wrong is withdrawn: its address then says so and why, and it is listed below.</p>
-      <p>We reply within 5 working days, and decide within 20 working days. Requests to remove
-        something about a person, and anything that may be unlawful or harmful, are dealt with sooner.</p>
+      <p>We reply within 5 working days, and decide within 20 working days. Anything that may be
+        unlawful or harmful is dealt with sooner, and requests to remove a private person’s details come first.</p>
       <p>Corrections cover everything the site says, including the groups a country is counted in on the
         date (regions, the UN’s regional groups, its place at the Security Council, blocs such as the African
         Union or the Group of 77, and income groups), country names and status, who a statement is attributed to and the speaker’s
@@ -35,11 +35,11 @@
       <h2>Report a problem</h2>
       <form class="report" id="report">
         <fieldset aria-describedby="kind-hint">
-          <legend>Type of report</legend>
-          <label><input type="radio" name="kind" value="error" checked> Something is wrong</label>
-          <label><input type="radio" name="kind" value="unfair"> You’ve been characterised unfairly</label>
-          <label><input type="radio" name="kind" value="statement"> Add a statement in your own words</label>
-          <label><input type="radio" name="kind" value="takedown"> Something about you that you want removed</label>
+          <legend>What is wrong?</legend>
+          <label><input type="radio" name="kind" value="error" checked> An error</label>
+          <label><input type="radio" name="kind" value="unfair"> An unfair description</label>
+          <label><input type="radio" name="kind" value="statement"> A statement in your own words</label>
+          <label><input type="radio" name="kind" value="takedown"> Remove a private person’s details</label>
           <label><input type="radio" name="kind" value="other"> Something else</label>
         </fieldset>
         <p class="note" id="kind-hint">A fact, a quotation, a date, a label, a group or a connection is incorrect, or
@@ -50,9 +50,9 @@
           <label for="page">The address of the page or briefing, if it is about one</label>
           <input id="page" name="page" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="300"
                  placeholder="https://wherecountriesstand.com/b/k3m7q2xwpa">
-          <label for="message" id="message-label">What is wrong?</label>
+          <label for="message" id="message-label">What is the error?</label>
           <textarea id="message" name="message" rows="6" minlength="5" maxlength="4000" required></textarea>
-          <label for="contact">Your email address, if you would like a reply (optional)</label>
+          <label for="contact">Your email (optional, only so we can reply)</label>
           <input id="contact" name="contact" type="email" maxlength="200" autocomplete="email" aria-describedby="contact-note">
           <p class="note" id="contact-note">The address is used only to reply to you, and deleted when the report is
             dealt with (see the <a href="/privacy.html">privacy notice</a>).</p>
@@ -88,16 +88,17 @@
             <a href="/privacy.html">privacy notice</a>).</p>
         </fieldset>
 
-        <button type="submit" id="send">Send the report</button>
+        <button type="submit" id="send">Send report</button>
         <p class="status" id="report-status" role="status" aria-live="polite"></p>
       </form>
-      <noscript><p class="status">The form needs JavaScript, which is switched off or blocked in your browser. Please
+      <noscript><p class="status">The form needs JavaScript, which is off or blocked in this browser. Please
         email <a href="mailto:admin@wherecountriesstand.com">admin@wherecountriesstand.com</a> instead, saying
         which route it is, the address of the page or briefing, and what is wrong or unfair; for a statement, up to
         150 words, your name and role as they should be shown, and a link to the record if there is one.</p></noscript>
       <p>You can also email <a href="mailto:admin@wherecountriesstand.com">admin@wherecountriesstand.com</a>.</p>
 
-      <h2>Withdrawn briefings</h2>
+      <h2 id="log">Corrections log</h2>
+      <p>Briefings that have been withdrawn, and corrections made after a report, newest first.</p>
       <div id="corrections"><p>None so far.</p></div>
     </main>
 

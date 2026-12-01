@@ -303,10 +303,10 @@ time, and is not in the backups.
 
 The form offers the charity's three routes (impartiality policy, section 7.1;
 [decision 16](DECISIONS.md#16-corrections-and-the-right-of-reply)). Reports come in with the kind `error`
-("Something is wrong"), `unfair` ("You've been characterised unfairly"), `takedown` or `other`; older reports may say
+("An error"), `unfair` ("An unfair description"), `takedown` ("Remove a private person's details") or `other`; older reports may say
 `problem`, which means `error`. Reply within 5 working days and decide within 20, as the corrections page and the
-"If you're named" page (`/named.html`) promise. A takedown request, or anything that may be unlawful or harmful,
-comes first. Log each decision and its reason, since the trustees review the log at each meeting. A letter claiming
+"If you're named" page (`/named.html`) promise. Anything that may be unlawful or harmful is dealt with sooner, and a
+request to remove a private person's details comes first. Log each decision and its reason, since the trustees review the log at each meeting. A letter claiming
 legal liability goes straight to the trustees.
 
 ### Hiding something while a concern is decided

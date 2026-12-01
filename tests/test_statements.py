@@ -440,15 +440,26 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     # the corrections page: the response times, the link, the routes by their family names, the old values kept
     corrections = api.get("/corrections.html").text
     assert times in corrections and '<a href="/named.html">If you’re named on this site</a>' in corrections
-    for value, label in (("error", "Something is wrong"), ("unfair", "You’ve been characterised unfairly"),
-                         ("statement", "Add a statement in your own words"), ("takedown", None), ("other", None)):
-        assert f'name="kind" value="{value}"' in corrections, value
-        assert label is None or label in corrections
+    assert times in " ".join(api.get("/accessibility.html").text.split())   # the same promise there (GLOSSARY)
+    missing = " ".join(api.get("/missing").text.split())
+    assert "There is no page at this address. It may have been mistyped, or the page may have moved." in missing
+    assert ('If a link on this site brought you here, <a href="/corrections.html#report">please tell us</a>.'
+            in missing)
+    for value, label in (("error", "An error"), ("unfair", "An unfair description"),
+                         ("statement", "A statement in your own words"),
+                         ("takedown", "Remove a private person’s details"), ("other", "Something else")):
+        assert re.search(rf'name="kind" value="{value}"( checked)?> {label}</label>', corrections), value
+    # the family's words for the page, its form and its log (GLOSSARY, "The Corrections page")
+    assert "<title>Corrections | Where Countries Stand</title>" in corrections and "<h1>Corrections</h1>" in corrections
+    assert "<legend>What is wrong?</legend>" in corrections and '<button type="submit" id="send">Send report</button>' in corrections
+    assert re.search(r'<h2 id="log">Corrections log</h2>.*?<div id="corrections"><p>None so far\.</p></div>', corrections, re.S)
+    assert ("Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private person’s "
+            "details come first.") in " ".join(corrections.split())
     assert "groups a country is counted in" in corrections
     script = (SITE / "corrections.js").read_text()
     assert 'params.get("kind") === "problem" ? "error"' in script
     privacy = api.get("/privacy.html").text
-    assert "Statements under the right of reply" in privacy and "deleted three months after it is" in privacy
+    assert "<h3>Statements in your own words</h3>" in privacy and "deleted three months after it is" in privacy
 
 
 def test_reports_take_the_routes_and_the_old_kind(indexed):  # noqa: F811

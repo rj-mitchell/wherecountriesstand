@@ -64,7 +64,7 @@ REPLY_RULES = ReplyRules(
     daily_reports=10,
     about_required=False,  # a statement sits beside a briefing; the country it speaks for may be added later
     # The words the form or a link may send, each kept as it is. The first two are the family's routes (the
-    # impartiality policy, section 7.1): "Something is wrong" and "You've been characterised unfairly". "problem" is
+    # impartiality policy, section 7.1): "An error" and "An unfair description". "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
     # "takedown" is a request to remove something about a person, listed first for the owner.
     report_kinds={"error": "error", "unfair": "unfair", "problem": "problem", "takedown": replies.TAKEDOWN,

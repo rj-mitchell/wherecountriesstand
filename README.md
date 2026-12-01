@@ -6,8 +6,8 @@ Where Countries Stand answers questions about what countries have said, and how 
 Nations. Each answer is a short briefing, written by AI from the UN's records only, that groups the positions taken
 and cites the record for every point. It is for students, journalists, researchers and anyone else who wants to know
 where countries stand. The site is live at [wherecountriesstand.com](https://wherecountriesstand.com) and is in
-alpha (November 2026). It is a project of [Where They Stand](https://wheretheystand.uk), which is applying to
-register as a charity in England and Wales.
+alpha (November 2026). It is a [Where They Stand](https://wheretheystand.uk) project. Where They Stand is applying
+to register as a charity in England and Wales.
 
 Where Countries Stand is independent. It is not affiliated with or endorsed by the United Nations, and it does not
 use the UN's name or emblem.
