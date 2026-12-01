@@ -520,7 +520,7 @@ class CouncilVotePages:
         if v is None:
             return None
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p><h1>{e(v.name)}</h1>'
-                f'<p class="note">{e(note)}</p>' + _named_aside(None))
+                f'<p class="wts-note">{e(note)}</p>' + _named_aside(None))
         return self.votes.page(title=f"{v.name} | {SITE_NAME}", description=f"Security Council vote {v.name}.",
                                path=v.path, trail=[(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (v.name, v.path)],
                                main=main, noindex=True)

@@ -273,7 +273,8 @@ for (const scheme of ["light", "dark"]) {
           totals: document.querySelectorAll("table.vote-totals tbody tr").length,
           named: !!document.querySelector('.vote-side a[href="/named.html"]')
             && document.querySelector('.vote-side a[href="/named.html"]').textContent === "If you’re named on this site",
-          data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)["@type"]),
+          data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent))
+            .map((d) => d["@type"] || (d["@graph"] ? "publisher" : null)),
         }));
         const problems = [
           vote.h1 !== 1 && "the vote's page does not have one heading of the first rank",
@@ -282,7 +283,7 @@ for (const scheme of ["light", "dark"]) {
           // the sample's two explanations of vote (decision 31), on the Assembly vote CI writes them for
           path === explainedVote && vote.explanations !== 2 && "the vote's page does not list its explanations of vote",
           !vote.named && "the vote's page does not link to If you're named on this site",
-          (vote.data.length !== 1 || vote.data[0] !== "BreadcrumbList") && "the vote's page carries structured data other than its breadcrumbs",
+          vote.data.join() !== "publisher,BreadcrumbList" && "the vote's page carries structured data other than the kit's publisher block and its breadcrumbs",
         ].filter(Boolean);
         for (const m of problems) {
           failures++;
@@ -294,13 +295,14 @@ for (const scheme of ["light", "dark"]) {
           h1: document.querySelectorAll("h1").length,
           form: document.querySelector("form.country-ask")?.getAttribute("action"),
           question: document.querySelector("form.country-ask textarea[name=q]")?.value,
-          data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)["@type"]),
+          data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent))
+            .map((d) => d["@type"] || (d["@graph"] ? "publisher" : null)),
         }));
         const problems = [
           country.h1 !== 1 && "the country's page does not have one heading of the first rank",
           country.form !== "/" && "the country's question is not a form to the home page",
           !(country.question || "").includes("Kenya") && "the country's question does not name it",
-          (country.data.length !== 1 || country.data[0] !== "BreadcrumbList") && "the country's page carries structured data other than its breadcrumbs",
+          country.data.join() !== "publisher,BreadcrumbList" && "the country's page carries structured data other than the kit's publisher block and its breadcrumbs",
         ].filter(Boolean);
         for (const m of problems) {
           failures++;

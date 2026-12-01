@@ -260,7 +260,7 @@ def _piece_nodes(seg: Mapping[str, Any], i: int, start: int, end: int, quotes: l
     def run_node(r: dict[str, Any]) -> Any:
         n: Any = r["t"]
         if r["loaded"]:
-            n = h("span", {"class": "loaded"}, n, h("span", {"class": "wts-vh"}, LOADED_NOTE))
+            n = h("span", {"class": "wts-loaded"}, n, h("span", {"class": "wts-vh"}, LOADED_NOTE))
         return h("strong", {}, n) if r["bold"] else n
 
     out: list[Any] = []
@@ -474,18 +474,20 @@ TEXT_NOTES = {
 
 
 def source_card(s: Mapping[str, Any]) -> Node:
-    """One source in the list under the briefing, the printed reference list, as the page's script writes it."""
+    """One source in the list under the briefing, the printed reference list, as the page's script writes it: the
+    family kit's source card (briefing.css, wts-source; kit 2.5.0), its number as on its chips."""
     n = s.get("n")
+    num = h("span", {"class": "wts-source__n"}, h("span", {"class": "wts-vh"}, "Source"), f" {n}")
     if s.get("kind") == "vote":
         t = s.get("totals") or {}
-        return h("li", {"class": "source source--vote", "id": f"s{n}"},
-                 h("p", {"class": "source__meta"},
+        return h("li", {"class": "wts-source", "id": f"s{n}"}, num,
+                 h("p", {"class": "wts-source__meta"},
                    f"{vote_words(s)[1]}, {vote_words(s)[0].lower()}, {long_date(s.get('date'))}"),
-                 h("p", {"class": "source__speaker"},
-                   h("b", {}, s.get("vote_name") or f"Resolution {s.get('resolution')}"), f" {s.get('title') or ''}"),
+                 h("p", {"class": "wts-source__who"}, s.get("vote_name") or f"Resolution {s.get('resolution')}"),
+                 s.get("title") and h("p", {}, s["title"]),
                  h("p", {"class": "procedural"},
                    f"{t.get('yes')} in favour, {t.get('no')} against, {t.get('abstain')} abstaining"),
-                 h("p", {"class": "source__links"},
+                 h("p", {"class": "wts-source__links"},
                    h("a", {"href": s.get("url"), "rel": "noopener", "data-wts-conversion": "source_opened"},
                      "UN Digital Library record")))
     when = None if s.get("date_precision") == "session" else long_date(s.get("date"))
@@ -508,14 +510,14 @@ def source_card(s: Mapping[str, Any]) -> Node:
     notes = [x for x in ("English text: UN translation." if s.get("language") else None,
                          TEXT_NOTES.get(s.get("text_source") or ""),
                          "Text recognised from a scanned record." if s.get("ocr") else None) if x]
-    return h("li", {"class": f"source{' source--ga' if s.get('body') == 'General Assembly' else ''}", "id": f"s{n}"},
-             h("p", {"class": "source__meta"}, meta),
-             h("p", {"class": "source__speaker"}, who),
-             h("blockquote", {}, short),
+    return h("li", {"class": "wts-source", "id": f"s{n}"}, num,
+             h("p", {"class": "wts-source__meta"}, meta),
+             h("p", {"class": "wts-source__who"}, who),
+             h("blockquote", {"class": "wts-source__quote"}, short),
              len(words) > 90 and h("details", {"class": "source__more"}, h("summary", {}, "Full statement"),
                                    h("p", {}, text)),
              notes and h("p", {"class": "source__notes"}, " ".join(notes)),
-             h("p", {"class": "source__links"},
+             h("p", {"class": "wts-source__links"},
                h("a", {"href": s.get("url"), "rel": "noopener", "data-wts-conversion": "source_opened"},
                  f"Read {s['symbol']}" if s.get("symbol") else "Read the source")))
 

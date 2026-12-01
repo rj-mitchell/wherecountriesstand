@@ -158,7 +158,7 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     assert (f'<section class="check-details" id="check-details" aria-labelledby="check-details-head" '
             f'data-wts-conversion="briefing_read" data-wts-briefing="{b.id}">') in main
     sources = next(e for e in SAVED["events"] if e["type"] == "sources")["sources"]
-    assert main.count('<li class="source') == len(sources) and "Read S/PV.10043 (Resumption 1)" in main
+    assert main.count('<li class="wts-source"') == len(sources) and "Read S/PV.10043 (Resumption 1)" in main
     # its saved address for reports, and the script that adds the record beside it and the sheet
     assert f'<a href="/corrections.html?page=/b/{b.id}">Report a problem with it</a>' in main
     assert f'<body class="wts-base wts-headings wts-cloth--countries" data-briefing="{b.id}">' in page

@@ -114,13 +114,15 @@ def test_a_member_state_has_a_page_of_its_own(site):
 
 def test_the_ask_form_works_without_a_script_and_names_the_country(site):
     page = site.get("/countries/ita.html").text
-    form = page[page.index('<form class="ask panel country-ask"'):page.index("</form>")]
+    form = page[page.index('<form class="wts-panel country-ask"'):page.index("</form>")]
     assert 'action="/" method="get"' in form
-    assert '<textarea id="q" name="q"' in form and ">What has Italy said about </textarea>" in form
+    # the family kit's question box (kit 2.5.0)
+    assert '<div class="wts-ask"><textarea class="wts-field wts-ask__box" id="q" name="q"' in form and ">What has Italy said about </textarea>" in form
     # its own two buttons (the home page's choices are radio buttons, which need its script: decision 33), the
     # second sending what the home page reads as sources only
-    assert '<button type="submit">Prepare briefing</button>' in form
-    assert '<button type="submit" class="button--quiet" name="sources" value="1">Sources only (no AI)</button>' in form
+    assert '<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>' in form
+    assert ('<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" value="1">'
+            'Sources only (no AI)</button>') in form
     assert "<script" not in form
     assert ">What has the Russian Federation said about </textarea>" in site.get("/countries/rus.html").text
     assert in_a_sentence("Holy See") == "the Holy See" and in_a_sentence("Niger") == "the Niger"

@@ -49,8 +49,8 @@ function show(s) {
   } else {
     lines.push(line("Last update", "none yet"));
   }
-  const out = [el("h2", {}, "Now"), el("dl", { class: "facts panel" }, ...lines)];
-  if (s.briefings_note) out.push(el("p", { class: "note" }, s.briefings_note));
+  const out = [el("h2", {}, "Now"), el("dl", { class: "facts wts-panel" }, ...lines)];
+  if (s.briefings_note) out.push(el("p", { class: "wts-note" }, s.briefings_note));
   const notes = u ? [...(u.errors || []), ...(u.warnings || [])] : [];
   out.push(el("h2", {}, "Warnings from the last update"));
   out.push(notes.length ? el("ul", {}, ...notes.map((n) => el("li", {}, n.charAt(0).toUpperCase() + n.slice(1)))) : el("p", {}, "None."));
@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!res.ok) throw new Error(String(res.status));
     show(await res.json());
   } catch (e) {
-    $("status-live").replaceChildren(el("p", { class: "note" },
+    $("status-live").replaceChildren(el("p", { class: "wts-note" },
       "The status could not be loaded just now. If this page loads but briefings do not, the site may be " +
       "restarting: please try again in a few minutes."));
   }

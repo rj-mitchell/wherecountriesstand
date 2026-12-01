@@ -20,23 +20,24 @@
     <h1 class="wts-visually-hidden" id="lede">Ask about the record of the United Nations</h1>
     <p class="wts-lede">What countries have said in the Security Council and the General Assembly, and how they have
       voted, from the UN’s own records.</p>
-    <!-- The question box, as on Where MPs Stand (decision 33): one wide line that grows with the question, "Ask"
-         beside it, and under them what to show, as three choices. Enter asks; Shift+Enter starts a new line. -->
+    <!-- The question box, the family kit's (briefing.css, wts-ask; decision 33): one wide line that grows with the
+         question, "Ask" beside it, and under them what to show, as three choices. Enter asks; Shift+Enter starts a
+         new line. -->
     <div class="home-top" id="home-top">
-      <form class="ask ask--line" id="ask" role="search" aria-label="Ask a question">
+      <form class="wts-ask" id="ask" role="search" aria-label="Ask a question">
         <label for="q" class="wts-visually-hidden">Your question</label>
-        <textarea id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off"
+        <textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off"
                   enterkeyhint="go" aria-describedby="q-hint"
                   placeholder="Ask a question about what countries have said or how they have voted at the UN"></textarea>
-        <button type="submit" id="go">Ask</button>
-        <div class="ask__under">
-          <fieldset class="ask__kind" id="kinds">
+        <button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>
+        <div class="wts-ask__under">
+          <fieldset class="wts-ask__kind" id="kinds">
             <legend class="wts-visually-hidden">What to show</legend>
-            <label><input type="radio" name="kind" value="summary" checked> Executive summary <span class="ask__note">(AI)</span></label>
-            <label><input type="radio" name="kind" value="comprehensive"> Detailed briefing <span class="ask__note">(AI, longer)</span></label>
-            <label><input type="radio" name="kind" value="sources"> Sources only <span class="ask__note">(no AI)</span></label>
+            <label class="wts-choice"><input type="radio" name="kind" value="summary" checked> Executive summary <span class="wts-ask__note">(AI)</span></label>
+            <label class="wts-choice"><input type="radio" name="kind" value="comprehensive"> Detailed briefing <span class="wts-ask__note">(AI, longer)</span></label>
+            <label class="wts-choice"><input type="radio" name="kind" value="sources"> Sources only <span class="wts-ask__note">(no AI)</span></label>
           </fieldset>
-          <p class="ask__hint" id="q-hint" role="status"></p>
+          <p class="wts-ask__hint" id="q-hint" role="status"></p>
         </div>
       </form>
       <noscript><p class="status">Asking a question needs JavaScript, which is off or blocked in this browser. The
@@ -50,7 +51,7 @@
          to the methodology page. The sentence, its quotation and the passage are real: saved briefing kGfKBI3cRLw
          of 18 November 2026 (the fixed copy in tests/fixtures/), its source 1, Italy in the Security Council,
          S/PV.10043 (Resumption 1). -->
-    <section class="wts-proof wts-cloth--countries proof panel" id="proof" aria-labelledby="proof-head">
+    <section class="wts-proof wts-cloth--countries proof wts-panel" id="proof" aria-labelledby="proof-head">
       <div class="proof__head">
         <h2 id="proof-head">Every briefing, checked against the UN record</h2>
         <p class="proof__line">Briefings are written by AI from the UN’s records only, and every citation is
@@ -114,21 +115,21 @@
     </section>
 
     <section id="result" aria-labelledby="question" hidden>
-      <div class="result__grid wts-cloth--countries" id="result-grid">
+      <div class="result__grid wts-briefing wts-cloth--countries" id="result-grid">
         <div class="result__head">
           <p class="asked" id="asked" hidden>A reader asked:</p>
           <h2 id="question"></h2>
           <p class="reading"><span id="today"></span> <span id="interpretation"></span></p>
         </div>
-        <aside class="result__side panel" aria-labelledby="filters-head">
+        <aside class="result__side wts-panel" aria-labelledby="filters-head">
           <h2 id="filters-head">Filters used</h2>
           <ul class="chips" id="chips"></ul>
           <p class="summary" id="summary" hidden></p>
         </aside>
         <div class="result__stages" id="stages-row" hidden></div>
         <div class="wait" id="wait" hidden></div>
-        <div class="result__strip" id="strip"></div>
-        <div class="result__main">
+        <div class="result__strip wts-briefing__wide" id="strip"></div>
+        <div class="result__main wts-briefing__main">
           <p class="status wts-visually-hidden" id="status" role="status" aria-live="polite"></p>
           <div class="columns briefing-text" id="briefing"></div>
           <div id="details"></div>
@@ -138,12 +139,12 @@
           </nav>
           <div class="statements" id="statements"></div>
         </div>
-        <aside class="record-col" id="record-col" aria-label="The record beside the briefing" hidden></aside>
+        <aside class="record-col wts-briefing__side" id="record-col" aria-label="The record beside the briefing" hidden></aside>
         <svg class="wts-connector" id="connector" aria-hidden="true" focusable="false"></svg>
       </div>
       <section id="sources-section" hidden>
         <h2>Sources</h2>
-        <ol class="sources" id="sources"></ol>
+        <ol class="wts-sources" id="sources"></ol>
       </section>
     </section>
     <div id="sheet-root"></div>

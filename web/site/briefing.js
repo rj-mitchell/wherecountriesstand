@@ -209,7 +209,7 @@
     }
     const runNode = (r) => {
       let n = r.t;
-      if (r.loaded) n = h("span", { class: "loaded" }, n, h("span", { class: "wts-vh" }, LOADED_NOTE));
+      if (r.loaded) n = h("span", { class: "wts-loaded" }, n, h("span", { class: "wts-vh" }, LOADED_NOTE));
       return r.bold ? h("strong", {}, n) : n;
     };
     const out = [];

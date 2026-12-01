@@ -303,7 +303,7 @@ def _named_aside(path: str | None) -> str:
         return ('<p class="vote-named">Named on these pages? See <a href="/named.html">If you’re named on this '
                 "site</a> to tell us something is wrong or unfair, or to add a statement in your own words.</p>")
     page = quote(path, safe="/")
-    return ('<aside class="vote-side panel" aria-labelledby="named-head">'
+    return ('<aside class="vote-side wts-panel" aria-labelledby="named-head">'
             '<h2 id="named-head">If you’re named</h2>'
             "<p>A country’s delegation, permanent mission or government can tell us that something on this page is "
             "wrong or unfair, or add a short statement in its own words, shown beside this vote. We reply within 5 "
@@ -668,7 +668,7 @@ class VotePages:
         if v is None:
             return None
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p><h1>{e(v.name)}</h1>'
-                f'<p class="note">{e(note)}</p>' + _named_aside(None))
+                f'<p class="wts-note">{e(note)}</p>' + _named_aside(None))
         return self.page(title=f"{v.name} | {SITE_NAME}", description=f"General Assembly {self._kind(v)} {v.name}.",
                          path=v.path, trail=[(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (v.name, v.path)],
                          main=main, noindex=True)

@@ -109,8 +109,7 @@ class TopicPages:
                 f'  <meta property="og:description" content="{e(description)}">\n'
                 f'  <meta property="og:url" content="{SITE_MARK}{path}">\n'
                 + ('  <meta name="robots" content="noindex">\n' if noindex else "")
-                + ('  <link rel="stylesheet" href="/family/briefing.css">\n'
-                   '  <script src="/briefing.js" defer></script>\n'
+                + ('  <script src="/briefing.js" defer></script>\n'
                    '  <script src="/app.js" defer></script>\n' if briefing else "")
                 + f'  <script type="application/ld+json">\n{data}\n  </script>\n')
         text = self.frame.replace("<!--#head-->", head.rstrip("\n"), 1).replace("<!--#main-->", main, 1)
@@ -210,31 +209,31 @@ class TopicPages:
         summary = B.evidence_words(evidence)
         earlier = [v for v in versions(self.db, slug) if v["briefing_id"] != b.id][:EARLIER]
         earlier = [v for v in earlier if (x := self.archive.get(v["briefing_id"])) is not None and not x.withdrawn_at]
-        notes = [f'<p class="note share">This version’s own address: <a href="/b/{e(b.id)}">{SITE_MARK}/b/{e(b.id)}'
+        notes = [f'<p class="wts-note share">This version’s own address: <a href="/b/{e(b.id)}">{SITE_MARK}/b/{e(b.id)}'
                  f'</a><br><a href="/corrections.html?page={quote("/b/" + b.id, safe="/")}">Report a problem with '
                  "it</a></p>"]
         if earlier:
-            notes.append('<p class="note">Earlier versions: ' + ", ".join(
+            notes.append('<p class="wts-note">Earlier versions: ' + ", ".join(
                 f'<a href="/b/{e(v["briefing_id"])}">{e(long_date(v["prepared_at"]))}</a>' for v in earlier) + ".</p>")
         main = "".join([
             crumbs,
             '<section id="result" class="topic" aria-labelledby="question">',
-            '<div class="result__grid wts-cloth--countries" id="result-grid">',
+            '<div class="result__grid wts-briefing wts-cloth--countries" id="result-grid">',
             '<div class="result__head">',
             f'<h1 id="question">{e(t.title)}</h1>',
             f'<p class="topic__question">The question asked every week: {e(t.question)}</p>',
             f'<p class="reading"><span id="today">{e(reading)}</span> '
             f'<span id="interpretation">{e(plan.get("interpretation") or "")}</span></p>',
             "</div>",
-            '<aside class="result__side panel" aria-labelledby="filters-head">',
+            '<aside class="result__side wts-panel" aria-labelledby="filters-head">',
             '<h2 id="filters-head">Filters used</h2>',
             '<ul class="chips" id="chips">' + B.html_of(B.plan_chips(plan, names, groups))
             + "</ul>",
             f'<p class="summary" id="summary">{e(summary)}</p>' if summary
             else '<p class="summary" id="summary" hidden></p>',
             "</aside>",
-            '<div class="result__strip" id="strip">' + B.to_html(B.strip(answer)) + "</div>",
-            '<div class="result__main">',
+            '<div class="result__strip wts-briefing__wide" id="strip">' + B.to_html(B.strip(answer)) + "</div>",
+            '<div class="result__main wts-briefing__main">',
             '<p class="status wts-visually-hidden" id="status" role="status" aria-live="polite"></p>',
             '<div class="columns briefing-text" id="briefing">' + B.html_of(B.briefing_blocks(answer, by_n))
             + "</div>",
@@ -242,11 +241,11 @@ class TopicPages:
             '<div id="notes">' + "".join(notes) + "</div>",
             '<div class="statements" id="statements">' + statements + "</div>",
             "</div>",
-            '<aside class="record-col" id="record-col" aria-label="The record beside the briefing" hidden></aside>',
+            '<aside class="record-col wts-briefing__side" id="record-col" aria-label="The record beside the briefing" hidden></aside>',
             '<svg class="wts-connector" id="connector" aria-hidden="true" focusable="false"></svg>',
             "</div>",
             '<section id="sources-section" aria-labelledby="sources-head">'
-            '<h2 id="sources-head">Sources</h2><ol class="sources" id="sources">'
+            '<h2 id="sources-head">Sources</h2><ol class="wts-sources" id="sources">'
             + B.html_of([B.source_card(s) for s in sources]) + "</ol></section>",
             "</section>",
             '<div id="sheet-root"></div>',
