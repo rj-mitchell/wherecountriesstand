@@ -1,7 +1,7 @@
 // Where Countries Stand: the report form and the corrections log (corrections.html): withdrawn briefings, and what
 // the site has said publicly of a correction made after a report.
-// The form offers the family's three routes (the impartiality policy, section 7.1): "Something is wrong" and "You've
-// been characterised unfairly" are sent as reports (/api/report), and "Add a statement in your own words" as a
+// The form offers the family's three routes (the impartiality policy, section 7.1): "An error" and "An unfair
+// description" are sent as reports (/api/report), and "A statement in your own words" as a
 // statement under the right of reply (/api/statements). ?kind= picks the route (error, unfair, statement, takedown,
 // other; "problem", the old name for "error", still works), and ?page= fills in the address.
 "use strict";
@@ -13,11 +13,11 @@ const HINT = {
   error: "A fact, a quotation, a date, a label, a group or a connection is incorrect, or a briefing misstates the record.",
   unfair: "The record is right, but the site’s own words, labels or groupings are unfair: a loaded word in the site’s own voice, a connection without published evidence, or a grouping that suggests something the record doesn’t show.",
   statement: "The record is accurate and the site has followed its impartiality policy, but you see it differently: add a short statement, shown beside the briefing or vote it is about.",
-  takedown: "Something about you is shown that should not be. These requests are dealt with first.",
+  takedown: "A private person’s name or details are shown that should not be. These requests come first.",
   other: "Anything else about the site.",
 };
 const QUESTION = {
-  error: "What is wrong?",
+  error: "What is the error?",
   unfair: "What is unfair, and why?",
   takedown: "What would you like removed, and why?",
   other: "Your message",
@@ -63,7 +63,7 @@ function showKind() {
   $("statement-fields").disabled = !statement;
   $("kind-hint").textContent = HINT[k];
   if (!statement) $("message-label").textContent = QUESTION[k];
-  $("send").textContent = statement ? "Send the statement" : "Send the report";
+  $("send").textContent = statement ? "Send statement" : "Send report";
 }
 
 function countWords() {
@@ -73,14 +73,14 @@ function countWords() {
   return n;
 }
 
-async function send(path, body) {
+async function send(path, body, what) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
                                   body: JSON.stringify(body) });
   if (res.ok) return;
   const detail = await res.json().catch(() => ({}));
   // the site's own checks say what to change; anything else (a field too long for the browser to have sent) is general
   if (typeof detail.detail === "string") throw new Error(detail.detail);
-  throw new Error(`It could not be sent (${res.status}). Please email us instead.`);
+  throw new Error(`The ${what} could not be sent. Please try again, or email admin@wherecountriesstand.com.`);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -108,16 +108,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     $("send").disabled = true;
-    $("report-status").textContent = k === "statement" ? "Sending your statement." : "Sending your report.";
+    $("report-status").textContent = "Sending…";
     try {
       if (k === "statement") {
         await send("/api/statements", {
           page: form.get("st-page"), name: form.get("st-name"), role: form.get("st-role"),
           text: form.get("st-text"), link: form.get("st-link") || "", email: form.get("st-email"),
-        });
+        }, "statement");
       } else {
         await send("/api/report", { kind: k, page: form.get("page") || "", message: form.get("message"),
-                                    contact: form.get("contact") || "" });
+                                    contact: form.get("contact") || "" }, "report");
       }
       // the family kit's conversion for a report or statement sent: nothing unless measurement is on and the reader
       // has accepted (decision 28)
@@ -127,8 +127,8 @@ document.addEventListener("DOMContentLoaded", () => {
       showKind();
       countWords();
       $("report-status").textContent = k === "statement"
-        ? "Thank you: your statement has been sent. We will write to you to confirm who you are before it is shown."
-        : "Thank you: your report has been sent.";
+        ? "Thank you. We have your statement, and will write to confirm it’s from you before it is shown."
+        : "Thank you. We have your report.";
     } catch (err) {
       $("report-status").textContent = err.message;
     } finally {

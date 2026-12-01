@@ -665,15 +665,18 @@ def test_the_home_page_says_what_the_site_is_and_who_publishes_it(indexed, monke
 def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     for page in ("/", "/about.html", "/corrections.html", "/privacy.html", "/accessibility.html", "/missing"):
-        assert '<a href="/corrections.html#report">report anything wrong</a>' in api.get(page).text, page
+        assert ('<strong class="wts-phase__tag">Alpha</strong> This site is new and still being tested. '
+                '<a href="/corrections.html#report">Report a problem</a>.') in " ".join(api.get(page).text.split()), page
     assert 'id="report"' in api.get("/corrections.html").text
     assert "<noscript>" in api.get("/").text
 
 
 PAGES = ("/", "/about.html", "/methodology.html", "/corrections.html", "/named.html", "/privacy.html",
          "/accessibility.html", "/terms.html", "/glossary.html", "/press.html", "/status.html", "/missing")
-INDEPENDENCE = ("Where Countries Stand is independent. It is not affiliated with or endorsed by the United Nations, "
-                "and it does not use the UN’s name or emblem.")
+# The family's short form in every footer, and the full line on the About page (family GLOSSARY, "Independence")
+INDEPENDENCE = "Independent. Not affiliated with the United Nations."
+INDEPENDENCE_IN_FULL = ("Where Countries Stand is independent. It is not affiliated with or endorsed by the United "
+                        "Nations, and it does not use the UN’s name or emblem.")
 
 
 def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexed):  # noqa: F811
@@ -688,6 +691,11 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert '<nav class="wts-shelf"' in text, page                                         # the footer shelf
         footer = text[text.index("<footer>"):]
         assert INDEPENDENCE in " ".join(footer.split()), page                                # the footer's notices
+        assert INDEPENDENCE_IN_FULL not in " ".join(footer.split()), page
+        assert ("The code is under AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations from the UN’s records "
+                "are © United Nations.") in " ".join(footer.split()), page
+        assert '<a class="skip" href="#main">Skip to main content</a>' in text, page
+        assert 'aria-label="Main"' in text and 'aria-label="About this site"' in footer, page
         assert "Where They Stand is applying to register as a charity in England and Wales." in text, page
         assert "the charity Where They Stand" not in text and "gmail" not in text.lower(), page
         assert '<a href="https://github.com/rj-mitchell/wherecountriesstand">Source code</a>' in text, page
@@ -812,6 +820,12 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
         assert f'<a href="{link}">' in main[at:at + 400], anchor
     assert 'id="given"' in main and 'id="checked"' in main
     assert "<h2>In the family</h2>" in main and "Briefings are written by AI" in main
+    # the family's words (GLOSSARY): the page is named for its footer link, the full independence line, who runs it
+    assert "<h1>About</h1>" in main and INDEPENDENCE_IN_FULL in " ".join(main.split())
+    running = " ".join(re.sub(r"<[^>]+>", "", main[main.index('<h2 id="running">Running the site</h2>'):]).split())
+    assert ("Where Countries Stand is a Where They Stand project. Where They Stand is applying to register as a "
+            "charity in England and Wales (wheretheystand.uk). Until it is registered, the site is run by its "
+            "founder, Rob Mitchell; once it is registered, the charity will run it.") in running
     assert '<a href="/named.html">If you’re named on this site</a>' in main
     corrections = api.get("/corrections.html").text
     assert '<a href="/named.html">If you’re named on this site</a>' in corrections[corrections.index("<main"):]
@@ -879,7 +893,7 @@ def test_the_press_page(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     text = api.get("/press.html").text
     main = " ".join(text[text.index("<main"):text.index("</main>")].split())
-    assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE.replace("'", "’") in main
+    assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE_IN_FULL.replace("'", "’") in main
     assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY-NC 4.0" in text
     assert 'id="coverage"' in text and "from 1992" in text  # filled in from /api/meta, readable without it
     files = re.findall(r'href="(/(?:family/)?[\w-]+\.(?:svg|png))"', main)

@@ -776,3 +776,55 @@ Corrections in the footer or on the About page.
   that the menu is these four links on one line, each at least 24 by 24 pixels, none off the side.
 - The site's name in the header is now the link itself, not a paragraph holding a link; the mark beside it is
   still decoration, not a link.
+
+## 35. The family's words
+
+On 1 December 2026 the owner reviewed where the wording of the six Where They Stand sites had drifted apart and
+agreed to bring them into line with the family glossary as revised that day (`family/GLOSSARY.md` in the charity's
+repository). Where this site's text and the glossary disagreed, the site changed. Nothing the site does has changed,
+and its address, phase (Alpha) and promises are as they were, except the reply time on the Accessibility page.
+
+- The alpha notice is the tag, a space, "This site is new and still being tested." and the link "Report a problem"
+  to the report form (`/corrections.html#report`). It said "This is a new service and is still being tested. Please
+  report anything wrong.", with no space after the tag.
+- The skip link is "Skip to main content"; the menu is labelled "Main" and the footer's links "About this site" for
+  screen readers.
+- The footer carries the short form, "Independent. Not affiliated with the United Nations.", then the sentence on
+  translations (this site's own), then "The code is under AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations
+  from the UN's records are © United Nations." Briefings stay CC BY-NC 4.0, not the family's CC BY 4.0, because the
+  UN's terms for its documents are non-commercial. The full independence line ("... not affiliated with or endorsed
+  by the United Nations, and it does not use the UN's name or emblem.") is on the About page, which did not have it,
+  and stays on the Press and Terms pages.
+- Pages reached from the footer are named for their link: "Corrections" (was "Corrections and problems"), "About"
+  (the heading was "About Where Countries Stand") and "Privacy" (the heading was "Privacy notice").
+- The report form has the glossary's words: the legend "What is wrong?", the choices "An error", "An unfair
+  description", "A statement in your own words", "Remove a private person's details" and "Something else", the
+  buttons "Send report" and "Send statement", "Sending…", and the thank-you "Thank you. We have your report." A
+  report that cannot be sent says "The report could not be sent. Please try again, or email
+  admin@wherecountriesstand.com.", without the server's status number. What each choice sends (`error`, `unfair`,
+  `statement`, `takedown`, `other`) is unchanged.
+- The log is headed "Corrections log" (was "Withdrawn briefings"), with a sentence saying what it lists: briefings
+  that have been withdrawn, and corrections made after a report, which `/api/corrections` has given since decision
+  16. Empty, it says "None so far."
+- The Corrections page and "If you're named" say, after the response times, "Anything that may be unlawful or
+  harmful is dealt with sooner, and requests to remove a private person's details come first."
+- The Accessibility page gives the family's response times, "We reply within 5 working days, and decide within 20
+  working days.", where it said "We aim to reply within 10 working days."
+- About has a section "Running the site" with the glossary's paragraph, which adds "once it is registered, the
+  charity will run it"; the Terms and Press pages add the same clause. "In the family" keeps the sister sites.
+- The privacy notice opens "This site uses no cookies, advertising or tracking, and needs no account.", and its
+  section on statements is headed "Statements in your own words", not "Statements under the right of reply". The
+  version kept for when measurement is turned on (decision 28) takes the two headings and keeps its own opening,
+  which says what would be true then.
+- The "page not found" page says "There is no page at this address. It may have been mistyped, or the page may have
+  moved.", links the three main tasks (ask, topics, countries), then "If a link on this site brought you here,
+  please tell us."
+- "Briefings are written by AI", not "by an AI model", on the Corrections and Methodology pages.
+- Pages that need a script say "... needs JavaScript, which is off or blocked in this browser."
+- The Status page's "Spending limits" says "The sites are paid for by the founder and by donations", with a link to
+  the charity's Donate page. The site has never had a donations policy.
+
+Left for the owner, as the glossary does not decide them: who is "not liable" in the Terms ("Where Countries Stand
+is not liable ...": a site is not a legal person); the home page's title and description, which differ in form from
+the other sites' and from the hub's sentence for this site; and the About page's link "Press and contact", which is
+that page's name here and "Press" on other sites.

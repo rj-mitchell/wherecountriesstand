@@ -12,8 +12,8 @@ Endpoints:
 * ``GET /api/meta``: what the record covers, and whether briefings are being written.
 * ``GET /api/status``: the last data update and its warnings, the latest record from each source, and whether
   briefings are available or paused by a spending cap (for ``/status.html``, and checks from outside).
-* ``POST /api/report``: a problem report from the corrections page ("Something is wrong", "You've been characterised
-  unfairly", a takedown request, or something else).
+* ``POST /api/report``: a problem report from the corrections page ("An error", "An unfair description", "Remove a
+  private person's details" or "Something else").
 * ``POST /api/statements``: a statement under the right of reply, held until the owner has confirmed who sent it;
   ``GET /api/statements?page=/b/<id>`` (or ``?country=KEN``): the published statements beside a briefing (or a
   country's). They are never part of the record (``wcs.replies``).
@@ -165,10 +165,10 @@ class AskBody(BaseModel):
 
 
 class ReportBody(BaseModel):
-    # The first two are the family's routes (the impartiality policy, section 7.1): "Something is wrong" and "You've
-    # been characterised unfairly". A statement in someone's own words has its own form (StatementBody). "problem" is
+    # The first two are the family's routes (the impartiality policy, section 7.1): "An error" and "An unfair
+    # description". A statement in someone's own words has its own form (StatementBody). "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
-    # "takedown" is a request to remove something about a person, dealt with first.
+    # "takedown" is a request to remove a private person's details, which comes first.
     kind: Literal["error", "unfair", "problem", "takedown", "other"] = "error"
     page: str = Field(default="", max_length=300)
     message: str = Field(min_length=5, max_length=4000)

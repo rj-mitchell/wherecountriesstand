@@ -24,8 +24,9 @@ the Secretary-General's authorisation. The site therefore follows these rules:
   appear only in ordinary sentences ("at the United Nations").
 - UN document symbols (`S/PV.7565`) appear only as citations of real UN documents. Briefings carry no reference
   numbers that could pass for UN ones.
-- Every page says, in the footer, that the site is independent and not affiliated with or endorsed by the United
-  Nations, and that it does not use the UN's name or emblem.
+- Every page says, in the footer, that the site is independent and not affiliated with the United Nations (the
+  family's short form, decision 35). The About, Press and Terms pages carry the full line: that it is not affiliated
+  with or endorsed by the United Nations, and does not use the UN's name or emblem.
 - A screenshot of the site must never pass for a UN document.
 
 Where MPs Stand follows the same approach with Parliament: it does not use Parliament's logo or the crowned
