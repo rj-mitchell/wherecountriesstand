@@ -149,7 +149,8 @@ def test_a_saved_briefing_has_its_own_share_card(indexed, monkeypatch):  # noqa:
 def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F811
     """The proof (family/BRIEFINGS.md, "The home page"): three steps, a real sentence from saved briefing
     kGfKBI3cRLw with its record quotation and chip, beside the passage it came from with the same words highlighted,
-    and a link to the methodology page, all in the page's HTML. The glossary's line and disclosure stay."""
+    and a link to the methodology page, all in the page's HTML, on a panel straight under the question box, with the
+    glossary's line at its head and the disclosure at its foot (decision 33)."""
     api, _ = make(indexed)
     home = api.get("/").text
     proof = home[home.index('<section class="wts-proof'):]
@@ -171,14 +172,30 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert marked[0] in sources[0]["text"] and sources[0]["symbol"] == "S/PV.10043 (Resumption 1)"
     passage = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.search(r'<p class="wts-passage"[^>]*>(.*?)</p>', proof, re.S)[1]))
     assert passage.strip("… ") in sources[0]["text"]
-    assert "Mr. Greco</strong>, for Italy" in proof and 'href="/methodology.html#checked"' in proof
+    assert "Mr. Greco</strong>, for Italy" in proof and 'href="/methodology.html#ai-briefings"' in proof
     assert "<script" not in proof
-    # the glossary's line under the question box, its disclosure, and sources only as an equal choice
-    assert "Briefings are written by AI from the UN’s records only, and every citation is\n" in home or \
-        "Briefings are written by AI from the UN’s records only, and every citation is checked." in \
-        re.sub(r"\s+", " ", home)
-    assert "<summary>How the briefings are checked</summary>" in home
-    assert re.search(r'<button type="submit"[^>]*value="sources"[^>]*>Sources only \(no AI\)</button>', home)
+    # the glossary's line and its disclosure, in the proof's panel, straight under the question box (decision 33)
+    assert "Briefings are written by AI from the UN’s records only, and every citation is checked." in \
+        re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", proof))
+    assert "<summary>How the briefings are checked</summary>" in proof
+    assert proof.index('id="proof-head"') < proof.index('class="proof__line"') < proof.index("wts-proof__steps") \
+        < proof.index("<summary>") < proof.index("</details>") < proof.index('href="/methodology.html#ai-briefings"')
+    assert proof.count("/methodology.html") == 1  # one link for the disclosure and the proof, after both
+    box = home[home.index('<form class="ask ask--line"'):home.index("</form>")]
+    assert home.index("</form>") < home.index('<section class="wts-proof') < home.index('id="result"')
+    assert "<details" not in home[:home.index('<section class="wts-proof')]  # nothing between the box and the panel
+    # what to show, as three choices under the box, sources only an equal one: a fieldset with its legend
+    assert '<fieldset class="ask__kind" id="kinds">' in box and '<legend class="visually-hidden">What to show</legend>' in box
+    choices = re.findall(r'<label><input type="radio" name="kind" value="(\w+)"( checked)?> ([^<]+) '
+                         r'<span class="ask__note">(\([^)]+\))</span></label>', box)
+    assert choices == [("summary", " checked", "Executive summary", "(AI)"),
+                       ("comprehensive", "", "Detailed briefing", "(AI, longer)"),
+                       ("sources", "", "Sources only", "(no AI)")]
+    assert '<label for="q" class="visually-hidden">Your question</label>' in box
+    assert 'placeholder="Ask a question about what countries have said or how they have voted at the UN"' in box
+    assert box.count("<button") == 1 and '<button type="submit" id="go">Ask</button>' in box
+    # the box's own line for "Type a question first.", empty in the page, which the textarea is described by
+    assert '<p class="ask__hint" id="q-hint" role="status"></p>' in box and 'aria-describedby="q-hint"' in box
     assert '<link rel="stylesheet" href="/family/briefing.css?v=' in home
 
 
@@ -186,4 +203,6 @@ def test_the_page_carries_the_family_classes_for_a_briefing():
     page = (SITE_DIR / "index.html").read_text()
     assert 'class="result__grid wts-cloth--countries"' in page
     assert '<script src="/briefing.js" defer></script>' in page and page.index("/briefing.js") < page.index("/app.js")
-    assert 'role="status"' in page and page.count('role="status"') == 1  # one region announces each stage once
+    # one region announces each stage once; the other is the question box's own line ("Type a question first.")
+    assert page.count('role="status"') == 2
+    assert '<p class="status visually-hidden" id="status" role="status" aria-live="polite"></p>' in page

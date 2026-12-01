@@ -117,7 +117,8 @@ def test_the_ask_form_works_without_a_script_and_names_the_country(site):
     form = page[page.index('<form class="ask panel country-ask"'):page.index("</form>")]
     assert 'action="/" method="get"' in form
     assert '<textarea id="q" name="q"' in form and ">What has Italy said about </textarea>" in form
-    # the same two choices as the home page, the second sending what the home page reads as sources only
+    # its own two buttons (the home page's choices are radio buttons, which need its script: decision 33), the
+    # second sending what the home page reads as sources only
     assert '<button type="submit">Prepare briefing</button>' in form
     assert '<button type="submit" class="button--quiet" name="sources" value="1">Sources only (no AI)</button>' in form
     assert "<script" not in form

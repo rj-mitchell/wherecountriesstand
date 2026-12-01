@@ -94,7 +94,8 @@ the UN's records from 1993: the corpus has none, and earlier records are scans t
 
 There are two kinds of briefing, as on Where MPs Stand. Summary is the default: 24 sources and about 300 to 450
 words. Comprehensive has 40 sources and about 700 to 1,300 words, and adds how positions changed over time and the
-main points of agreement and contention. The choice is shown beside the question box.
+main points of agreement and contention. The choice is shown under the question box, as "Executive summary" and
+"Detailed briefing" since 1 December 2026 ([decision 33](#33-the-question-box-as-on-where-mps-stand)).
 
 ## 15. China and the Group of 77
 
@@ -126,7 +127,8 @@ in [OPERATIONS.md](OPERATIONS.md#problems-corrections-and-withdrawn-briefings).
 
 The site says plainly why its briefings can be relied on when the same question could be put to a general AI
 chatbot, using the family's shared wording where it is true here. The home page has one line under the question box
-and a disclosure, "How the briefings are checked", with five short points. The About page has a section, "AI
+and a disclosure, "How the briefings are checked", with five short points (both in the panel that shows the checking
+since 1 December 2026, [decision 33](#33-the-question-box-as-on-where-mps-stand)). The About page has a section, "AI
 briefings", with the same points at more length.
 
 Three of the family's phrases are changed because they would not be true here. The site says "the UN's records"
@@ -286,7 +288,8 @@ to show their checking as design rather than prose, in one family design chosen 
   The streaming text is laid out as it will be (headings, lists, bold) rather than as raw text.
 - "Sources only (no AI)" is a second button beside "Prepare briefing", an equal choice, in place of a checkbox
   under the box ("Sources only (no written briefing)"). Addresses with `?sources=1` work as before. With no model
-  configured the first button says "Find sources" and the second is not shown.
+  configured the first button says "Find sources" and the second is not shown. (Since 1 December 2026 it is the
+  third of three choices under the box, [decision 33](#33-the-question-box-as-on-where-mps-stand).)
 - B4, the home page: The grey side box gives way to the family's line and disclosure under the question box,
   and the static proof, built from a real sentence of kGfKBI3cRLw ("Italy said it does not support expanding the
   category of permanent members, which “would inevitably generate additional vetoes”", source 1, S/PV.10043
@@ -688,3 +691,60 @@ so the site is what it was until a test run shows that briefings written from ex
   statement is given in part, and the pages are to say so beside such a source (from `excerpted`). Neither is done
   yet: the pages and their scripts are untouched, so that, off, nothing a reader loads has changed. A briefing in
   the answer cache from before the switch is served until the data changes, or for a week.
+
+## 33. The question box, as on Where MPs Stand
+
+The three briefing sites share everything after a question is asked (the wait, the checking line, the briefing, its
+chips and the record beside it: the family kit), but each had built its question box differently. On 1 December 2026
+the owner approved bringing this site's, and Where Councils Stand's, into line with Where MPs Stand's. On the home
+page, and above a briefing:
+
+- The box is one wide line across the page, with no panel around it and no visible label (its label, "Your
+  question", is for screen readers). It grows with the question, to four lines, as before. Its placeholder is "Ask a
+  question about what countries have said or how they have voted at the UN", in the form of Where MPs Stand's ("Ask
+  a question about what Parliament has said or done"); "how they have voted" because statements and votes are all
+  the record holds. On a phone the placeholder runs to three lines, and the box is that tall until something is
+  typed.
+- One button, "Ask", beside the box. Enter asks, and Shift+Enter starts a new line, as before.
+- What to show is three choices under the box, in a fieldset whose legend is "What to show": "Executive summary
+  (AI)", the default; "Detailed briefing (AI, longer)"; and "Sources only (no AI)". They replace the two buttons
+  ("Prepare briefing" and "Sources only (no AI)") and the two radio buttons ("Summary" and "Comprehensive").
+  Sources only is still an equal choice beside the box (decision 25, and the family's `BRIEFINGS.md`). With it chosen
+  the button says "Find". On a phone the bracketed notes are not shown, as on Where MPs Stand, so that the choices
+  sit two to a row; a screen reader still reads them.
+- The second choice is "Detailed briefing", not Where MPs Stand's "Chronological briefing". A Comprehensive briefing
+  here is not in date order: it gives the positions group by group, as a Summary does, with more examples, and adds
+  one short section on how positions changed over time, the votes, and the main points of agreement and contention
+  (decision 14; `MODE_INSTRUCTIONS` in `wcs.rag.prompts`, which itself calls it "a detailed briefing"). "Summary" is
+  "Executive summary", as on Where MPs Stand, and as the briefing's own opening is described to the model.
+- Nothing the server is sent has changed. "Executive summary" sends `mode: "summary"`, "Detailed briefing" sends
+  `mode: "comprehensive"`, and "Sources only" sends `sources_only: true` with `mode: "summary"`, which is what the
+  "Sources only (no AI)" button sent beside "Summary". Addresses are as they were: `?q=`, `&mode=comprehensive` and
+  `&sources=1`, and an old address with both `mode=comprehensive` and `sources=1` still sends both. Two things follow
+  from the choice now being one of three: Enter asks for whichever is chosen (it could only ask for a briefing), and
+  the sources for a Comprehensive briefing (40, not 24) can no longer be asked for without the briefing, except by
+  such an address.
+- Asked with nothing typed, the box says "Type a question first." under itself, in a status line a screen reader
+  announces, and focus goes to the box. Readers without scripts get the browser's own message.
+- The choice is not kept between visits. Where MPs Stand keeps it in the reader's browser; here that would be
+  something new kept there, which the privacy notice would have to say, and it was not asked for. The site has no
+  reader's settings, so it has no "Settings" link.
+- With no model configured there is nothing to choose between: the choices are not shown and the button says "Find
+  sources", as it did.
+- The panel that shows the checking (decision 25, B4) now comes straight after the box, on the grey of a panel as on
+  Where MPs Stand, with the family's line ("Briefings are written by AI from the UN's records only, and every
+  citation is checked.") under its heading. The disclosure "How the briefings are checked" (decision 17) is at the
+  panel's foot, above the link to the methodology page, where Where MPs Stand has it. Its five points are all on the
+  methodology page ("AI briefings"), but the family's glossary asks each home page for the disclosure as well as the
+  line, so it stays. One link to the methodology page follows it, where there were two (the disclosure's own, and
+  the panel's to "How it is checked"): the panel's words, "How every briefing is checked, on the methodology page",
+  to the whole of that page's "AI briefings", which holds all five points. The panel's heading and everything after
+  the panel are unchanged.
+- Without scripts the page shows the same box, button, choices and panel, and the same sentence saying that
+  briefings need JavaScript, in the same place under the box.
+- A country's page keeps its own question box as it was (decision 29): a plain form to the home page that works
+  without a script, with the two buttons "Prepare briefing" and "Sources only (no AI)". Three choices there would
+  need a script or a new kind of address, which is for the owner to decide.
+- `scripts/a11y.mjs` checks the box with the choices shown, at 1280, 390 and 360 pixels, light and dark: axe, the
+  size of each control (at least 24 by 24 pixels; each choice is 44 pixels tall), that nothing overlaps or runs off
+  the side, the hint, and that each choice sends the request above.

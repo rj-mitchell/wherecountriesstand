@@ -96,8 +96,8 @@ UNLISTED = (
 
 
 def search_path(place: str) -> str:
-    """The home page's address for a search of the records about a place, sources only (no AI): what its form sends
-    with "Sources only (no AI)" pressed, with no script."""
+    """The home page's address for a search of the records about a place, sources only (no AI): the address its
+    question box leaves with "Sources only (no AI)" chosen."""
     return "/?" + urlencode({"q": f"What has been said about {place}?", "sources": "1"})
 
 

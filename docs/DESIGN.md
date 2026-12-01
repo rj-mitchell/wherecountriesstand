@@ -45,7 +45,7 @@ system setting.
 | `--rule`, `--rule-faint` | `--wts-rule`, `--wts-rule-faint` | Hairlines between rows of lists and tables |
 | `--cloth` | `--wts-cloth-countries` | The header band, buttons, and the radio and checkbox accent (`#1F5F8B`, `#22699A` in dark mode) |
 | `--link` | `--wts-cloth-countries-text` | Links (the cloth colour in light mode, a lighter blue in dark mode) |
-| `--warning` | site's own | The border of an error note |
+| `--warning` | site's own | The border of an error note, and the question box's "Type a question first." |
 | `--wts-warn`, `--wts-warn-bg`, `--wts-mark` | the kit's `briefing.css` | A briefing's marks: points to check (warning) and the record's highlight in the site's cloth |
 
 Colour is used only where it carries meaning. Votes are given as counts in words, never coloured green or red, since
@@ -77,10 +77,13 @@ to a reading width of about 46rem (`--column`); panels, grids and tables use the
   family endorsement ("A Where They Stand project", with the site's spine) and the navigation (Ask, Topics,
   Countries, About, Methodology, Glossary).
 - Under the band, the alpha notice is one line with an "Alpha" tag and a link to the report form.
-- On the home page, the question box comes first, with its two equal choices ("Prepare briefing" and "Sources only
-  (no AI)"), then the family's line and the "How the briefings are checked" disclosure under it, then the proof of
-  the checking ([below](#the-home-pages-proof)), then the example questions beside a short list of what the record
-  covers. Below 56rem the grids become a single column.
+- On the home page, the question box comes first, as on Where MPs Stand
+  ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
+  under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
+  only (no AI)"; on a phone two to a row, without the bracketed notes). Straight under it is the panel that shows
+  the checking ([below](#the-home-pages-proof)), with the family's line at its head and the "How the briefings are
+  checked" disclosure at its foot, then the example questions beside a short list of what the record covers. Below
+  56rem the grids become a single column.
 - A briefing puts the reader's question in a wide column with the filters used in a panel beside it, then the check
   strip across both, then the briefing with the record beside it on wide screens
   ([below](#checked-briefings)). The sources follow as numbered cards on grey panels, two to a row on wide screens
@@ -206,9 +209,10 @@ script.
 - A country's page has the vote pages' layout: the link back to "Countries in the record" above the heading, the
   status line as the lede, then the main column with the "If you're named" panel beside it on screens 64rem wide and
   over (after it on narrower ones). The groups are facts, a label beside each value. The question about the country
-  is the home page's question box in a grey panel, prefilled with the start of a question that names it ("What has
-  Italy said about "), with the same two buttons; it is a plain GET form to `/`, the second button sending
-  `sources=1`, which the home page's script reads as it reads a shared address.
+  is a question box in a grey panel, prefilled with the start of a question that names it ("What has Italy said
+  about "), with two buttons ("Prepare briefing" and "Sources only (no AI)", as the home page had before decision
+  33); it is a plain GET form to `/`, the second button sending `sources=1`, which the home page's script reads as
+  it reads a shared address.
 - Each statement is a row between hairlines: the date (the year for a General Debate statement whose record gives
   only the session), the body, the meeting and the document symbol, linked to the document, in bold; the agenda item
   in muted text; the first 40 words in the serif, as a quotation from the record; the notes the source cards give
@@ -245,8 +249,11 @@ and Kosovo (decision 29).
 - Focus rings are always visible; hover styles apply only with a fine pointer.
 - Nothing scrolls sideways on a phone. Pages are checked at 390px wide by `scripts/a11y.mjs`, light and dark.
 - The question box grows with the question, from one line to four (`field-sizing: content`); Enter asks and
-  Shift+Enter starts a new line. Where a browser can't size a box to its text, it is two lines tall (three on the
-  narrowest phones) and can be pulled taller.
+  Shift+Enter starts a new line. Where a browser can't size a box to its text, it is two lines tall (on the home
+  page three on a phone and four on the narrowest, as tall as its placeholder there) and can be pulled taller.
+- The home page's choices of what to show are radio buttons in a fieldset with a legend, each 44px tall. Asked with
+  nothing typed, the box says "Type a question first." in a status line of its own, which the box is described by,
+  and takes the focus.
 - Printing keeps the site's name, the check strip (in outline), the briefing with each chip printed as its number
   ("[3]"), and its sources with their addresses as the printed reference list, and drops the navigation, forms,
   the wait, the record panel, the sheet and the footer links. The site has no Word export.
@@ -320,9 +327,10 @@ event arrives, and the cards still being dealt are laid down at once when the ne
 
 ## The home page's proof
 
-Under the question box, the line and the disclosure, a static block in the page's HTML (the kit's `wts-proof`), seen
-without a script: "Every briefing, checked against the UN record", three steps ("Searches only the UN's records",
-"AI writes only from what was found", "Every citation and quotation is checked before you see it"), then a real
+Straight under the question box, a static block in the page's HTML (the kit's `wts-proof`), on a grey panel, seen
+without a script: "Every briefing, checked against the UN record", the family's line on AI briefings, three steps
+("Searches only the UN's records", "AI writes only from what was found", "Every citation and quotation is checked
+before you see it"), then a real
 sentence from saved briefing kGfKBI3cRLw (18 November 2026) with its record quotation and chip, beside the passage
 from S/PV.10043 (Resumption 1) it came from, the same words highlighted, and a link to the methodology page. The
 first step says "the UN's records" rather than the family's "the official record", as the site's other wording does
