@@ -269,11 +269,12 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .ask__kind input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; }
 .ask__kind input:focus-visible { outline-offset: 2px; }  /* the ring clear of the words beside it */
 .ask__note { color: var(--ink-muted); }
-/* on a phone the choices sit two to a row without their notes, which a screen reader still reads */
+/* on a phone the choices wrap, each with its note: whether AI is used is the point of the choice (the owner,
+   1 December 2026) */
 @media (max-width: 30rem) {
   .ask__kind { column-gap: 1rem; }
-  .ask__note { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
 /* "Type a question first.", said when Ask is pressed with nothing typed */
 .ask__hint { margin: 0; color: var(--warning); font-weight: 600; }
 .ask__hint:not(:empty) { padding-block: 0.4rem; }
