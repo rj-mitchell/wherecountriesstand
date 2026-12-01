@@ -119,8 +119,8 @@ class TopicPages:
             text = FAMILY_CARD_ALT.sub(lambda m: f"{m[1]}{e(card[1])}{m[2]}", text, count=1)
         if briefing:
             # the page's script opens this briefing to add the record beside it and the sheet (app.js)
-            text = text.replace('<body class="wts-headings">',
-                                f'<body class="wts-headings" data-briefing="{e(briefing)}">', 1)
+            body = '<body class="wts-base wts-headings wts-cloth--countries"'
+            text = text.replace(f"{body}>", f'{body} data-briefing="{e(briefing)}">', 1)
         return text
 
     # The index, and the list on the home page
@@ -128,7 +128,7 @@ class TopicPages:
     def index(self) -> str:
         listing = self.listing()
         parts = [f"<h1>{INDEX_NAME}</h1>",
-                 '<p class="lede">Briefings on subjects the United Nations keeps returning to, written afresh every '
+                 '<p class="wts-lede">Briefings on subjects the United Nations keeps returning to, written afresh every '
                  "week by AI from the UN’s records and checked as every briefing is.</p>",
                  "<p>Each topic asks the same neutral question every week, about what countries and groups have "
                  "said and, where the record holds them, how they voted. Its page always shows the newest "
@@ -192,7 +192,7 @@ class TopicPages:
         crumbs = f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>'
         if cur is None:
             main = (crumbs + f"<h1>{e(t.title)}</h1>"
-                    f'<p class="lede">The question asked every week: {e(t.question)}</p>'
+                    f'<p class="wts-lede">The question asked every week: {e(t.question)}</p>'
                     "<p>Its briefing has not been written yet, or is not available just now. "
                     f'<a href="{INDEX_PATH}">Every topic briefing</a>.</p>')
             return self.page(title=title, description=self.description(t, None), path=t.path, trail=trail,
@@ -235,7 +235,7 @@ class TopicPages:
             "</aside>",
             '<div class="result__strip" id="strip">' + B.to_html(B.strip(answer)) + "</div>",
             '<div class="result__main">',
-            '<p class="status visually-hidden" id="status" role="status" aria-live="polite"></p>',
+            '<p class="status wts-visually-hidden" id="status" role="status" aria-live="polite"></p>',
             '<div class="columns briefing-text" id="briefing">' + B.html_of(B.briefing_blocks(answer, by_n))
             + "</div>",
             '<div id="details">' + B.to_html(B.details(answer, len(sources), b.id)) + "</div>",

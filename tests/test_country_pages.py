@@ -92,7 +92,7 @@ def test_a_member_state_has_a_page_of_its_own(site):
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Italy</h1>"]
     assert f'<link rel="canonical" href="{BASE}/countries/ita.html">' in page
     assert "noindex" not in page and "__SITE__" not in page and "<!--#" not in page
-    data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[0])
+    data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[-1])
     assert [i["name"] for i in data["itemListElement"]] == ["Where Countries Stand", "Countries in the record",
                                                             "Italy"]
     assert "<script src=" not in page  # written on the server: nothing to run

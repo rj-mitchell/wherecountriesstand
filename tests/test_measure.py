@@ -107,11 +107,12 @@ def test_on_every_page_loads_measure_js_and_has_measurement_choices(data, finish
     for path, page in every_page(api).items():
         assert len(script.findall(page.split("</head>")[0])) == 1 and page.count("measure.js") == 1, path
         footer = page.split("<footer>")[1]
-        assert footer.count('<p class="measure-choices"><a href="/privacy.html#measurement" data-wts-measure-open>'
+        assert footer.count('<p class="wts-foot__notices measure-choices"><a href="/privacy.html#measurement" '
+                            'data-wts-measure-open>'
                             "Measurement choices</a></p>") == 1, path
         # after the footer's notices, and still the family's six footer links: it is a control, not a page
-        assert re.search(r"© United Nations\.</p>\n +<p class=\"measure-choices\">", footer), path
-        assert len(re.findall(r"<a href=", footer.split('<nav class="foot__links"')[1].split("</nav>")[0])) == 6
+        assert re.search(r"© United Nations\.</p>\n +<p class=\"wts-foot__notices measure-choices\">", footer), path
+        assert len(re.findall(r"<a href=", footer.split('<nav aria-label="About this site">')[1].split("</nav>")[0])) == 6
         # only measure.js loads Google's tag, and only after "Accept"
         assert "googletagmanager" not in page, path
     js = api.get(re.search(r'src="(/family/measure\.js\?v=[0-9a-f]+)"', api.get("/").text)[1])

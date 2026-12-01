@@ -2,7 +2,6 @@
    (/family/family.css, loaded first). No UN emblem, name or wordmark: see docs/DESIGN.md. */
 
 :root {
-  color-scheme: light dark;
   --ink: var(--wts-ink);
   --ink-muted: var(--wts-ink-muted);
   --page: var(--wts-paper-light);
@@ -10,106 +9,28 @@
   --rule: var(--wts-rule);
   --rule-faint: var(--wts-rule-faint);
   --cloth: var(--wts-cloth-countries);
-  --wts-band: var(--cloth);
   --on-cloth: var(--wts-on-cloth);
-  --link: var(--wts-cloth-countries-text);
-  --warning: light-dark(oklch(0.5 0.13 60), oklch(0.8 0.12 75));
+  --link: var(--wts-link);
   --serif: var(--wts-serif);
   --sans: var(--wts-sans);
-
-  --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
-  --measure: 72rem;
-  --column: 46rem;
   --target: var(--wts-target-min);
-  --wts-gutter: var(--gutter);
-  --wts-shelf-width: calc(var(--measure) - 2 * var(--gutter));
-
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 @media (pointer: coarse) {
   :root { --target: var(--wts-target); }
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
+/* The page, its column, type, links, focus ring, skip link and hidden text are the family kit's (family.css, kit
+   2.5.0: wts-base, wts-wrap, wts-skip, wts-visually-hidden on <body class="wts-base wts-headings
+   wts-cloth--countries">). Only what is this site's own is here. */
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  background: var(--page);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 1.125rem;
-  line-height: 1.55;
-  overflow-wrap: break-word;
-  text-wrap: pretty;
-}
-body > footer { margin-block-start: auto; }
-
-.wrap, .page {
-  inline-size: 100%;
-  max-inline-size: var(--measure);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
+/* long document symbols and addresses break rather than push the page sideways */
+body { overflow-wrap: break-word; }
 .page { padding-block: 2rem 4rem; }
 
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
-h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); margin: 2em 0 0.5em; }
-h3 { font-size: 1.3rem; margin: 1.5em 0 0.4em; }
-
-a { color: var(--link); text-underline-offset: 0.15em; touch-action: manipulation; }
-a:active { text-decoration-thickness: 2px; color: var(--ink); }
-@media (hover: hover) and (pointer: fine) {
-  a:hover { text-decoration-thickness: 2px; }
-}
-
-:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-
-/* no browser margin before a radio button or a checkbox, so that it lines up with the text above it */
-input[type="radio"], input[type="checkbox"] { accent-color: var(--cloth); margin-inline-start: 0; }
-::placeholder { color: var(--ink-muted); opacity: 1; }
-
-.skip {
-  position: absolute;
-  inset-inline-start: 0.5rem;
-  inset-block-start: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--page);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  z-index: 10;
-  transform: translateY(calc(-100% - 1rem));
-}
-.skip:focus { transform: none; }
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
-   gaps, the menu, the phone layout and the alpha notice's strip. Only what is this site's own is here. */
-
-/* the mark is drawn for a white page, so it sits on a white tile, as in the favicon */
-.brand__mark { padding: 0.2rem; background: #FFFFFF; border-radius: 6px; }
-/* the endorsement's spine is the band's colour, so it is given an edge */
-.band .wts-spine__cloth { stroke: var(--on-cloth); stroke-width: 1.5px; }
-/* a link being pressed turns to ink elsewhere on the site; on the band it stays the band's text colour */
-.band a:active { color: inherit; }
+   gaps, the menu, the phone layout and the alpha notice's strip. The mark is the kit's tile (cream seats, gilt
+   table and frame on the site's cloth), in its dark version in dark mode, as the band is. */
+.wts-masthead__mark :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; }
 /* "Ask" is a little under 24px wide at the phone's size: no link in the menu is narrower than the smallest target */
 .sections a { min-inline-size: var(--wts-target-min); }
 
@@ -156,9 +77,10 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
 .home-top { display: grid; gap: 0.75rem; }
 .showing-result .home-top { margin-block-end: 2rem; }
-.showing-result :is(.lede, #proof) { display: none; }
+.showing-result :is(.wts-lede, #proof) { display: none; }
 
-.lede { max-inline-size: var(--column); margin: 0 0 1.25rem; font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.375rem); line-height: 1.45; }
+/* a page's first paragraph is the kit's wts-lede, held to the reading measure */
+.wts-lede { max-inline-size: var(--wts-reading); margin: 0 0 1.25rem; }
 
 .ask { margin: 0; }
 .ask label[for="q"] { display: block; margin-block-end: 0.4rem; font-weight: 600; }
@@ -230,7 +152,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 }
 
 /* "Type a question first.", said when Ask is pressed with nothing typed */
-.ask__hint { margin: 0; color: var(--warning); font-weight: 600; }
+.ask__hint { margin: 0; color: var(--wts-warn); font-weight: 600; }
 .ask__hint:not(:empty) { padding-block: 0.4rem; }
 
 /* The checking, shown, on a panel straight under the question box: the kit's wts-proof (two cards of the same
@@ -239,7 +161,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .proof { margin-block: 1.25rem 2rem; }
 .proof__head { display: grid; gap: 0.25rem; }
 .proof h2 { margin: 0; font-size: 1.375rem; }
-.proof__line { margin: 0; max-inline-size: var(--column); font-size: 1rem; }
+.proof__line { margin: 0; max-inline-size: var(--wts-reading); font-size: 1rem; }
 .proof__foot { display: grid; gap: 0.4rem; font-size: 1rem; }
 .proof__more { margin: 0; }
 .proof .wts-chip { cursor: default; }
@@ -250,7 +172,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
   font-weight: 600;
   cursor: pointer;
 }
-.why ul { margin: 0.5rem 0 0.25rem; padding-inline-start: 1.2em; max-inline-size: var(--column); }
+.why ul { margin: 0.5rem 0 0.25rem; padding-inline-start: 1.2em; max-inline-size: var(--wts-reading); }
 .why li { margin-block-end: 0.4rem; }
 
 .examples { margin: 0; padding-inline-start: 1.2em; }
@@ -344,7 +266,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .columns li { margin-block-end: 0.4rem; }
 .columns h3, .columns h2.briefing-head { font-size: 1.3rem; margin: 1.5rem 0 0.4rem; }
 .columns h2.briefing-head:first-child { margin-block-start: 0; }
-.briefing-text { max-inline-size: var(--column); }
+.briefing-text { max-inline-size: var(--wts-reading); }
 
 .procedural { font-style: italic; }
 .drafting { color: var(--ink-muted); }
@@ -357,7 +279,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .wts-quote.is-pending .wts-quote__tick { visibility: hidden; }
 
 /* How this briefing was checked: the verifier's own counts, at the end, linked from the strip */
-.check-details { max-inline-size: var(--column); margin-block: 1.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--rule); font-size: 1rem; }
+.check-details { max-inline-size: var(--wts-reading); margin-block: 1.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--rule); font-size: 1rem; }
 .check-details h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
 .check-details ul { margin: 0 0 0.75rem; padding-inline-start: 1.2em; }
 .check-details li { margin-block-end: 0.4rem; }
@@ -366,7 +288,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 
 /* The wait: the stages, then the question as read, the records found and what the AI may use */
 .wait { display: grid; gap: 1rem; min-inline-size: 0; }
-.wait__reading { margin: 0; color: var(--ink-muted); font-size: 1rem; max-inline-size: var(--column); }
+.wait__reading { margin: 0; color: var(--ink-muted); font-size: 1rem; max-inline-size: var(--wts-reading); }
 .wait__only { margin: 0; font-weight: 600; }
 .wait .wts-pile { margin-inline: -4px; }
 .record-col__pile > .wts-record__title { margin-block-end: 0.5rem; }
@@ -374,7 +296,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .status { font-size: 1rem; color: var(--ink-muted); margin: 1rem 0; }
 .status:empty, .status[hidden] { display: none; }
 .note { margin: 1rem 0; padding: 0.8rem 1rem; background: var(--panel); font-size: 1rem; }
-.note--error { background: none; border: 2px solid var(--warning); }
+.note--error { background: none; border: 2px solid var(--wts-warn); }
 .note.share a { overflow-wrap: anywhere; }
 .note.share a:last-child { white-space: nowrap; }
 .has-sheet { overflow: hidden; }
@@ -428,7 +350,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 
 /* Statements in someone's own words: set apart from the site's text and from the record */
 
-.statements { max-inline-size: var(--column); }
+.statements { max-inline-size: var(--wts-reading); }
 .statement {
   margin-block: 1rem;
   padding: 0.9rem 1.1rem;
@@ -455,7 +377,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
    reading column; the facts, the totals and the lists of countries use the full column, the "If you're named"
    panel beside them on wide screens and after them on narrower ones. */
 
-.record-page > :is(p, h1, .lede) { max-inline-size: var(--column); }
+.record-page > :is(p, h1) { max-inline-size: var(--wts-reading); }
 .crumbs { margin: 0 0 0.5rem; font-size: 1rem; }
 .crumbs a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
 .vote-layout {
@@ -467,9 +389,9 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 @media (max-width: 63.99rem) {
   .vote-layout { grid-template-columns: minmax(0, 1fr); }
 }
-.vote-main > :is(p, ul.plain-list) { max-inline-size: var(--column); }
+.vote-main > :is(p, ul.plain-list) { max-inline-size: var(--wts-reading); }
 .vote-main > h2:first-of-type { margin-block-start: 1.5em; }
-.vote-facts { max-inline-size: var(--column); }
+.vote-facts { max-inline-size: var(--wts-reading); }
 .vote-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
 .vote-facts dd a { overflow-wrap: anywhere; }
 @media (max-width: 30rem) {
@@ -510,7 +432,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 @media (max-width: 30rem) {
   .country-list { columns: 9rem; column-gap: 1.25rem; font-size: 1rem; }
 }
-.country-unlisted { margin: 0 0 1.5rem; padding: 0; list-style: none; max-inline-size: var(--column); }
+.country-unlisted { margin: 0 0 1.5rem; padding: 0; list-style: none; max-inline-size: var(--wts-reading); }
 .country-unlisted li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); }
 .country-unlisted li:first-child { border-block-start: 1px solid var(--rule-faint); }
 .country-unlisted h3 { margin: 0 0 0.25rem; font-size: 1.25rem; }
@@ -519,7 +441,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .country-ask h2 { margin: 0 0 0.5rem; font-size: 1.375rem; }
 .country-ask label[for="q"] { font-weight: 400; color: var(--ink-muted); font-size: 1rem; }
 .country-ask__note { margin: 0.5rem 0 0; color: var(--ink-muted); font-size: 1rem; }
-.country-statements { margin: 0 0 1rem; padding: 0; list-style: none; max-inline-size: var(--column); }
+.country-statements { margin: 0 0 1rem; padding: 0; list-style: none; max-inline-size: var(--wts-reading); }
 .country-statement { padding-block: 0.75rem; border-block-end: 1px solid var(--rule-faint); }
 .country-statement:first-child { border-block-start: 1px solid var(--rule-faint); }
 .country-statement p { margin: 0; }
@@ -535,7 +457,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
    briefing laid out as on the ask page, written by the server, with the topic's title as the page's heading. */
 
 .topic-index { margin: 0 0 1rem; padding: 0; list-style: none; }
-.topic-index li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); max-inline-size: var(--column); }
+.topic-index li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); max-inline-size: var(--wts-reading); }
 .topic-index li:first-child { border-block-start: 1px solid var(--rule-faint); }
 .topic-index a { font-weight: 600; }
 .topic-index__meta, .topic-index__question { display: block; color: var(--ink-muted); font-size: 1rem; }
@@ -544,13 +466,13 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .topic-list__when { color: var(--ink-muted); font-size: 1rem; white-space: nowrap; }
 .home-grid__first > section + section { margin-block-start: 1.5rem; }
 .topic .result__head h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
-.topic__question { margin: 0 0 0.5rem; max-inline-size: var(--column); }
+.topic__question { margin: 0 0 0.5rem; max-inline-size: var(--wts-reading); }
 .topic-others { margin-block-start: 2rem; }
 .topic-others h2 { font-size: 1.375rem; }
 
 /* Text pages: running text held to the reading column */
 
-.prose > * { max-inline-size: var(--column); }
+.prose > * { max-inline-size: var(--wts-reading); }
 .prose h1 { margin-block-start: 0; }
 .prose p, .prose li { margin-block: 0 0.75em; }
 .prose ul, .prose ol { padding-inline-start: 1.2em; }
@@ -598,16 +520,6 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .cite-template { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; background: var(--panel); overflow-wrap: anywhere; }
 .cite-template p { margin: 0.4rem 0; }
 
-/* Footer: the family shelf, then the site's own links and notices */
-
-.wts-shelf { margin-block-start: 0; }
-.foot { background: var(--panel); color: var(--ink-muted); font-size: 1rem; }
-.foot .wrap { padding-block: 0 1.75rem; }
-.foot__links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.foot__links a { display: inline-flex; align-items: center; min-block-size: var(--target); color: inherit; }
-.foot__links a[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.foot p { margin: 0.4rem 0 0; max-inline-size: var(--column); }
-
 @media (prefers-contrast: more) {
   :root { --ink-muted: var(--ink); --rule-faint: var(--rule); }
 }
@@ -623,14 +535,10 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 @media print {
   :root { color-scheme: light; }
   body { font-size: 11pt; background: white; color: black; }
-  .page, .wrap { max-inline-size: none; padding-inline: 0; }
-  .skip, .phase, .brand__mark, nav.sections, .ask, #home, .sisters, .note.share, .foot__links, .source__more,
-  .band .wts-endorse .wts-spine, .wts-shelf__groups, .wts-shelf__links, .wait, .result__stages, .record-col, #sheet-root,
-  .home-top, .proof, .topic-others, .crumbs { display: none !important; }
+  .page { max-inline-size: none; padding-inline: 0; }
+  .ask, #home, .sisters, .note.share, .source__more, .wts-shelf__groups, .wts-shelf__links, .wait, .result__stages,
+  .record-col, #sheet-root, .home-top, .proof, .topic-others, .crumbs { display: none !important; }
   .loaded { background: none; }
-  .band { background: none; color: black; border-block-end: 2px solid black; }
-  .wts-masthead__brand { column-gap: 0; }  /* no gap kept for the mark, which is not printed */
-  .band .wts-endorse { color: black; }
   a { color: inherit; }
   .result__grid, .sources { display: block; }
   .result__strip { margin-block: 1rem; }

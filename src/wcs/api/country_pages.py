@@ -472,7 +472,7 @@ class CountryPages:
                  ("former", "Former Member States"), ("others", "Others named in the records"),
                  ("no-page", "Places with no page of their own")]
         parts = [f"<h1>{INDEX_NAME}</h1>",
-                 f'<p class="lede">A page for each of the {members} Member States of the United Nations and its '
+                 f'<p class="wts-lede">A page for each of the {members} Member States of the United Nations and its '
                  f"{NUMBER_WORDS.get(observers, observers)} non-member observer States, for the former Member "
                  "States, and for Kosovo, which speaks in the Security Council’s record: each with its groups, its "
                  "latest statements and its recorded votes in the General Assembly, from the UN’s records.</p>",
@@ -815,7 +815,7 @@ class CountryPages:
         first, last = cast[-1][0].on, cast[0][0].on
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{x.path}">{e(x.name)}</a></p>',
                  f"<h1>{e(name)}</h1>",
-                 f'<p class="lede">Every Security Council vote that lists {e(in_a_sentence(x.name))}: '
+                 f'<p class="wts-lede">Every Security Council vote that lists {e(in_a_sentence(x.name))}: '
                  f"{_plural(len(cast), 'vote', 'votes')}, from {e(long_date(first))} to {e(long_date(last))}, by "
                  "year, newest first. The resolutions adopted are from the UN’s voting data, and the drafts not "
                  "adopted from the Council’s meeting records.</p>",
@@ -946,7 +946,7 @@ class CountryPages:
             return None
         on = x.last_day or self.today()
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (x.name, x.path)]
-        status = [f'<p class="lede">{e(self.status_line(x))}</p>']
+        status = [f'<p class="wts-lede">{e(self.status_line(x))}</p>']
         c = x.country
         if x.kind == "former_member_state":
             if c.note:
@@ -1012,7 +1012,7 @@ class CountryPages:
         first, last = cast[-1][0].on, cast[0][0].on
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{x.path}">{e(x.name)}</a></p>',
                  f"<h1>{e(name)}</h1>",
-                 f'<p class="lede">Every recorded vote of the General Assembly that lists {e(in_a_sentence(x.name))}, '
+                 f'<p class="wts-lede">Every recorded vote of the General Assembly that lists {e(in_a_sentence(x.name))}, '
                  f"from the UN’s voting data: {_plural(len(cast), 'vote', 'votes')}, from {e(long_date(first))} to "
                  f"{e(long_date(last))}, by session, newest first.</p>",
                  "<p>Each vote’s page gives how every Member State voted on it.</p>",

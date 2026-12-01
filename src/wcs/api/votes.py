@@ -442,10 +442,10 @@ class VotePages:
         votes = cat.newest_first
         parts = [f"<h1>{INDEX_NAME}</h1>"]
         if not votes:
-            parts.append('<p class="lede">No recorded votes have been read in yet.</p>')
+            parts.append('<p class="wts-lede">No recorded votes have been read in yet.</p>')
         else:
             first, last = votes[-1], votes[0]
-            parts.append(f'<p class="lede">Every resolution and decision the General Assembly has adopted by recorded '
+            parts.append(f'<p class="wts-lede">Every resolution and decision the General Assembly has adopted by recorded '
                          f"vote, with how each Member State voted, from the UN’s own voting data: "
                          f"{len(votes):,} votes, from {e(long_date(first.on))} to {e(long_date(last.on))}.</p>")
             parts.append("<p>Votes on separate paragraphs of a draft, and drafts that were not adopted, are not in the "
@@ -488,7 +488,7 @@ class VotePages:
         what = "vote" if n == 1 else "votes"
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>'
                 f"<h1>{e(s.name)}</h1>"
-                f'<p class="lede">The General Assembly’s {_plural(n, "recorded vote", "recorded votes")} at its '
+                f'<p class="wts-lede">The General Assembly’s {_plural(n, "recorded vote", "recorded votes")} at its '
                 f"{e(s.of.label)}, {e(self._span(s))}, newest first, as the UN’s voting data records "
                 f"{'it' if n == 1 else 'them'}. Each vote’s page gives how each Member State voted.</p>"
                 '<ul class="vote-index">' + "".join(_vote_line(v) for v in s.votes) + "</ul>"
@@ -568,7 +568,7 @@ class VotePages:
         listed = sum(counts.values())
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>',
                  f"<h1>{e(v.heading)}</h1>",
-                 f'<p class="lede">A recorded vote of the General Assembly on {e(long_date(v.on))}, at its '
+                 f'<p class="wts-lede">A recorded vote of the General Assembly on {e(long_date(v.on))}, at its '
                  f"{e(v.session.label)}: {e(result_words(counts))}. {e(not_voting_words(counts))}</p>",
                  '<div class="vote-layout"><div class="vote-main">',
                  '<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{val}</dd></div>"

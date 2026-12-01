@@ -28,7 +28,7 @@ Endpoints:
   for good (301), as is ``/index.html`` to ``/``. The sitemap gives the day each page last changed, from
   ``WCS_PAGE_DATES`` (``page_dates``), and no day for a page it has none for. The pages share one header and footer:
   ``<!--#include header-->`` is replaced by ``web/partials/header.html``, and ``<!--#include family/shelf-->`` by the
-  Where They Stand family kit's ``web/site/family/shelf.html`` (see ``render_page``). ``/sitemap.xml`` is an index of
+  Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). ``/sitemap.xml`` is an index of
   ``/sitemap-pages.xml`` (those pages), ``/sitemap-votes.xml``, ``/sitemap-topics.xml`` and
   ``/sitemap-countries.xml``.
 * ``GET /votes.html``, ``/votes/session-<n>.html`` and ``/votes/<symbol>.html``: the General Assembly's recorded
@@ -201,6 +201,7 @@ ASSET_REF = re.compile(r'((?:href|src)=")/([A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)?\.(
 FAMILY_PRIVATE = re.compile(r"family/[^/]+\.html")
 INCLUDE = re.compile(r"^([ \t]*)<!--#include ([a-z0-9-]+(?:/[a-z0-9-]+)?)-->", re.M)
 NAV = re.compile(r"<nav\b.*?</nav>", re.S)
+NOTICES = "<!-- wts:notices -->"  # the slot in the family kit's footer.html for the site's notices
 
 
 def asset_versions(site: Path, measure: bool = False) -> dict[str, str]:
@@ -219,7 +220,9 @@ def versioned(page: str, versions: dict[str, str]) -> str:
 def expand_includes(page: str, site: Path, partials: Path) -> str:
     """The page with each ``<!--#include name-->`` replaced by ``partials/name.html``, or, for ``family/name``, by
     the family kit's ``site/family/name.html``. Partials may include others (the header includes the family's
-    endorsement). A missing partial is an error, so a mistake shows when the site starts, not on a visitor's page."""
+    endorsement, the footer the kit's shelf and footer), and the kit's footer has ``partials/notices.html`` in its
+    slot for the site's notices. A missing partial is an error, so a mistake shows when the site starts, not on a
+    visitor's page."""
     def one(m: re.Match) -> str:
         indent, name = m[1], m[2]
         path = site / f"{name}.html" if name.startswith("family/") else partials / f"{name}.html"
@@ -232,6 +235,8 @@ def expand_includes(page: str, site: Path, partials: Path) -> str:
         if "<!--#include " not in page:
             break
         page = INCLUDE.sub(one, page)
+    if NOTICES in page:  # the site's own notices, in the family kit's footer after its independence line
+        page = page.replace(NOTICES, " ".join((partials / "notices.html").read_text(encoding="utf-8").split()))
     return page
 
 

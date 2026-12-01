@@ -11,43 +11,27 @@
   <link rel="stylesheet" href="/family/briefing.css">
   <script src="/briefing.js" defer></script>
   <script src="/app.js" defer></script>
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Where Countries Stand",
-      "url": "__SITE__/",
-      "description": "Sourced, impartial briefings on what countries have said, and how they have voted, at the United Nations.",
-      "inLanguage": "en-GB",
-      "publisher": {
-        "@type": "Organization",
-        "@id": "https://wheretheystand.uk/#org",
-        "name": "Where They Stand",
-        "url": "https://wheretheystand.uk/"
-      }
-    }
-  </script>
 </head>
-<body class="wts-headings">
+<body class="wts-base wts-headings wts-cloth--countries">
   <!--#include header-->
-  <div class="page">
+  <div class="page wts-wrap">
 
     <main id="main">
-    <h1 class="visually-hidden" id="lede">Ask about the record of the United Nations</h1>
-    <p class="lede">What countries have said in the Security Council and the General Assembly, and how they have
+    <h1 class="wts-visually-hidden" id="lede">Ask about the record of the United Nations</h1>
+    <p class="wts-lede">What countries have said in the Security Council and the General Assembly, and how they have
       voted, from the UN’s own records.</p>
     <!-- The question box, as on Where MPs Stand (decision 33): one wide line that grows with the question, "Ask"
          beside it, and under them what to show, as three choices. Enter asks; Shift+Enter starts a new line. -->
     <div class="home-top" id="home-top">
       <form class="ask ask--line" id="ask" role="search" aria-label="Ask a question">
-        <label for="q" class="visually-hidden">Your question</label>
+        <label for="q" class="wts-visually-hidden">Your question</label>
         <textarea id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off"
                   enterkeyhint="go" aria-describedby="q-hint"
                   placeholder="Ask a question about what countries have said or how they have voted at the UN"></textarea>
         <button type="submit" id="go">Ask</button>
         <div class="ask__under">
           <fieldset class="ask__kind" id="kinds">
-            <legend class="visually-hidden">What to show</legend>
+            <legend class="wts-visually-hidden">What to show</legend>
             <label><input type="radio" name="kind" value="summary" checked> Executive summary <span class="ask__note">(AI)</span></label>
             <label><input type="radio" name="kind" value="comprehensive"> Detailed briefing <span class="ask__note">(AI, longer)</span></label>
             <label><input type="radio" name="kind" value="sources"> Sources only <span class="ask__note">(no AI)</span></label>
@@ -145,7 +129,7 @@
         <div class="wait" id="wait" hidden></div>
         <div class="result__strip" id="strip"></div>
         <div class="result__main">
-          <p class="status visually-hidden" id="status" role="status" aria-live="polite"></p>
+          <p class="status wts-visually-hidden" id="status" role="status" aria-live="polite"></p>
           <div class="columns briefing-text" id="briefing"></div>
           <div id="details"></div>
           <div id="notes"></div>
