@@ -20,7 +20,8 @@ const base = process.argv[2] ?? "http://localhost:8000";
 // checked on a computer, and the bottom sheet on a phone: open, focused, closed with Escape, focus back on its chip.
 // It offers the same question on Where MPs Stand, with that site's spine; a saved "No records found" and a saved
 // briefing that failed offer nothing (decision 24). The same briefing is checked again as a topic's (below).
-// Last, the home page's question box is checked with briefings on (decision 33): its three choices, at 360px too.
+// Last, the home page's question box is checked with briefings on (decision 33): its three choices, at 360px too,
+// and with it the header's menu (decision 34): four links on one line.
 const SAMPLE = "a11ysample";
 const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
@@ -367,6 +368,19 @@ for (const scheme of ["light", "dark"]) {
         box.rects.some((a, i) => box.rects.some((b, j) => i < j && overlap(a, b))) && "two controls overlap",
         box.sideways > 1 && `the page scrolls sideways by ${box.sideways}px`,
       ].filter(Boolean).forEach(fail);
+      // the header's menu (decision 34): the four links, on one line at every width, none smaller than 24 by 24
+      // pixels or off the side of the screen
+      const menu = await page.evaluate(() => [...document.querySelectorAll("header nav.wts-nav a")].map((a) => {
+        const r = a.getBoundingClientRect();
+        return { text: a.textContent.trim(), l: r.left, t: r.top, r: r.right, w: r.width, h: r.height };
+      }));
+      [
+        menu.map((m) => m.text).join(" | ") !== "Ask | Topics | Countries | About"
+          && `the menu reads "${menu.map((m) => m.text).join(" | ")}"`,
+        new Set(menu.map((m) => Math.round(m.t))).size !== 1 && "the menu is not on one line",
+        menu.some((m) => m.w < 24 || m.h < 24) && "a link in the menu is smaller than 24 by 24 pixels",
+        menu.some((m) => m.l < 0 || m.r > w + 0.5) && "the menu runs off the side of the screen",
+      ].filter(Boolean).forEach(fail);
       // asked with nothing typed: the box says so in its status line, and focus goes to the box
       await page.locator("#go").click();
       const empty = await page.evaluate(() => ({
@@ -401,6 +415,6 @@ await browser.close();
 console.log(failures ? `${failures} accessibility problem(s) found`
   : `No serious accessibility problems on ${pages.length} pages, the sample briefing's marks are all there in words ` +
     "(on its saved page and as a topic's, in the server's HTML too), only a written briefing offers the same " +
-    "question on Where MPs Stand, the vote pages carry their table, the country pages their form, and the question " +
-    "box's three choices each send what they say");
+    "question on Where MPs Stand, the vote pages carry their table, the country pages their form, the header's " +
+    "menu is four links on one line, and the question box's three choices each send what they say");
 process.exit(failures ? 1 : 0);

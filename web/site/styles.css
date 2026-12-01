@@ -10,6 +10,7 @@
   --rule: var(--wts-rule);
   --rule-faint: var(--wts-rule-faint);
   --cloth: var(--wts-cloth-countries);
+  --wts-band: var(--cloth);
   --on-cloth: var(--wts-on-cloth);
   --link: var(--wts-cloth-countries-text);
   --warning: light-dark(oklch(0.5 0.13 60), oklch(0.8 0.12 75));
@@ -100,64 +101,17 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--cloth); margin
   white-space: nowrap;
 }
 
-/* Header: the site's cloth as a band across the page */
+/* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
+   gaps, the menu, the phone layout and the alpha notice's strip. Only what is this site's own is here. */
 
-.band { background: var(--cloth); color: var(--on-cloth); }
-.band__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding-block: 0.9rem;
-}
-.brand { display: flex; align-items: center; gap: 0.85rem; }
 /* the mark is drawn for a white page, so it sits on a white tile, as in the favicon */
-.brand__mark {
-  flex: none;
-  inline-size: 3.25rem;
-  block-size: 3.25rem;
-  padding: 0.2rem;
-  background: #FFFFFF;
-  border-radius: 6px;
-}
-.brand__name {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.75rem);
-  font-weight: 600;
-  line-height: 1.1;
-}
-.brand__name a { color: inherit; text-decoration: none; }
-.brand__name a:is(:hover, :active) { text-decoration: underline; text-decoration-thickness: 2px; }
-.band .wts-endorse { margin-block-start: 0.2rem; color: var(--on-cloth); }
+.brand__mark { padding: 0.2rem; background: #FFFFFF; border-radius: 6px; }
+/* the endorsement's spine is the band's colour, so it is given an edge */
 .band .wts-spine__cloth { stroke: var(--on-cloth); stroke-width: 1.5px; }
-
-nav.sections { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-nav.sections a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--wts-target);
-  color: var(--on-cloth);
-  font-size: 1.0625rem;
-}
-nav.sections a[aria-current="page"] { font-weight: 600; text-decoration-thickness: 3px; }
-
-/* The alpha notice, under the band */
-
-.phase { border-block-end: 1px solid var(--rule-faint); font-size: 1rem; color: var(--ink-muted); }
-.phase p { margin-block: 0; padding-block: 0.55rem; }
-.tag {
-  display: inline-block;
-  margin-inline-end: 0.5em;
-  padding: 0.05em 0.45em 0.1em;
-  border-radius: 3px;
-  background: var(--ink);
-  color: var(--page);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
+/* a link being pressed turns to ink elsewhere on the site; on the band it stays the band's text colour */
+.band a:active { color: inherit; }
+/* "Ask" is a little under 24px wide at the phone's size: no link in the menu is narrower than the smallest target */
+.sections a { min-inline-size: var(--wts-target-min); }
 
 /* Buttons */
 
@@ -659,8 +613,6 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 }
 
 @media (forced-colors: active) {
-  .band { border-block-end: 1px solid CanvasText; }
-  .tag { border: 1px solid; }
   button { border: 1px solid ButtonText; }
   button:disabled { border-color: GrayText; }
   .panel, .source, .note, .cite-template, .chip { border: 1px solid CanvasText; }
@@ -677,6 +629,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
   .home-top, .proof, .topic-others, .crumbs { display: none !important; }
   .loaded { background: none; }
   .band { background: none; color: black; border-block-end: 2px solid black; }
+  .wts-masthead__brand { column-gap: 0; }  /* no gap kept for the mark, which is not printed */
   .band .wts-endorse { color: black; }
   a { color: inherit; }
   .result__grid, .sources { display: block; }
