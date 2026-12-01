@@ -104,10 +104,9 @@ def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
     assert re.findall(r'href="([^"]+)"', footer[:footer.index("</nav>")]) == [
         "/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
         "https://github.com/rj-mitchell/wherecountriesstand"]
-    menu = page[page.index('<nav class="sections"'):]
+    menu = page[page.index('<nav class="sections wts-nav"'):]
     assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == ["/", "/topics.html", "/countries.html",
-                                                                         "/about.html", "/methodology.html",
-                                                                         "/glossary.html"]
+                                                                         "/about.html"]
     assert '<link rel="stylesheet" href="/styles.css?v=' in page
     assert "Côte d’Ivoire" in page and "Democratic People’s Republic of Korea" in page and "Türkiye" in page
     assert " · " not in page and " — " not in page

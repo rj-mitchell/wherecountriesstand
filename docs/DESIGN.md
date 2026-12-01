@@ -1,7 +1,7 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.2): white pages, light grey panels, a band in the site's cloth colour
+Where They Stand family design (family kit 2.4): white pages, light grey panels, a band in the site's cloth colour
 across the top of every page, Source Serif 4 for headings and Source Sans 3 for everything else. The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
 wheretheystand-charity); this document records what is particular to this site.
@@ -43,7 +43,7 @@ system setting.
 | `--panel` | `--wts-paper` | Panels, source cards, notes and the footer: light grey |
 | `--ink`, `--ink-muted` | `--wts-ink`, `--wts-ink-muted` | Text, and secondary text such as dates and notes |
 | `--rule`, `--rule-faint` | `--wts-rule`, `--wts-rule-faint` | Hairlines between rows of lists and tables |
-| `--cloth` | `--wts-cloth-countries` | The header band, buttons, and the radio and checkbox accent (`#1F5F8B`, `#22699A` in dark mode) |
+| `--cloth` | `--wts-cloth-countries` | The header band (given to the kit as `--wts-band`), buttons, and the radio and checkbox accent (`#1F5F8B`, `#22699A` in dark mode) |
 | `--link` | `--wts-cloth-countries-text` | Links (the cloth colour in light mode, a lighter blue in dark mode) |
 | `--warning` | site's own | The border of an error note, and the question box's "Type a question first." |
 | `--wts-warn`, `--wts-warn-bg`, `--wts-mark` | the kit's `briefing.css` | A briefing's marks: points to check (warning) and the record's highlight in the site's cloth |
@@ -73,10 +73,14 @@ briefing has been checked (`wcs.rag.checks`, with the shared package's `curl_quo
 Every block lines up to the same 72rem column as the header and footer, with the kit's gutter. Running text is held
 to a reading width of about 46rem (`--column`); panels, grids and tables use the full column.
 
-- The header is a band in the site's cloth. It holds the horseshoe mark on a white tile, the site's name, the
-  family endorsement ("A Where They Stand project", with the site's spine) and the navigation (Ask, Topics,
-  Countries, About, Methodology, Glossary).
-- Under the band, the alpha notice is one line with an "Alpha" tag and a link to the report form.
+- The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
+  [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
+  band in the site's cloth (`--wts-band`) holding the horseshoe mark on a white tile, the site's name, the family
+  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, About. On
+  a computer the menu is on the right; on a phone it is one line under the name. The kit sets the sizes, the gaps,
+  the mark of the current page and the phone layout; `styles.css` keeps only the mark's white tile, the edge round
+  the endorsement's spine, and a smallest width for a link in the menu.
+- Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
 - On the home page, the question box comes first, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
   under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
@@ -190,8 +194,7 @@ The topics' index (`/topics.html`) and each topic's page (`/topics/<slug>.html`,
   search engine, which robots.txt keeps out of `/api/briefings/`), the server's page stays.
 - The index lists the topics under their areas, each with its one-line description, the day of its briefing (or
   "Not written yet", with no link) and its question. The home page lists the topics with a briefing, with their
-  days, above the example questions, and links to the index. "Topics" is in the menu after Ask; on a phone the menu
-  takes two lines.
+  days, above the example questions, and links to the index. "Topics" is in the menu after Ask.
 - A topic's share card (`/topics/<slug>/card.png`) is drawn as a briefing's is ([Share cards](#share-cards)), with
   the topic's question as its title.
 
@@ -248,6 +251,8 @@ and Kosovo (decision 29).
 - Targets are at least 24px, and 44px on a touch screen (`pointer: coarse`).
 - Focus rings are always visible; hover styles apply only with a fine pointer.
 - Nothing scrolls sideways on a phone. Pages are checked at 390px wide by `scripts/a11y.mjs`, light and dark.
+- The header's menu is one line at 1280, 390 and 360px, each link at least 24 by 24px (44px tall); the same script
+  checks it.
 - The question box grows with the question, from one line to four (`field-sizing: content`); Enter asks and
   Shift+Enter starts a new line. Where a browser can't size a box to its text, it is two lines tall (on the home
   page three on a phone and four on the narrowest, as tall as its placeholder there) and can be pulled taller.

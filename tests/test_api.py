@@ -696,11 +696,12 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         links = re.findall(r'href="([^"]+)"', links[:links.index("</nav>")])
         assert links == ["/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
                          "https://github.com/rj-mitchell/wherecountriesstand"], page
-        # the menu: Methodology beside About, as on the sister sites (decision 23), Topics after Ask, as on Where
-        # MPs Stand (decision 27), and Countries after Topics (decision 29)
-        sections = text[text.index('<nav class="sections"'):]
+        # the menu, in the family kit's header (decision 34): the main tasks first and About last. Methodology is in
+        # the footer (above) and the glossary is linked from About (the test below)
+        assert '<header class="band wts-masthead">' in text and '<aside class="phase wts-phase"' in text, page
+        sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
-            ["/", "/topics.html", "/countries.html", "/about.html", "/methodology.html", "/glossary.html"], page
+            ["/", "/topics.html", "/countries.html", "/about.html"], page
         assert footer.index('<nav class="wts-shelf"') < footer.index('<nav class="foot__links"'), page
         assert " · " not in text and " — " not in text, page
 
@@ -719,7 +720,7 @@ def test_the_current_page_is_marked_in_the_navigation(indexed):  # noqa: F811
     assert about.count('<a href="/about.html" aria-current="page">') == 2      # the sections and the footer
     assert '<a href="/" aria-current="page">' not in about
     assert 'aria-current="page"' not in api.get("/missing").text
-    assert '<a href="/">Where Countries Stand</a>' in about                   # the header's name is not marked
+    assert '<a class="wts-masthead__name" href="/">Where Countries Stand</a>' in about   # the header's name is not marked
 
 
 def test_family_files_are_served_and_its_partials_are_not(indexed):  # noqa: F811

@@ -748,3 +748,31 @@ page, and above a briefing:
 - `scripts/a11y.mjs` checks the box with the choices shown, at 1280, 390 and 360 pixels, light and dark: axe, the
   size of each control (at least 24 by 24 pixels; each choice is 44 pixels tall), that nothing overlaps or runs off
   the side, the hint, and that each choice sends the request above.
+
+## 34. The family's header, and a menu of four
+
+On 1 December 2026 the owner asked for the menu bars of the six Where They Stand sites to be standardised: the same
+style, names in line without forcing them, one line on a standard phone (390 pixels wide) where possible, and
+Methodology no longer in the header. The owner approved this site's menu: Ask, Topics, Countries, About. The shared
+style is in the family kit from 2.4.0 (`wts-masthead`, `wts-nav`, `wts-phase`), and the rule is the family
+glossary's "Header links": at most five, the site's main tasks first and About last, with Methodology, Glossary and
+Corrections in the footer or on the About page.
+
+- The menu is Ask, Topics, Countries, About, on every page, including those the server writes (the vote, topic and
+  country pages) and the "page not found" page: the header is written once, in `web/partials/header.html`. This
+  replaces the menus of decisions 23, 27 and 29 (Ask, Topics, Countries, About, Methodology, Glossary).
+- Methodology stays where decision 23 put it besides the menu: second in every page's footer, and linked from
+  About's "Methodology" section. The home page's panel on checking links it too.
+- Glossary is linked from About ("More about the site"), as the glossary's "Footer links" asks of pages the footer
+  has no room for, and from "If you're named". The footer keeps the family's six links, unchanged.
+- The header takes the kit's classes, and the site's own rules for the band, the name, the menu, the phone layout
+  and the alpha notice are removed from `styles.css`, so the kit decides them: the name at 28px (24px on a phone),
+  the menu at 17px (16px on a phone) with the current page in bold with a thicker underline, and the alpha notice
+  as a grey strip under the band. The site keeps its mark on its white tile, its cloth (`--wts-band`), the edge
+  round the endorsement's spine, and one rule of its own: no link in the menu is narrower than 24 pixels ("Ask" is
+  23.7 pixels wide at the phone's size).
+- On a phone the menu is one line under the name, at 390 and at 360 pixels wide; it took two lines before. On a
+  computer it is on the right of the band. `scripts/a11y.mjs` checks, at 1280, 390 and 360 pixels, light and dark,
+  that the menu is these four links on one line, each at least 24 by 24 pixels, none off the side.
+- The site's name in the header is now the link itself, not a paragraph holding a link; the mark beside it is
+  still decoration, not a link.
