@@ -198,3 +198,14 @@ whole statement holds 2,459: 64% fewer. Security Council statements are shorter,
 
 The copy goes when the container does, and nothing the site serves changes: turning excerpts on for readers is a
 change to `config/settings.toml`, made only after the comparison, with what decision 32 says must come first.
+
+## The audit run of December 2026
+
+Once, with the owner's promotional credit: 109 realistic questions of the kinds the test set covers least (single
+countries across every region, a country with no subject, pairs, groups, the Security Council and vetoes, named
+resolutions and symbols, particular votes, older years, recent months, people, vague, loaded and follow-up
+questions, questions in French, Spanish, Portuguese and Arabic, and questions the record holds nothing or little
+on), in `eval/audit-2026-12.toml`, put to the real pipeline with every briefing kept, for review. Its `expect` lists
+only what a question plainly asks for, and only that is checked; many carry a `note` of what to look at. The file is
+not the test set. Where MPs Stand's `deploy/audit-2026-12.sh` runs it, mounted over `eval/questions.toml` for that
+run only.

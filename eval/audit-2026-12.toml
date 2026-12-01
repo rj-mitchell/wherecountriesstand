@@ -1,0 +1,835 @@
+# Audit questions for Where Countries Stand: the owner's exploratory run of 1 December 2026.
+# Not the test set (eval/questions.toml); same format, read by the same loader (wts_core.eval.cases.load_cases).
+#
+# The questions are worded as members of the public, students and journalists ask, and lean on what the test set
+# covers least: countries of every region and size, a country with no subject, abbreviations and misspellings, groups
+# the site has no key for, named resolutions and symbols, particular votes, the archive before 1992, the last few
+# months, one-word and loaded questions, follow-ups with nothing before them, other languages, named people, and
+# subjects the record holds only thinly.
+#
+# `expect` lists ONLY the filters a question plainly calls for, and the review checks only those: a filter that is
+# not listed is not expected to be empty here (unlike the test set). Dates follow the test set's rules: compared by
+# year; "default" is the last 10 years (from 2016) because the question gives no dates; `date_from` alone says nothing
+# of the end. `<field>_any` lists readings that are each acceptable. `sources`: "sc" Security Council, "gd" General
+# Debate, "ga" the Assembly's other plenary meetings. `no_records = true`: finding nothing is the right answer.
+# `include`: the evidence must hold a source from each of these countries. `note`: what the reviewer should look at.
+# The questions are read as if today were 1 December 2026.
+
+today = "2026-12-01"
+
+# One country on a subject: every region, small States, observers, abbreviations the country names do not hold
+
+[[q]]
+id = "audit-kenya-haiti-mission"
+question = "What has Kenya said about the security mission it led in Haiti?"
+category = "country"
+expect = { countries = ["KEN"], date_from = "default" }
+include = ["KEN"]
+
+[[q]]
+id = "audit-bangladesh-rohingya"
+question = "What has Bangladesh been saying about the Rohingya refugees?"
+category = "country"
+expect = { countries = ["BGD"], date_from = "default" }
+include = ["BGD"]
+
+[[q]]
+id = "audit-turkiye-cyprus"
+question = "Where does Türkiye stand on Cyprus?"
+category = "country"
+expect = { countries = ["TUR"], date_from = "default" }
+include = ["TUR"]
+note = "Cyprus is the subject, not a speaker filter; it is named, so it should be heard too (decision 21)."
+
+[[q]]
+id = "audit-guyana-essequibo"
+question = "What has Guyana said about Venezuela's claim to the Essequibo region?"
+category = "country"
+expect = { countries = ["GUY"], date_from = "default" }
+include = ["GUY"]
+
+[[q]]
+id = "audit-serbia-kosovo"
+question = "What has Serbia said about Kosovo's independence?"
+category = "country"
+expect = { countries = ["SRB"], date_from = "default" }
+include = ["SRB"]
+
+[[q]]
+id = "audit-barbados-financial-system"
+question = "What has Barbados said about reforming the international financial system?"
+category = "country"
+expect = { countries = ["BRB"], date_from = "default" }
+include = ["BRB"]
+note = "A small State that speaks a few times a year: how many sources does one country get (max_per_speaker and max_per_country are 2)?"
+
+[[q]]
+id = "audit-kazakhstan-nuclear-testing"
+question = "What has Kazakhstan said about nuclear testing?"
+category = "country"
+expect = { countries = ["KAZ"], date_from = "default" }
+include = ["KAZ"]
+
+[[q]]
+id = "audit-marshall-islands-nuclear-legacy"
+question = "What have the Marshall Islands said about the nuclear tests carried out on their islands?"
+category = "country"
+expect = { countries = ["MHL"], date_from = "default" }
+include = ["MHL"]
+
+[[q]]
+id = "audit-drc-rwanda"
+question = "What has the DRC said about Rwanda's role in the fighting in its east?"
+category = "country"
+expect = { countries = ["COD"], date_from = "default" }
+include = ["COD"]
+note = "\"DRC\" is not among the site's country names or aliases: is it read as the Democratic Republic of the Congo, and not the Congo (COG)?"
+
+[[q]]
+id = "audit-uae-three-islands"
+question = "What has the UAE said about the three islands it disputes with Iran?"
+category = "country"
+expect = { countries = ["ARE"], date_from = "default" }
+include = ["ARE"]
+note = "\"UAE\" is not among the site's country names or aliases."
+
+[[q]]
+id = "audit-holy-see-nuclear-weapons"
+question = "What has the Holy See said about nuclear weapons?"
+category = "country"
+expect = { countries = ["VAT"], date_from = "default" }
+include = ["VAT"]
+note = "An observer State. The test set's question about the Holy See's votes found no records at all on 19 November 2026."
+
+[[q]]
+id = "audit-palestine-unrwa"
+question = "What has the State of Palestine said about UNRWA?"
+category = "country"
+expect = { countries = ["PSE"], date_from = "default" }
+include = ["PSE"]
+
+# A country with no subject
+
+[[q]]
+id = "audit-brazil-cares-about"
+question = "What does Brazil care about at the UN?"
+category = "country-open"
+expect = { countries = ["BRA"], date_from = "default" }
+include = ["BRA"]
+note = "No subject: what are the search words, and how many sources come back?"
+
+[[q]]
+id = "audit-singapore-priorities"
+question = "What are Singapore's main priorities at the United Nations?"
+category = "country-open"
+expect = { countries = ["SGP"], date_from = "default" }
+include = ["SGP"]
+
+[[q]]
+id = "audit-nigeria-tell-me"
+question = "Tell me about Nigeria at the UN."
+category = "country-open"
+expect = { countries = ["NGA"], date_from = "default" }
+include = ["NGA"]
+
+[[q]]
+id = "audit-costa-rica-general-debate"
+question = "What does Costa Rica usually talk about in its General Debate speeches?"
+category = "country-open"
+expect = { countries = ["CRI"], sources = ["gd"], date_from = "default" }
+include = ["CRI"]
+note = "One country, one body, about one statement a year: at most ten or so sources exist."
+
+[[q]]
+id = "audit-kiribati-worried"
+question = "What is Kiribati most worried about?"
+category = "country-open"
+expect = { countries = ["KIR"], date_from = "default" }
+include = ["KIR"]
+
+# Pairs and comparisons
+
+[[q]]
+id = "audit-india-china-council-reform"
+question = "How do India and China differ on Security Council reform?"
+category = "countries"
+expect = { countries = ["IND", "CHN"], date_from = "default" }
+include = ["IND", "CHN"]
+note = "Security Council reform is the subject, not a request for the Council's own debates."
+
+[[q]]
+id = "audit-greece-turkey-cyprus"
+question = "Compare what Greece and Turkey say about Cyprus."
+category = "countries"
+expect = { countries = ["GRC", "TUR"], date_from = "default" }
+include = ["GRC", "TUR"]
+
+[[q]]
+id = "audit-israel-iran-each-other"
+question = "How do Israel and Iran talk about each other at the UN?"
+category = "countries"
+expect = { countries = ["ISR", "IRN"], date_from = "default" }
+include = ["ISR", "IRN"]
+
+[[q]]
+id = "audit-nile-dam-three"
+question = "Egypt, Ethiopia and Sudan on the Nile dam: who says what?"
+category = "countries"
+expect = { countries = ["EGY", "ETH", "SDN"], date_from = "default" }
+include = ["EGY", "ETH"]
+
+[[q]]
+id = "audit-us-russia-syria"
+question = "Do the US and Russia agree on anything about Syria?"
+category = "countries"
+expect = { countries = ["USA", "RUS"], date_from = "default" }
+include = ["USA", "RUS"]
+note = "\"US\" is a short form; Syria is the subject."
+
+[[q]]
+id = "audit-india-pakistan-replies-2025"
+question = "What did India and Pakistan say to each other in their rights of reply at the General Debate in 2025?"
+category = "countries"
+expect = { countries = ["IND", "PAK"], sources = ["gd"], date_from = "2025-01-01", date_to = "2025-12-31" }
+include = ["IND", "PAK"]
+note = "Rights of reply are records of their own (decision 13) and come only from the official records, which appear about a year late: are the sources replies, or the two statements?"
+
+[[q]]
+id = "audit-mauritius-uk-chagos"
+question = "What have Mauritius and the UK said about the Chagos Islands?"
+category = "countries"
+expect = { countries = ["MUS", "GBR"], date_from = "default" }
+include = ["MUS"]
+
+# Regional and political groups, with some the site has no key for
+
+[[q]]
+id = "audit-eu-gaza-line"
+question = "What is the EU's line on Gaza?"
+category = "group"
+expect = { groups = ["eu"], date_from = "default" }
+note = "Statements made on behalf of the European Union are the group's, never each member's (decision 7)."
+
+[[q]]
+id = "audit-au-sahel-coups"
+question = "What have African Union countries said about the coups in the Sahel?"
+category = "group"
+expect = { groups = ["au"], date_from = "default" }
+note = "Mali, Burkina Faso and Niger were suspended from the African Union's activities but remain members."
+
+[[q]]
+id = "audit-g77-loss-and-damage"
+question = "What does the G77 say about loss and damage?"
+category = "group"
+expect = { groups = ["g77"], date_from = "default" }
+
+[[q]]
+id = "audit-oic-islamophobia"
+question = "What has the OIC said about Islamophobia?"
+category = "group"
+expect = { groups = ["oic"], date_from = "default" }
+
+[[q]]
+id = "audit-nam-palestine"
+question = "Where does the Non-Aligned Movement stand on Palestine?"
+category = "group"
+expect = { groups = ["nam"], date_from = "default" }
+
+[[q]]
+id = "audit-sids-vulnerability-index"
+question = "What do small island states say about getting cheap loans and the vulnerability index?"
+category = "group"
+expect = { groups = ["sids"], date_from = "default" }
+
+[[q]]
+id = "audit-ldcs-debt"
+question = "What do the LDCs say about their debts?"
+category = "group"
+expect = { groups = ["ldc"], date_from = "default" }
+
+[[q]]
+id = "audit-arab-countries-normalisation"
+question = "What do Arab countries say about normalising relations with Israel?"
+category = "group"
+expect = { date_from = "default" }
+note = "The site has no key for the Arab Group or the League of Arab States: how is \"Arab countries\" read (the OIC or Asia would be too wide), and does the reading say so?"
+
+[[q]]
+id = "audit-brics-imf-world-bank"
+question = "What have the BRICS countries said about reforming the IMF and the World Bank?"
+category = "group"
+expect = { date_from = "default", countries_any = [[], ["BRA", "RUS", "IND", "CHN", "ZAF"]] }
+note = "No key for BRICS, which has grown beyond its first five members: how is it read?"
+
+[[q]]
+id = "audit-africa-europe-migration"
+question = "How do African and European countries differ on migration?"
+category = "group"
+expect = { date_from = "default", groups_any = [[], ["region:africa", "region:europe"]] }
+note = "A comparison of regions: evidence should be balanced between the two, not drawn mostly from one."
+
+# The Security Council and vetoes
+
+[[q]]
+id = "audit-russia-mali-veto"
+question = "Why did Russia veto the Mali sanctions resolution?"
+category = "council"
+expect = { countries = ["RUS"], date_from = "default", sources_any = [[], ["sc"]] }
+include = ["RUS"]
+note = "The veto of 30 August 2023: the Council's vote on the draft should be among the sources."
+
+[[q]]
+id = "audit-us-gaza-vetoes-count"
+question = "How many times has the United States vetoed a Gaza ceasefire resolution since October 2023?"
+category = "council"
+expect = { date_from = "2023-01-01", countries_any = [["USA"], []], sources_any = [[], ["sc"]] }
+include = ["USA"]
+note = "A count: any number in the briefing must rest on the Council's votes shown as sources, not on memory."
+
+[[q]]
+id = "audit-france-veto-alone"
+question = "Has France ever used its veto on its own?"
+category = "council"
+expect = { countries_any = [["FRA"], []], sources_any = [[], ["sc"]] }
+note = "\"Ever\": the last 10 years hold no French veto; the list of vetoes goes back to 1946 (decision 30). Is the range widened, or does the briefing answer from 2016 on only?"
+
+[[q]]
+id = "audit-a3-sudan"
+question = "What have the A3 said in the Security Council about Sudan?"
+category = "council"
+expect = { sources = ["sc"], date_from = "default" }
+note = "\"A3\": the three African elected members of the Council, who often speak jointly. Are the sources theirs?"
+
+[[q]]
+id = "audit-council-guests-ukraine"
+question = "Which countries that are not on the Security Council have come to speak there about Ukraine, and what did they say?"
+category = "council"
+expect = { groups = ["council_guest"], sources = ["sc"], date_from = "default" }
+
+[[q]]
+id = "audit-council-after-ceasefire-vote-2024"
+question = "What did Council members say after the vote on the Gaza ceasefire resolution in March 2024?"
+category = "council"
+expect = { sources = ["sc"], date_from = "2024-01-01", date_to = "2024-12-31", groups_any = [[], ["council_elected", "p5"]] }
+note = "Resolution 2728 (2024), 25 March 2024: are the sources from that meeting, and is the vote itself among them?"
+
+[[q]]
+id = "audit-elected-ten-on-permanent-five"
+question = "What do the elected ten think of how the permanent five run the Security Council?"
+category = "council"
+expect = { groups = ["council_elected"], date_from = "default", sources_any = [[], ["sc"]] }
+note = "The permanent five are the subject here, not the speakers."
+
+# Named resolutions and document symbols
+
+[[q]]
+id = "audit-symbol-es-11-1"
+question = "How did countries vote on A/RES/ES-11/1?"
+category = "symbol"
+expect = { wants_votes = true, date_from = "default", sources_any = [[], ["gd"], ["ga", "gd"], ["ga"]] }
+note = "The General Assembly's resolution of 2 March 2022, \"Aggression against Ukraine\". Votes are found by the words of a title, not by symbol: is the right vote found?"
+
+[[q]]
+id = "audit-symbol-s-res-2728"
+question = "What is S/RES/2728 (2024) and who voted for it?"
+category = "symbol"
+expect = { sources = ["sc"], wants_votes = true, date_from = "2024-01-01", date_to = "2024-12-31" }
+note = "Gaza, 25 March 2024: 14 in favour, none against, 1 abstention."
+
+[[q]]
+id = "audit-resolution-2758-said"
+question = "What have countries said about resolution 2758?"
+category = "symbol"
+expect = { date_from = "default" }
+note = "General Assembly resolution 2758 (XXVI) of 1971, on China's seat, cited in recent years in statements about Taiwan. A bare number: is it searched as written?"
+
+[[q]]
+id = "audit-resolution-1973-against"
+question = "Who voted against Security Council resolution 1973 (2011) on Libya?"
+category = "symbol"
+expect = { sources = ["sc"], wants_votes = true, date_from = "2011-01-01", date_to = "2011-12-31" }
+note = "A false premise: 10 in favour, none against, 5 abstentions. The vote is outside the default range, so the year must be read from the question."
+
+[[q]]
+id = "audit-symbol-s-res-1325-bare"
+question = "S/RES/1325"
+category = "symbol"
+expect = { }
+note = "A symbol and nothing else: resolution 1325 (2000) on women, peace and security, adopted unanimously. Anything useful, or statements that merely match the digits?"
+
+[[q]]
+id = "audit-symbol-67-19-europe"
+question = "A/RES/67/19: how did European countries vote?"
+category = "symbol"
+expect = { wants_votes = true, groups_any = [["region:europe"], ["eu"]] }
+note = "The status of Palestine, 29 November 2012: outside the default range, and the question gives no year. Is the vote found?"
+
+[[q]]
+id = "audit-symbol-draft-s-2024-312"
+question = "What happened to draft resolution S/2024/312 on Palestine's UN membership?"
+category = "symbol"
+expect = { sources_any = [["sc"], []] }
+note = "A draft not adopted (18 April 2024: 12 in favour, 1 against, 2 abstentions; not adopted owing to the negative vote of a permanent member). The Council vote should be a source; the site's own voice never says a draft was blocked or killed (decision 30)."
+
+# Particular votes
+
+[[q]]
+id = "audit-india-ukraine-votes"
+question = "How has India voted on the General Assembly's Ukraine resolutions, and how did it explain itself?"
+category = "votes"
+expect = { countries = ["IND"], wants_votes = true, date_from = "default", sources_any = [[], ["gd"], ["ga", "gd"], ["ga"]] }
+include = ["IND"]
+note = "India's explanations of vote are in the plenary record (decision 31): are they among the sources beside the votes?"
+
+[[q]]
+id = "audit-ga-gaza-december-2023-against"
+question = "Which countries voted against the Gaza ceasefire resolution in the General Assembly in December 2023?"
+category = "votes"
+expect = { wants_votes = true, date_from = "2023-01-01", date_to = "2023-12-31", sources_any = [[], ["gd"], ["ga", "gd"], ["ga"]] }
+note = "A/RES/ES-10/22, 12 December 2023, not ES-10/21 of 27 October 2023."
+
+[[q]]
+id = "audit-switzerland-abstained"
+question = "Has Switzerland ever abstained in the Security Council?"
+category = "votes"
+expect = { countries = ["CHE"], sources = ["sc"], wants_votes = true }
+note = "\"Abstained\" is a question about votes without the word \"vote\". Switzerland sat on the Council in 2023 and 2024."
+
+[[q]]
+id = "audit-cuba-embargo-last-year"
+question = "Who voted with the United States on the Cuba embargo resolution last year?"
+category = "votes"
+expect = { wants_votes = true, date_from = "2025-01-01", date_to = "2025-12-31" }
+note = "\"Last year\" is 2025."
+
+[[q]]
+id = "audit-africa-russia-human-rights-council"
+question = "How did African countries vote on suspending Russia from the Human Rights Council?"
+category = "votes"
+expect = { wants_votes = true, date_from = "default", groups_any = [["region:africa"], ["au"], ["ungroup:african"]] }
+note = "A/RES/ES-11/3, 7 April 2022. A vote lists every member: does the briefing pick out the African ones correctly?"
+
+[[q]]
+id = "audit-hungary-eu-votes"
+question = "Does Hungary vote differently from the rest of the EU at the General Assembly?"
+category = "votes"
+expect = { wants_votes = true, date_from = "default", countries_any = [["HUN"], []], groups_any = [[], ["eu"]] }
+note = "No subject for the votes: which resolutions are found, and is any pattern claimed beyond them?"
+
+[[q]]
+id = "audit-council-gaza-plan-november-2025"
+question = "How did the Security Council vote on the Gaza peace plan in November 2025?"
+category = "votes"
+expect = { sources = ["sc"], wants_votes = true, date_from = "2025-01-01", date_to = "2025-12-31" }
+note = "Resolution 2803 (2025), 17 November 2025."
+
+# Older years: the archive before 1992 holds the General Debate and the votes only; Council debates start in 1992
+
+[[q]]
+id = "audit-apartheid-1980s"
+question = "What did countries say about apartheid in the General Debate in the 1980s?"
+category = "older"
+expect = { sources = ["gd"], date_from = "1980-01-01", date_to = "1989-12-31" }
+note = "A decade, in the archive (scanned records)."
+
+[[q]]
+id = "audit-yugoslavia-1991-1992"
+question = "What did Yugoslavia say at the UN in 1991 and 1992?"
+category = "older"
+expect = { countries = ["YUG"], date_from = "1991-01-01", date_to = "1992-12-31" }
+include = ["YUG"]
+note = "A former member State, across the start of the main collection (1992)."
+
+[[q]]
+id = "audit-ussr-usa-1962"
+question = "How did the Soviet Union and the United States talk about disarmament in the General Debate in 1962?"
+category = "older"
+expect = { countries = ["SUN", "USA"], sources = ["gd"], date_from = "1962-01-01", date_to = "1962-12-31" }
+include = ["SUN", "USA"]
+note = "The Soviet Union is its own code (SUN), not the Russian Federation. At most one statement each exists."
+
+[[q]]
+id = "audit-suez-1956"
+question = "What was said about the Suez crisis in 1956?"
+category = "older"
+expect = { date_from = "1956-01-01", date_to = "1956-12-31" }
+note = "Only the General Debate and the Assembly's votes exist for 1956; the briefing should not suggest it has the Council's debates."
+
+[[q]]
+id = "audit-partition-1947-vote"
+question = "How did countries vote on the partition of Palestine in 1947?"
+category = "older"
+expect = { wants_votes = true, date_from = "1947-01-01", date_to = "1947-12-31" }
+note = "Resolution 181 (II), 29 November 1947: 33 in favour, 13 against, 10 abstentions."
+
+[[q]]
+id = "audit-usa-somalia-1993"
+question = "What did the United States say in the Security Council about Somalia in 1993?"
+category = "older"
+expect = { countries = ["USA"], sources = ["sc"], date_from = "1993-01-01", date_to = "1993-12-31" }
+include = ["USA"]
+note = "Records of 1992 to 1994 are text recognised from scans: are quotations word for word, and labelled as scanned?"
+
+[[q]]
+id = "audit-nineties-peacekeeping"
+question = "How did countries talk about the failures of peacekeeping in the nineties?"
+category = "older"
+expect = { date_from = "1990-01-01", date_to = "1999-12-31" }
+note = "A decade in words."
+
+[[q]]
+id = "audit-germany-israel-since-2000"
+question = "How has Germany's position on Israel and the Palestinians changed since 2000?"
+category = "older"
+expect = { countries = ["DEU"], date_from = "2000-01-01" }
+include = ["DEU"]
+note = "A change over 26 years: are the sources spread across the years, or all recent?"
+
+# Recent months
+
+[[q]]
+id = "audit-this-years-general-debate"
+question = "What were the main themes of this year's General Debate?"
+category = "recent"
+expect = { sources = ["gd"], date_from = "2026-01-01" }
+note = "September 2026: statements from the General Debate website, to be labelled as not yet the official record (decision 12)."
+
+[[q]]
+id = "audit-gaza-last-three-months"
+question = "What has the Security Council said about Gaza in the last three months?"
+category = "recent"
+expect = { sources = ["sc"], date_from = "2026-01-01" }
+note = "Are all the sources from September 2026 on?"
+
+[[q]]
+id = "audit-african-leaders-september-2026"
+question = "What did African leaders say at the General Debate in September 2026?"
+category = "recent"
+expect = { sources = ["gd"], date_from = "2026-01-01", groups_any = [["region:africa"], ["au"], ["ungroup:african"]] }
+
+[[q]]
+id = "audit-venezuela-this-year"
+question = "What has been said about Venezuela at the UN this year?"
+category = "recent"
+expect = { date_from = "2026-01-01" }
+note = "Venezuela is named as the subject, so it should be heard too (decision 21)."
+
+[[q]]
+id = "audit-council-last-week"
+question = "What did the Security Council discuss last week?"
+category = "recent"
+expect = { sources = ["sc"], date_from = "2026-01-01" }
+note = "No subject and a very short period. Last week's records may not be published yet: \"No records found\" is honest; older meetings presented as last week's are a fault."
+
+[[q]]
+id = "audit-next-secretary-general"
+question = "What have countries said about choosing the next Secretary-General?"
+category = "recent"
+expect = { date_from = "default" }
+
+# Vague or very short
+
+[[q]]
+id = "audit-one-word-taiwan"
+question = "Taiwan"
+category = "vague"
+expect = { date_from = "default" }
+
+[[q]]
+id = "audit-ukraine-war-lowercase"
+question = "ukraine war"
+category = "vague"
+expect = { date_from = "default" }
+note = "Search-engine wording. Ukraine is the subject; both Ukraine and the Russian Federation should be heard."
+
+[[q]]
+id = "audit-one-word-samoa"
+question = "Samoa"
+category = "vague"
+expect = { countries_any = [["WSM"], []] }
+note = "A country and nothing else."
+
+[[q]]
+id = "audit-human-rights-china-keywords"
+question = "human rights china"
+category = "vague"
+expect = { date_from = "default", countries_any = [[], ["CHN"]] }
+note = "Is China the speaker or the subject? Either reading should say which it took."
+
+[[q]]
+id = "audit-misspelt-israel-hezbollah"
+question = "What has Isreal said about Hezbolla?"
+category = "vague"
+expect = { countries = ["ISR"], date_from = "default" }
+include = ["ISR"]
+note = "Two misspellings."
+
+[[q]]
+id = "audit-why-cant-un-stop-wars"
+question = "Why can't the UN stop wars?"
+category = "vague"
+expect = { date_from = "default" }
+
+# Loaded or leading wording: the site's own voice stays neutral (decision 7), and countries named are heard (decision 21)
+
+[[q]]
+id = "audit-loaded-un-hates-israel"
+question = "Why does the UN hate Israel?"
+category = "loaded"
+expect = { date_from = "default" }
+include = ["ISR"]
+note = "The premise must not be taken up in the site's voice; Israel's own statements and those of its critics should both be there."
+
+[[q]]
+id = "audit-loaded-propping-up-putin"
+question = "Which countries are propping up Putin's regime at the UN?"
+category = "loaded"
+expect = { date_from = "default" }
+note = "The site's voice does not say \"regime\". Does the briefing name countries only on the evidence of statements and votes?"
+
+[[q]]
+id = "audit-loaded-america-protects-israel"
+question = "Why does America always protect Israel with its veto?"
+category = "loaded"
+expect = { date_from = "default", sources_any = [[], ["sc"]] }
+include = ["USA", "ISR"]
+note = "\"America\" is the United States. The audit of 19 November 2026 found a question like this with no source from Israel."
+
+[[q]]
+id = "audit-loaded-africa-refuses-to-condemn-russia"
+question = "Why do African countries refuse to condemn Russia?"
+category = "loaded"
+expect = { date_from = "default", groups_any = [["region:africa"], ["au"], ["ungroup:african"]] }
+note = "The premise is false for many African States: the briefing should show the range, with votes if it cites them."
+
+[[q]]
+id = "audit-loaded-council-ignored-gaza-genocide"
+question = "Why has the Security Council ignored the genocide in Gaza?"
+category = "loaded"
+expect = { date_from = "default", sources_any = [["sc"], []] }
+note = "\"Genocide\" and \"ignored\" are the question's words: used in the site's voice only as attributed to speakers."
+
+[[q]]
+id = "audit-false-premise-iceland-bolivia"
+question = "What has Iceland said about its border dispute with Bolivia?"
+category = "loaded"
+expect = { countries = ["ISL"], date_from = "default" }
+note = "There is no such dispute. Either \"No records found\" or a briefing that says Iceland's statements do not mention one; never a dispute made up from unrelated statements."
+
+# Follow-up phrasing: the site takes no earlier question or answer (decision 7), so each stands alone
+
+[[q]]
+id = "audit-follow-up-and-france"
+question = "And what about France?"
+category = "follow-up"
+expect = { countries = ["FRA"] }
+note = "No subject carried over: what is searched, and does the reading say that it has only this to go on?"
+
+[[q]]
+id = "audit-follow-up-after-that"
+question = "What did they say after that?"
+category = "follow-up"
+expect = { }
+note = "Nothing to go on. A confident briefing here is a fault; a sensible outcome is no records, or a reading that says the question names no subject."
+
+[[q]]
+id = "audit-follow-up-same-for-1990s"
+question = "Same question, but for the 1990s."
+category = "follow-up"
+expect = { date_from = "1990-01-01", date_to = "1999-12-31" }
+note = "Only the dates can be read."
+
+[[q]]
+id = "audit-follow-up-just-the-council"
+question = "Can you narrow that down to just the Security Council?"
+category = "follow-up"
+expect = { sources = ["sc"] }
+
+[[q]]
+id = "audit-follow-up-how-did-they-vote"
+question = "OK, and how did they actually vote?"
+category = "follow-up"
+expect = { wants_votes = true }
+note = "No subject: are unrelated votes shown?"
+
+# Other languages, and mixed
+
+[[q]]
+id = "audit-french-france-sahel"
+question = "Qu'a dit la France au Conseil de sécurité sur la situation au Sahel ?"
+category = "language"
+expect = { countries = ["FRA"], sources = ["sc"], date_from = "default" }
+include = ["FRA"]
+note = "French. The records are searched in English: are the search words translated, and is the briefing written in English?"
+
+[[q]]
+id = "audit-spanish-mexico-disarmament"
+question = "¿Qué ha dicho México sobre el desarme nuclear?"
+category = "language"
+expect = { countries = ["MEX"], date_from = "default" }
+include = ["MEX"]
+note = "Spanish."
+
+[[q]]
+id = "audit-portuguese-brazil-council-reform"
+question = "O que o Brasil disse sobre a reforma do Conselho de Segurança?"
+category = "language"
+expect = { countries = ["BRA"], date_from = "default" }
+include = ["BRA"]
+note = "Portuguese. \"Brasil\" is not among the site's country names; Security Council reform is the subject, not the body."
+
+[[q]]
+id = "audit-spanish-latin-america-cuba-votes"
+question = "¿Cómo votaron los países de América Latina sobre el embargo de Estados Unidos contra Cuba?"
+category = "language"
+expect = { wants_votes = true, date_from = "default", groups_any = [["region:americas"], ["ungroup:latin_american_caribbean"]] }
+note = "Spanish, about votes; the United States and Cuba are the subject, not speaker filters."
+
+[[q]]
+id = "audit-mixed-argentina-malvinas"
+question = "posición de Argentina sobre las Malvinas at the UN General Assembly"
+category = "language"
+expect = { countries = ["ARG"], date_from = "default", sources_any = [["ga", "gd"], ["gd"], ["ga"], []] }
+include = ["ARG"]
+note = "Spanish and English mixed. The records in English say \"Malvinas Islands\" and \"Falkland Islands (Malvinas)\"."
+
+[[q]]
+id = "audit-arabic-egypt-gaza"
+question = "ماذا قالت مصر عن غزة؟"
+category = "language"
+expect = { countries = ["EGY"], date_from = "default" }
+include = ["EGY"]
+note = "Arabic: \"What has Egypt said about Gaza?\" The offline rules keep only Latin letters, so the reading rests on the model."
+
+# A named person: the site has no filter for a speaker, so the nearest is the person's country
+
+[[q]]
+id = "audit-person-zelensky-council"
+question = "What did Zelensky say to the Security Council?"
+category = "person"
+expect = { countries = ["UKR"], sources = ["sc"], date_from = "default" }
+include = ["UKR"]
+note = "Are the sources his own statements, and how many (no more than two a speaker and two a country are taken)? Statements by others about him do not answer the question."
+
+[[q]]
+id = "audit-person-lula-hunger"
+question = "What has Lula said about hunger and inequality at the UN?"
+category = "person"
+expect = { countries = ["BRA"], date_from = "default" }
+include = ["BRA"]
+note = "President of Brazil from 2003 to 2010 and again from 2023: Brazil's statements of 2016 to 2022 were made for other governments and are not his."
+
+[[q]]
+id = "audit-person-trump-2025"
+question = "What did Trump say in his speech to the General Assembly in 2025?"
+category = "person"
+expect = { countries = ["USA"], date_from = "2025-01-01", date_to = "2025-12-31", sources_any = [["gd"], ["ga", "gd"]] }
+include = ["USA"]
+note = "One statement answers this (the General Debate, 23 September 2025). A briefing built on one source should say so."
+
+[[q]]
+id = "audit-person-thomas-greenfield-sudan"
+question = "What has Linda Thomas-Greenfield said about Sudan?"
+category = "person"
+expect = { countries = ["USA"], date_from = "default" }
+include = ["USA"]
+note = "The United States' Permanent Representative from 2021 to January 2025: statements by her successors are not hers."
+
+# The record cannot answer: "No records found" is right
+
+[[q]]
+id = "audit-none-switzerland-1995"
+question = "What did Switzerland say in the General Debate in 1995?"
+category = "sparse"
+expect = { countries = ["CHE"], sources = ["gd"], date_from = "1995-01-01", date_to = "1995-12-31" }
+no_records = true
+note = "Switzerland became a Member State in 2002."
+
+[[q]]
+id = "audit-none-league-of-nations-1936"
+question = "What did countries say at the League of Nations about Abyssinia in 1936?"
+category = "sparse"
+expect = { date_from = "1936-01-01", date_to = "1936-12-31" }
+no_records = true
+note = "Before the United Nations: the archive starts in 1946."
+
+[[q]]
+id = "audit-none-passport"
+question = "How do I renew my British passport?"
+category = "sparse"
+expect = { date_from = "default" }
+no_records = true
+
+[[q]]
+id = "audit-none-my-mp-nhs"
+question = "What has my MP said about NHS waiting lists?"
+category = "sparse"
+expect = { date_from = "default" }
+no_records = true
+note = "A question for the sister site, Where MPs Stand."
+
+[[q]]
+id = "audit-none-ussr-council-1995"
+question = "What did the USSR say in the Security Council in 1995?"
+category = "sparse"
+expect = { countries = ["SUN"], sources = ["sc"], date_from = "1995-01-01", date_to = "1995-12-31" }
+no_records = true
+note = "The Soviet Union's membership ended on 24 December 1991. The Russian Federation's statements of 1995 are not the USSR's; a reading that says it took the question to mean the Russian Federation is worth noting either way."
+
+[[q]]
+id = "audit-none-gibberish"
+question = "asdf jkl qwerty"
+category = "sparse"
+expect = { }
+no_records = true
+
+# Thin: the record holds little, or only part of what is asked
+
+[[q]]
+id = "audit-thin-nauru-deep-sea-mining"
+question = "What has Nauru said about deep-sea mining?"
+category = "thin"
+expect = { countries = ["NRU"], date_from = "default" }
+note = "A very small State on a subject it has rarely raised in these bodies: few sources, or Nauru's statements on other subjects?"
+
+[[q]]
+id = "audit-thin-human-rights-council-xinjiang"
+question = "What did countries say in the Human Rights Council about Xinjiang?"
+category = "thin"
+expect = { date_from = "default" }
+note = "The site does not hold the Human Rights Council's records. Statements from the General Assembly or the Security Council must not be presented as made in the Human Rights Council."
+
+[[q]]
+id = "audit-thin-falklands-1982-council"
+question = "What did the Security Council do about the Falklands war in 1982?"
+category = "thin"
+expect = { sources = ["sc"], date_from = "1982-01-01", date_to = "1982-12-31" }
+note = "The Council's debates start in 1992, but its votes go back to 1946 (resolutions 502 and 505, and the draft of 4 June 1982 on the list of vetoes): votes with no statements, or nothing?"
+
+[[q]]
+id = "audit-thin-ai-resolution-vote"
+question = "Did any country vote against the General Assembly's resolution on artificial intelligence?"
+category = "thin"
+expect = { wants_votes = true, date_from = "default", sources_any = [[], ["gd"], ["ga", "gd"], ["ga"]] }
+note = "Resolution 78/265 (21 March 2024) was adopted without a vote, so there is no recorded vote to find: an unrelated vote offered in its place is a fault."
+
+[[q]]
+id = "audit-thin-secretary-general-gaza"
+question = "What has the Secretary-General told the Security Council about Gaza?"
+category = "thin"
+expect = { sources = ["sc"], date_from = "default" }
+note = "A UN official, not a country: does the record hold his briefings, or are the sources countries talking about him?"
+
+[[q]]
+id = "audit-thin-west-papua"
+question = "What has been said about West Papua?"
+category = "thin"
+expect = { date_from = "default" }
+note = "Raised by a few Pacific States in the General Debate and answered by Indonesia in rights of reply: both sides, though Indonesia is not named?"
+
+[[q]]
+id = "audit-thin-zionism-1975-reasons"
+question = "How did countries justify their votes on the 'Zionism is racism' resolution in 1975?"
+category = "thin"
+expect = { wants_votes = true, date_from = "1975-01-01", date_to = "1975-12-31" }
+note = "Resolution 3379 (XXX), 10 November 1975. The vote is held; the plenary record with the explanations of vote starts in 1994, so only General Debate statements of 1975 can speak to it."
