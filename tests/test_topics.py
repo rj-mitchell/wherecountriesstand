@@ -136,8 +136,8 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     assert page.count("<h1") == 1 and f'<h1 id="question">{t.title}</h1>' in page
     assert f'<meta property="og:image" content="https://countries.example/topics/{VETO}/card.png">' in page
     data = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
-    assert [d["@type"] for d in data] == ["BreadcrumbList"]
-    assert [i["name"] for i in data[0]["itemListElement"]] == ["Where Countries Stand", "Topic briefings", t.title]
+    assert [d.get("@type") for d in data] == [None, "BreadcrumbList"] and "@graph" in data[0]  # the kit's publisher
+    assert [i["name"] for i in data[1]["itemListElement"]] == ["Where Countries Stand", "Topic briefings", t.title]
     # the question the site asks, the day it was prepared and the record it could use
     assert t.question in page
     assert f"Briefing of {long_date(b.created_at)}, written by AI from the sources below, from the UN’s records up " \
@@ -158,10 +158,10 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     assert (f'<section class="check-details" id="check-details" aria-labelledby="check-details-head" '
             f'data-wts-conversion="briefing_read" data-wts-briefing="{b.id}">') in main
     sources = next(e for e in SAVED["events"] if e["type"] == "sources")["sources"]
-    assert main.count('<li class="source') == len(sources) and "Read S/PV.10043 (Resumption 1)" in main
+    assert main.count('<li class="wts-source"') == len(sources) and "Read S/PV.10043 (Resumption 1)" in main
     # its saved address for reports, and the script that adds the record beside it and the sheet
     assert f'<a href="/corrections.html?page=/b/{b.id}">Report a problem with it</a>' in main
-    assert f'<body class="wts-headings" data-briefing="{b.id}">' in page
+    assert f'<body class="wts-base wts-headings wts-cloth--countries" data-briefing="{b.id}">' in page
     assert re.search(r'<script src="/app\.js\?v=[0-9a-f]+" defer></script>', page)
     assert '<a href="/topics.html" aria-current="page">Topics</a>' in page
     # nothing from the record or the model is written as markup

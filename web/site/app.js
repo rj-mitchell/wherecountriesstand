@@ -150,15 +150,18 @@ function sisters(question, countries = []) {
   $("sisters").hidden = !links.length;
 }
 
-// The sources under the briefing: the printed reference list, with each source's address when printed.
+// The sources under the briefing: the printed reference list, with each source's address when printed. Each is the
+// family kit's source card (briefing.css, wts-source; kit 2.5.0), its number as on its chips.
 function sourceCard(s) {
+  const num = el("span", { class: "wts-source__n" }, el("span", { class: "wts-vh" }, "Source"), ` ${s.n}`);
   if (s.kind === "vote") {
     const t = s.totals || {};
-    return el("li", { class: "source source--vote", id: `s${s.n}` },
-      el("p", { class: "source__meta" }, s.body === "Security Council" ? `Security Council, vote, ${fmtDate(s.date)}` : `General Assembly, recorded vote, ${fmtDate(s.date)}`),
-      el("p", { class: "source__speaker" }, el("b", {}, s.vote_name || `Resolution ${s.resolution}`), ` ${s.title || ""}`),
+    return el("li", { class: "wts-source", id: `s${s.n}` }, num,
+      el("p", { class: "wts-source__meta" }, s.body === "Security Council" ? `Security Council, vote, ${fmtDate(s.date)}` : `General Assembly, recorded vote, ${fmtDate(s.date)}`),
+      el("p", { class: "wts-source__who" }, s.vote_name || `Resolution ${s.resolution}`),
+      ...(s.title ? [el("p", {}, s.title)] : []),
       el("p", { class: "procedural" }, `${t.yes} in favour, ${t.no} against, ${t.abstain} abstaining`),
-      el("p", { class: "source__links" }, el("a", { href: s.url, rel: "noopener", "data-wts-conversion": "source_opened" }, "UN Digital Library record")));
+      el("p", { class: "wts-source__links" }, el("a", { href: s.url, rel: "noopener", "data-wts-conversion": "source_opened" }, "UN Digital Library record")));
   }
   // one line for where it was said, one for when and its document symbol, one for the agenda item
   const meta = [[s.body, s.meeting], [s.date_precision === "session" ? null : fmtDate(s.date), s.symbol], [s.agenda]]
@@ -178,15 +181,15 @@ function sourceCard(s) {
   if (s.text_source === "transcript") notes.push("AI transcript of the UN’s English interpretation; not yet the official record.");
   if (s.text_source === "corpus") notes.push("From the UN General Debate Corpus (the delegation’s text or a transcript); not yet the official record.");
   if (s.ocr) notes.push("Text recognised from a scanned record.");
-  const card = el("li", { class: `source${s.body === "General Assembly" ? " source--ga" : ""}`, id: `s${s.n}` },
-    el("p", { class: "source__meta" }, meta),
-    el("p", { class: "source__speaker" }, who),
-    el("blockquote", {}, short));
+  const card = el("li", { class: "wts-source", id: `s${s.n}` }, num,
+    el("p", { class: "wts-source__meta" }, meta),
+    el("p", { class: "wts-source__who" }, who),
+    el("blockquote", { class: "wts-source__quote" }, short));
   if (words.length > 90) {
     card.append(el("details", { class: "source__more" }, el("summary", {}, "Full statement"), el("p", {}, s.text)));
   }
   if (notes.length) card.append(el("p", { class: "source__notes" }, notes.join(" ")));
-  card.append(el("p", { class: "source__links" },
+  card.append(el("p", { class: "wts-source__links" },
     el("a", { href: s.url, rel: "noopener", "data-wts-conversion": "source_opened" }, s.symbol ? `Read ${s.symbol}` : "Read the source")));
   return card;
 }
@@ -651,7 +654,7 @@ function statementCard(s) {
 }
 
 function note(text, error = false) {
-  $("notes").append(el("p", { class: `note${error ? " note--error" : ""}` }, text));
+  $("notes").append(el("p", { class: `wts-note${error ? " wts-note--error" : ""}` }, text));
 }
 
 let controller = null;
@@ -739,7 +742,7 @@ function saved(id, st) {
   const path = `/b/${id}`;
   if (!st.saved && location.pathname !== path) history.replaceState(null, "", path);
   const address = `${location.origin}${path}`;
-  $("notes").append(el("p", { class: "note share" },
+  $("notes").append(el("p", { class: "wts-note share" },
     "This briefing’s address: ",
     el("a", { href: path }, address), el("br"),
     el("a", { href: `/corrections.html?page=${encodeURIComponent(path)}` }, "Report a problem with it")));

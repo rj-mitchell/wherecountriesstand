@@ -2,147 +2,43 @@
    (/family/family.css, loaded first). No UN emblem, name or wordmark: see docs/DESIGN.md. */
 
 :root {
-  color-scheme: light dark;
   --ink: var(--wts-ink);
   --ink-muted: var(--wts-ink-muted);
   --page: var(--wts-paper-light);
   --panel: var(--wts-paper);
   --rule: var(--wts-rule);
   --rule-faint: var(--wts-rule-faint);
-  --cloth: var(--wts-cloth-countries);
-  --wts-band: var(--cloth);
-  --on-cloth: var(--wts-on-cloth);
-  --link: var(--wts-cloth-countries-text);
-  --warning: light-dark(oklch(0.5 0.13 60), oklch(0.8 0.12 75));
-  --serif: var(--wts-serif);
-  --sans: var(--wts-sans);
-
-  --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
-  --measure: 72rem;
-  --column: 46rem;
   --target: var(--wts-target-min);
-  --wts-gutter: var(--gutter);
-  --wts-shelf-width: calc(var(--measure) - 2 * var(--gutter));
-
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 @media (pointer: coarse) {
   :root { --target: var(--wts-target); }
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
+/* The page, its column, type, links, focus ring, skip link and hidden text are the family kit's (family.css, kit
+   2.5.0: wts-base, wts-wrap, wts-skip, wts-visually-hidden on <body class="wts-base wts-headings
+   wts-cloth--countries">). Only what is this site's own is here. */
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  background: var(--page);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 1.125rem;
-  line-height: 1.55;
-  overflow-wrap: break-word;
-  text-wrap: pretty;
-}
-body > footer { margin-block-start: auto; }
-
-.wrap, .page {
-  inline-size: 100%;
-  max-inline-size: var(--measure);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
+/* long document symbols and addresses break rather than push the page sideways */
+body { overflow-wrap: break-word; }
+/* Work-round for the kit (2.5.0): its base puts 0.35em above every li + li, even in a list with a class that lays
+   out its own items, so the proof's three steps (the kit's wts-proof__steps) and the filters' chips sat out of line.
+   A list with a class keeps its own spacing. Delete when the kit limits the rule to plain lists. */
+:where(ul[class], ol[class]) > :where(li + li) { margin-block-start: 0; }
 .page { padding-block: 2rem 4rem; }
 
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
-h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); margin: 2em 0 0.5em; }
-h3 { font-size: 1.3rem; margin: 1.5em 0 0.4em; }
-
-a { color: var(--link); text-underline-offset: 0.15em; touch-action: manipulation; }
-a:active { text-decoration-thickness: 2px; color: var(--ink); }
-@media (hover: hover) and (pointer: fine) {
-  a:hover { text-decoration-thickness: 2px; }
-}
-
-:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-
-/* no browser margin before a radio button or a checkbox, so that it lines up with the text above it */
-input[type="radio"], input[type="checkbox"] { accent-color: var(--cloth); margin-inline-start: 0; }
-::placeholder { color: var(--ink-muted); opacity: 1; }
-
-.skip {
-  position: absolute;
-  inset-inline-start: 0.5rem;
-  inset-block-start: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--page);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  z-index: 10;
-  transform: translateY(calc(-100% - 1rem));
-}
-.skip:focus { transform: none; }
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
-   gaps, the menu, the phone layout and the alpha notice's strip. Only what is this site's own is here. */
-
-/* the mark is drawn for a white page, so it sits on a white tile, as in the favicon */
-.brand__mark { padding: 0.2rem; background: #FFFFFF; border-radius: 6px; }
-/* the endorsement's spine is the band's colour, so it is given an edge */
-.band .wts-spine__cloth { stroke: var(--on-cloth); stroke-width: 1.5px; }
-/* a link being pressed turns to ink elsewhere on the site; on the band it stays the band's text colour */
-.band a:active { color: inherit; }
+   gaps, the menu, the phone layout and the alpha notice's strip. The mark is the kit's tile (cream seats, gilt
+   table and frame on the site's cloth), in its dark version in dark mode, as the band is. */
+.wts-masthead__mark :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; }
 /* "Ask" is a little under 24px wide at the phone's size: no link in the menu is narrower than the smallest target */
 .sections a { min-inline-size: var(--wts-target-min); }
 
-/* Buttons */
+/* Buttons, fields, notes and panels are the kit's (wts-button, wts-field, wts-label, wts-hint, wts-choice,
+   wts-note, wts-panel); the question box is briefing.css's wts-ask. */
 
-button, .button {
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  padding: 0.6rem 1.15rem;
-  color: var(--on-cloth);
-  background: var(--cloth);
-  border: 0;
-  border-radius: 3px;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color var(--wts-duration) var(--wts-ease-out);
-}
-button:disabled { background: var(--ink-muted); cursor: progress; }
-button:not(:disabled):active { background: var(--ink); color: var(--page); }
-@media (hover: hover) and (pointer: fine) {
-  button:not(:disabled):hover { background: var(--ink); color: var(--page); }
-}
-
-/* Panels */
-
-.panel { padding: 1.25rem 1.4rem; background: var(--panel); }
-.panel > :first-child { margin-block-start: 0; }
-.panel > :last-child { margin-block-end: 0; }
-
-/* Home page: the question box, the panel that shows the checking straight under it (the kit's wts-proof, with the
-   family's line on AI briefings and the fold-out on how they are checked), then the example questions beside the
-   record */
+/* Home page: the question box (the kit's wts-ask, decision 33), the panel that shows the checking straight under it
+   (the kit's wts-proof, with the family's line on AI briefings and the fold-out on how they are checked), then the
+   example questions beside the record */
 
 .home-grid {
   display: grid;
@@ -156,82 +52,10 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
 .home-top { display: grid; gap: 0.75rem; }
 .showing-result .home-top { margin-block-end: 2rem; }
-.showing-result :is(.lede, #proof) { display: none; }
+.showing-result :is(.wts-lede, #proof) { display: none; }
 
-.lede { max-inline-size: var(--column); margin: 0 0 1.25rem; font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.375rem); line-height: 1.45; }
-
-.ask { margin: 0; }
-.ask label[for="q"] { display: block; margin-block-end: 0.4rem; font-weight: 600; }
-.ask__row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: start; }
-/* the question box grows with the question, from one line to four (Enter asks; Shift+Enter starts a new line) */
-.ask textarea {
-  flex: 1 1 20rem;
-  min-inline-size: 0;
-  font: inherit;
-  padding: 0.6rem 0.7rem;
-  color: var(--ink);
-  background: var(--page);
-  border: 1px solid var(--ink-muted);
-  border-radius: 3px;
-  field-sizing: content;
-  min-block-size: calc(1lh + 1.2rem + 2px);
-  max-block-size: calc(4lh + 1.2rem + 2px);
-  resize: none;
-}
-@supports not (field-sizing: content) {
-  .ask textarea { block-size: calc(3lh + 1.2rem + 2px); resize: vertical; }
-  @media (min-width: 22rem) {
-    .ask textarea { block-size: calc(2lh + 1.2rem + 2px); }
-  }
-}
-/* two equal choices beside the box: a briefing written by AI, or the sources alone */
-.ask__go { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.ask__go > button { min-block-size: calc(1.55em * 1.125 + 1.2rem + 2px); }
-@media (max-width: 30rem) {
-  .ask__go { inline-size: 100%; }
-  .ask__go > button { flex: 1 1 auto; }
-}
-.button--quiet { color: var(--link); background: var(--page); box-shadow: inset 0 0 0 2px var(--link); }
-.button--quiet:disabled { color: var(--ink-muted); background: var(--page); box-shadow: inset 0 0 0 2px var(--ink-muted); }
-
-/* The home page's question box, as on Where MPs Stand (decision 33): one wide line that grows with the question
-   (as tall as its placeholder where that wraps, on a phone), "Ask" beside it at the height of one line, and under
-   them what to show, as three choices that wrap */
-.ask--line { display: flex; flex-wrap: wrap; align-items: start; gap: 0.5rem; }
-.ask--line textarea {
-  flex: 1 1 12rem;  /* "Find sources" (no model) goes under the box on a narrow phone, where "Ask" stays beside it */
-  padding: 0.7rem 1rem;
-  min-block-size: calc(1lh + 1.4rem + 2px);
-  max-block-size: calc(4lh + 1.4rem + 2px);
-}
-@supports not (field-sizing: content) {
-  /* a box that cannot grow is tall enough for its placeholder: four lines on the narrowest phones, three on others,
-     two from 30rem */
-  .ask--line textarea { block-size: calc(4lh + 1.4rem + 2px); }
-  @media (min-width: 22rem) {
-    .ask--line textarea { block-size: calc(3lh + 1.4rem + 2px); }
-  }
-  @media (min-width: 30rem) {
-    .ask--line textarea { block-size: calc(2lh + 1.4rem + 2px); }
-  }
-}
-/* wide enough for "Find" as for "Ask", so the box does not move when the choice changes */
-.ask--line > button { flex: none; min-inline-size: 4.75rem; min-block-size: calc(1.55em * 1.125 + 1.4rem + 2px); padding-inline: 1.4rem; }
-.ask__under { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; min-inline-size: 0; font-size: 1rem; }
-.ask__kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.ask__kind label { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: var(--wts-target); cursor: pointer; }
-.ask__kind input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; }
-.ask__kind input:focus-visible { outline-offset: 2px; }  /* the ring clear of the words beside it */
-.ask__note { color: var(--ink-muted); }
-/* on a phone the choices wrap, each with its note: whether AI is used is the point of the choice (the owner,
-   1 December 2026) */
-@media (max-width: 30rem) {
-  .ask__kind { column-gap: 1rem; }
-}
-
-/* "Type a question first.", said when Ask is pressed with nothing typed */
-.ask__hint { margin: 0; color: var(--warning); font-weight: 600; }
-.ask__hint:not(:empty) { padding-block: 0.4rem; }
+/* a page's first paragraph is the kit's wts-lede, held to the reading measure */
+.wts-lede { max-inline-size: var(--wts-reading); margin: 0 0 1.25rem; }
 
 /* The checking, shown, on a panel straight under the question box: the kit's wts-proof (two cards of the same
    height side by side from 48rem, one above the other on phones), with the heading and the family's line on AI
@@ -239,18 +63,18 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .proof { margin-block: 1.25rem 2rem; }
 .proof__head { display: grid; gap: 0.25rem; }
 .proof h2 { margin: 0; font-size: 1.375rem; }
-.proof__line { margin: 0; max-inline-size: var(--column); font-size: 1rem; }
+.proof__line { margin: 0; max-inline-size: var(--wts-reading); font-size: 1rem; }
 .proof__foot { display: grid; gap: 0.4rem; font-size: 1rem; }
 .proof__more { margin: 0; }
 .proof .wts-chip { cursor: default; }
 .why summary {
   inline-size: fit-content;
   padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
-  color: var(--link);
+  color: var(--wts-link);
   font-weight: 600;
   cursor: pointer;
 }
-.why ul { margin: 0.5rem 0 0.25rem; padding-inline-start: 1.2em; max-inline-size: var(--column); }
+.why ul { margin: 0.5rem 0 0.25rem; padding-inline-start: 1.2em; max-inline-size: var(--wts-reading); }
 .why li { margin-block-end: 0.4rem; }
 
 .examples { margin: 0; padding-inline-start: 1.2em; }
@@ -270,7 +94,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }
 .record-more { margin: 0.75rem 0 0; font-size: 1rem; }
-.panel .facts > div { border-color: var(--rule); }
+.wts-panel .facts > div { border-color: var(--rule); }
 .prose .facts { margin-block-end: 1rem; }
 
 .plain-list { margin: 0; padding-inline-start: 1.2em; }
@@ -278,39 +102,31 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 
 /* A briefing: the question and the filters used, the check strip across the column, then the briefing beside the
    record (wide screens) or above it (narrower: a chip opens a sheet). The kit's briefing.css styles the strip, the
-   quotations, the chips, the marks, the record and the wait; this lays them out. */
+   quotations, the chips, the marks, the record, the wait, the sources and the two columns (wts-briefing: the record
+   24rem wide from 64rem, and neither it nor the connector drawn below that); this places the site's own parts in
+   them: the question with the filters beside it, and the stages and the wait while a briefing is prepared. #result-grid
+   holds the columns while the record is hidden too, so the filters keep their place beside the question. */
 
 .reading { margin: 0; color: var(--ink-muted); }
 .asked { margin: 0; color: var(--ink-muted); }  /* the question is a reader's words, not the site's */
 
-.result__grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  grid-template-areas: "head side" "strip strip" "main main";
-  gap: 1.5rem 3rem;
-  align-items: start;
-}
+#result-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "head side" "strip strip" "main main"; }
 @media (min-width: 64rem) {
-  .result__grid { grid-template-columns: minmax(0, 1fr) 24rem; grid-template-areas: "head side" "strip strip" "main record"; }
+  #result-grid { grid-template-columns: minmax(0, 1fr) var(--wts-record-width); grid-template-areas: "head side" "strip strip" "main record"; }
 }
 .result__head { grid-area: head; }
 /* the reader's question: as large as a page's heading, under the page's own heading in the site's words */
 .result__head h2 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
 .result__side { grid-area: side; }
-.result__strip { grid-area: strip; min-inline-size: 0; }
+.result__strip { grid-area: strip; }
 .result__strip:empty { display: none; }
 .result__strip .wts-check { margin: 0; }
-.result__main { grid-area: main; min-inline-size: 0; }
-.record-col { grid-area: record; align-self: stretch; min-inline-size: 0; }
-@media (max-width: 63.99rem) {
-  .record-col { display: none !important; }
-  .wts-connector { display: none; }
-}
+.result__main { grid-area: main; }
+.record-col { grid-area: record; }
 @media (max-width: 56rem) {
-  .result__grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "side" "strip" "main"; }
+  #result-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "side" "strip" "main"; }
 }
-.result__side h2 { margin: 0 0 0.5rem; font-family: var(--sans); font-size: 1rem; font-weight: 600; }
+.result__side h2 { margin: 0 0 0.5rem; font-family: var(--wts-sans); font-size: 1rem; font-weight: 600; }
 .result__side .summary { margin: 1rem 0 0; }
 /* While a briefing is prepared the wait takes the filters' place: the question as read and the text as it is
    written, beside the records found (wide screens); then, while the checks' results run up, the strip across the
@@ -318,11 +134,11 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .is-waiting :is(.result__side, #interpretation) { display: none; }
 .wait { grid-area: wait; }
 .result__stages { grid-area: stages; }
-.is-waiting .result__grid { grid-template-areas: "head head" "stages stages" "wait record" "main record"; }
-.is-waiting.is-checking .result__grid { grid-template-areas: "head head" "stages stages" "wait wait" "strip strip" "main record"; }
+.is-waiting #result-grid { grid-template-areas: "head head" "stages stages" "wait record" "main record"; }
+.is-waiting.is-checking #result-grid { grid-template-areas: "head head" "stages stages" "wait wait" "strip strip" "main record"; }
 .record-col__pile { position: sticky; top: 1rem; }
 @media (max-width: 63.99rem) {
-  .is-waiting .result__grid, .is-waiting.is-checking .result__grid { grid-template-columns: minmax(0, 1fr);
+  .is-waiting #result-grid, .is-waiting.is-checking #result-grid { grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "head" "stages" "wait" "strip" "main"; }
 }
 
@@ -344,80 +160,47 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .columns li { margin-block-end: 0.4rem; }
 .columns h3, .columns h2.briefing-head { font-size: 1.3rem; margin: 1.5rem 0 0.4rem; }
 .columns h2.briefing-head:first-child { margin-block-start: 0; }
-.briefing-text { max-inline-size: var(--column); }
+.briefing-text { max-inline-size: var(--wts-reading); }
 
 .procedural { font-style: italic; }
 .drafting { color: var(--ink-muted); }
-/* a judgemental word in the AI's own voice: underlined in the warning colour, and said in words to screen readers */
-.loaded { text-decoration: underline solid var(--wts-warn); text-decoration-thickness: 2px; text-underline-offset: 0.2em;
-  background: var(--wts-warn-bg); }
 /* the strip's note on judgemental words, on the cloth */
 .check-note { margin: 0; font-size: 0.9375rem; }
-/* while the checks' results run up, a quotation's tick waits for its turn */
-.wts-quote.is-pending .wts-quote__tick { visibility: hidden; }
 
 /* How this briefing was checked: the verifier's own counts, at the end, linked from the strip */
-.check-details { max-inline-size: var(--column); margin-block: 1.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--rule); font-size: 1rem; }
+.check-details { max-inline-size: var(--wts-reading); margin-block: 1.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--rule); font-size: 1rem; }
 .check-details h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
 .check-details ul { margin: 0 0 0.75rem; padding-inline-start: 1.2em; }
 .check-details li { margin-block-end: 0.4rem; }
 .check-details p { margin: 0; }
-.check-details:target { outline: 3px solid var(--link); outline-offset: 4px; }
+.check-details:target { outline: 3px solid var(--wts-link); outline-offset: 4px; }
 
 /* The wait: the stages, then the question as read, the records found and what the AI may use */
 .wait { display: grid; gap: 1rem; min-inline-size: 0; }
-.wait__reading { margin: 0; color: var(--ink-muted); font-size: 1rem; max-inline-size: var(--column); }
+.wait__reading { margin: 0; color: var(--ink-muted); font-size: 1rem; max-inline-size: var(--wts-reading); }
 .wait__only { margin: 0; font-weight: 600; }
 .wait .wts-pile { margin-inline: -4px; }
 .record-col__pile > .wts-record__title { margin-block-end: 0.5rem; }
 
 .status { font-size: 1rem; color: var(--ink-muted); margin: 1rem 0; }
 .status:empty, .status[hidden] { display: none; }
-.note { margin: 1rem 0; padding: 0.8rem 1rem; background: var(--panel); font-size: 1rem; }
-.note--error { background: none; border: 2px solid var(--warning); }
-.note.share a { overflow-wrap: anywhere; }
-.note.share a:last-child { white-space: nowrap; }
+.wts-note.share a { overflow-wrap: anywhere; }
+.wts-note.share a:last-child { white-space: nowrap; }
 .has-sheet { overflow: hidden; }
 
-/* Sources: a grid of panels, numbered */
+/* Sources: the kit's cards (wts-sources, wts-source), with the site's fold-out for the full statement and its notes
+   on where a text comes from */
 
-.sources {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: source;
-}
-@media (max-width: 56rem) {
-  .sources { grid-template-columns: minmax(0, 1fr); }
-}
-.source {
-  counter-increment: source;
-  scroll-margin-block-start: 1rem;
-  padding: 1rem 1.2rem;
-  background: var(--panel);
-}
-.source:target { outline: 3px solid var(--link); outline-offset: 2px; }
-.source__meta { margin: 0 0 0.5rem; font-size: 1rem; color: var(--ink-muted); }
-.source__meta::before { content: "Source " counter(source); display: block; font-weight: 600; color: var(--ink); }
-.source--vote .source__meta::before { content: none; }
-.source__speaker { margin: 0 0 0.3rem; }
-.source__speaker b { font-weight: 600; }
-.source blockquote { margin: 0; font-family: var(--serif); }
-.source__notes, .source__links { margin: 0.5rem 0 0; font-size: 1rem; }
-.source__notes { color: var(--ink-muted); }
-.source__links a { display: inline-flex; align-items: center; min-block-size: var(--target); }
+.source__notes { color: var(--ink-muted); font-size: 0.9375rem; }
 .source__more summary {
   inline-size: fit-content;
   padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
-  color: var(--link);
+  color: var(--wts-link);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
 }
-.source__more p { white-space: pre-line; font-family: var(--serif); }
+.source__more p { white-space: pre-line; font-family: var(--wts-serif); }
 
 /* The same question on a sister site, each link with that site's spine */
 
@@ -428,7 +211,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 
 /* Statements in someone's own words: set apart from the site's text and from the record */
 
-.statements { max-inline-size: var(--column); }
+.statements { max-inline-size: var(--wts-reading); }
 .statement {
   margin-block: 1rem;
   padding: 0.9rem 1.1rem;
@@ -437,7 +220,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 }
 .statement .statement__head, .statement-example .statement__head {
   margin: 0 0 0.2rem;
-  font-family: var(--sans);
+  font-family: var(--wts-sans);
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.3;
@@ -455,7 +238,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
    reading column; the facts, the totals and the lists of countries use the full column, the "If you're named"
    panel beside them on wide screens and after them on narrower ones. */
 
-.record-page > :is(p, h1, .lede) { max-inline-size: var(--column); }
+.record-page > :is(p, h1) { max-inline-size: var(--wts-reading); }
 .crumbs { margin: 0 0 0.5rem; font-size: 1rem; }
 .crumbs a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
 .vote-layout {
@@ -467,9 +250,9 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 @media (max-width: 63.99rem) {
   .vote-layout { grid-template-columns: minmax(0, 1fr); }
 }
-.vote-main > :is(p, ul.plain-list) { max-inline-size: var(--column); }
+.vote-main > :is(p, ul.plain-list) { max-inline-size: var(--wts-reading); }
 .vote-main > h2:first-of-type { margin-block-start: 1.5em; }
-.vote-facts { max-inline-size: var(--column); }
+.vote-facts { max-inline-size: var(--wts-reading); }
 .vote-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
 .vote-facts dd a { overflow-wrap: anywhere; }
 @media (max-width: 30rem) {
@@ -510,22 +293,26 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 @media (max-width: 30rem) {
   .country-list { columns: 9rem; column-gap: 1.25rem; font-size: 1rem; }
 }
-.country-unlisted { margin: 0 0 1.5rem; padding: 0; list-style: none; max-inline-size: var(--column); }
+.country-unlisted { margin: 0 0 1.5rem; padding: 0; list-style: none; max-inline-size: var(--wts-reading); }
 .country-unlisted li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); }
 .country-unlisted li:first-child { border-block-start: 1px solid var(--rule-faint); }
 .country-unlisted h3 { margin: 0 0 0.25rem; font-size: 1.25rem; }
 .country-unlisted p { margin: 0 0 0.25rem; }
 .country-ask { margin-block: 1.75rem; max-inline-size: 52rem; }
+/* the kit's question box with the country's two buttons, which share the line under the box on a phone */
+@media (max-width: 30rem) {
+  .country-ask .wts-ask .wts-ask__go { flex: 1 1 auto; }
+}
 .country-ask h2 { margin: 0 0 0.5rem; font-size: 1.375rem; }
-.country-ask label[for="q"] { font-weight: 400; color: var(--ink-muted); font-size: 1rem; }
+.country-ask label[for="q"] { display: block; margin-block-end: 0.4rem; color: var(--ink-muted); font-size: 1rem; }
 .country-ask__note { margin: 0.5rem 0 0; color: var(--ink-muted); font-size: 1rem; }
-.country-statements { margin: 0 0 1rem; padding: 0; list-style: none; max-inline-size: var(--column); }
+.country-statements { margin: 0 0 1rem; padding: 0; list-style: none; max-inline-size: var(--wts-reading); }
 .country-statement { padding-block: 0.75rem; border-block-end: 1px solid var(--rule-faint); }
 .country-statement:first-child { border-block-start: 1px solid var(--rule-faint); }
 .country-statement p { margin: 0; }
 .country-statement__meta { font-weight: 600; overflow-wrap: anywhere; }
 .country-statement__agenda, .country-statement__as, .country-statement__notes { color: var(--ink-muted); font-size: 1rem; }
-.country-statement blockquote { margin: 0.4rem 0; font-family: var(--serif); }
+.country-statement blockquote { margin: 0.4rem 0; font-family: var(--wts-serif); }
 .country-statement__link { font-size: 1rem; }
 .country-period { margin-block-start: 2.5rem; padding-block-start: 0.5rem; border-block-start: 1px solid var(--rule); }
 .country-totals { min-inline-size: min(100%, 26rem); }
@@ -535,7 +322,7 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
    briefing laid out as on the ask page, written by the server, with the topic's title as the page's heading. */
 
 .topic-index { margin: 0 0 1rem; padding: 0; list-style: none; }
-.topic-index li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); max-inline-size: var(--column); }
+.topic-index li { padding-block: 0.6rem; border-block-end: 1px solid var(--rule-faint); max-inline-size: var(--wts-reading); }
 .topic-index li:first-child { border-block-start: 1px solid var(--rule-faint); }
 .topic-index a { font-weight: 600; }
 .topic-index__meta, .topic-index__question { display: block; color: var(--ink-muted); font-size: 1rem; }
@@ -544,13 +331,13 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
 .topic-list__when { color: var(--ink-muted); font-size: 1rem; white-space: nowrap; }
 .home-grid__first > section + section { margin-block-start: 1.5rem; }
 .topic .result__head h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
-.topic__question { margin: 0 0 0.5rem; max-inline-size: var(--column); }
+.topic__question { margin: 0 0 0.5rem; max-inline-size: var(--wts-reading); }
 .topic-others { margin-block-start: 2rem; }
 .topic-others h2 { font-size: 1.375rem; }
 
 /* Text pages: running text held to the reading column */
 
-.prose > * { max-inline-size: var(--column); }
+.prose > * { max-inline-size: var(--wts-reading); }
 .prose h1 { margin-block-start: 0; }
 .prose p, .prose li { margin-block: 0 0.75em; }
 .prose ul, .prose ol { padding-inline-start: 1.2em; }
@@ -573,68 +360,42 @@ button:not(:disabled):active { background: var(--ink); color: var(--page); }
   .glossary dd { padding-block-start: 0; border: 0; }
 }
 
-/* The report form (corrections.html) */
+/* The report form (corrections.html): the kit's fields, labels, hints and choices, one under another */
 
 .report { display: grid; gap: 0.5rem; margin-block: 1rem 1.5rem; }
 .report fieldset { border: 0; padding: 0; margin: 0 0 0.5rem; min-inline-size: 0; }
 .report legend { font-weight: 600; padding: 0; margin-block-end: 0.25rem; }
-.report fieldset label { display: flex; align-items: center; gap: 0.45rem; min-block-size: var(--target); cursor: pointer; }
-.report > label, .report .report__part > label { display: block; margin-block: 0.5rem 0; font-weight: 600; cursor: default; }
-.report input[type="text"], .report input[type="email"], .report input[type="url"], .report textarea {
-  font: inherit;
-  inline-size: 100%;
-  padding: 0.5rem 0.6rem;
-  color: var(--ink);
-  background: var(--page);
-  border: 1px solid var(--ink-muted);
-  border-radius: 3px;
-}
-.report textarea { resize: vertical; }
-.report button { justify-self: start; }
+.report fieldset .wts-choice { display: flex; }
+.report .wts-label { margin: 0.5rem 0 0; }
+.report .wts-hint { margin: 0; }
+.report .wts-button { justify-self: start; }
 .report .report__part { display: grid; gap: 0.5rem; }
 .report .report__part[hidden] { display: none; }
-.report .note { margin: 0; padding: 0; background: none; color: var(--ink-muted); }
 
 .cite-template { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; background: var(--panel); overflow-wrap: anywhere; }
 .cite-template p { margin: 0.4rem 0; }
-
-/* Footer: the family shelf, then the site's own links and notices */
-
-.wts-shelf { margin-block-start: 0; }
-.foot { background: var(--panel); color: var(--ink-muted); font-size: 1rem; }
-.foot .wrap { padding-block: 0 1.75rem; }
-.foot__links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.foot__links a { display: inline-flex; align-items: center; min-block-size: var(--target); color: inherit; }
-.foot__links a[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.foot p { margin: 0.4rem 0 0; max-inline-size: var(--column); }
 
 @media (prefers-contrast: more) {
   :root { --ink-muted: var(--ink); --rule-faint: var(--rule); }
 }
 
 @media (forced-colors: active) {
-  button { border: 1px solid ButtonText; }
-  button:disabled { border-color: GrayText; }
-  .panel, .source, .note, .cite-template, .chip { border: 1px solid CanvasText; }
-  .source:target { outline-color: Highlight; }
-  ::placeholder { color: GrayText; }
+  .cite-template, .chip { border: 1px solid CanvasText; }
+  /* Work-round for the kit (2.5.0): family.css gives wts-panel and wts-note an edge in forced colours, but
+     briefing.css gives none to wts-source, whose grey is then lost and the cards run together. Delete when the kit
+     has it. */
+  .wts-source { border: 1px solid CanvasText; }
+  .wts-source:is(:target, .is-shown) { outline-color: Highlight; }
 }
 
 @media print {
   :root { color-scheme: light; }
   body { font-size: 11pt; background: white; color: black; }
-  .page, .wrap { max-inline-size: none; padding-inline: 0; }
-  .skip, .phase, .brand__mark, nav.sections, .ask, #home, .sisters, .note.share, .foot__links, .source__more,
-  .band .wts-endorse .wts-spine, .wts-shelf__groups, .wts-shelf__links, .wait, .result__stages, .record-col, #sheet-root,
-  .home-top, .proof, .topic-others, .crumbs { display: none !important; }
-  .loaded { background: none; }
-  .band { background: none; color: black; border-block-end: 2px solid black; }
-  .wts-masthead__brand { column-gap: 0; }  /* no gap kept for the mark, which is not printed */
-  .band .wts-endorse { color: black; }
+  .page { max-inline-size: none; padding-inline: 0; }
+  .country-ask, #home, .sisters, .wts-note.share, .source__more, .wts-shelf__groups, .wts-shelf__links, .wait,
+  .result__stages, #sheet-root, .home-top, .proof, .topic-others, .crumbs { display: none !important; }
   a { color: inherit; }
-  .result__grid, .sources { display: block; }
   .result__strip { margin-block: 1rem; }
-  .source__links a[href^="http"]::after, .prose a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
-  .source { break-inside: avoid; margin-block-end: 0.75rem; background: none; border: 1px solid #888; }
+  .wts-source__links a[href^="http"]::after, .prose a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
   h1, h2, h3 { break-after: avoid; }
 }

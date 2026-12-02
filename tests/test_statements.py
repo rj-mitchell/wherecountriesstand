@@ -451,7 +451,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
         assert re.search(rf'name="kind" value="{value}"( checked)?> {label}</label>', corrections), value
     # the family's words for the page, its form and its log (GLOSSARY, "The Corrections page")
     assert "<title>Corrections | Where Countries Stand</title>" in corrections and "<h1>Corrections</h1>" in corrections
-    assert "<legend>What is wrong?</legend>" in corrections and '<button type="submit" id="send">Send report</button>' in corrections
+    assert "<legend>What is wrong?</legend>" in corrections and '<button type="submit" class="wts-button" id="send">Send report</button>' in corrections
     assert re.search(r'<h2 id="log">Corrections log</h2>.*?<div id="corrections"><p>None so far\.</p></div>', corrections, re.S)
     assert ("Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private person’s "
             "details come first.") in " ".join(corrections.split())

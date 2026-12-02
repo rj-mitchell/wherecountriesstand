@@ -310,12 +310,12 @@ class CouncilVotePages:
         votes = cat.newest_first
         parts = [f"<h1>{INDEX_NAME}</h1>"]
         if not votes:
-            parts.append('<p class="lede">No Security Council votes have been read in yet.</p>')
+            parts.append('<p class="wts-lede">No Security Council votes have been read in yet.</p>')
         else:
             adopted = [v for v in votes if v.adopted]
             failed = [v for v in votes if not v.adopted]
             first = self.first_record()
-            parts.append(f'<p class="lede">Every resolution the Security Council has adopted, with how each member '
+            parts.append(f'<p class="wts-lede">Every resolution the Security Council has adopted, with how each member '
                          f"voted, from the UN’s own voting data: {_plural(len(adopted), 'resolution', 'resolutions')}"
                          + (f", from {e(long_date(adopted[-1].on))} to {e(long_date(adopted[0].on))}" if adopted
                             else "")
@@ -363,7 +363,7 @@ class CouncilVotePages:
         path = YEAR_PATH.format(year=year)
         failed = sum(1 for v in vs if not v.adopted)
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p><h1>{e(name)}</h1>'
-                f'<p class="lede">The Security Council’s {_plural(len(vs), "vote", "votes")} in {year}, newest first: '
+                f'<p class="wts-lede">The Security Council’s {_plural(len(vs), "vote", "votes")} in {year}, newest first: '
                 f"{_plural(len(vs) - failed, 'resolution', 'resolutions')} adopted and "
                 f"{_plural(failed, 'draft', 'drafts')} not adopted. Each vote’s page gives how each member voted.</p>"
                 '<ul class="vote-index">' + "".join(self._line(v) for v in vs) + "</ul>" + _named_aside(None))
@@ -430,7 +430,7 @@ class CouncilVotePages:
             facts.append(("Permanent members voting against" if len(v.vetoed_by) > 1 else
                           "Permanent member voting against", self.vetoed_names(v, sentence=False)))
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{year_path}">{v.on.year}</a></p>',
-                 f"<h1>{e(v.heading)}</h1>", f'<p class="lede">{e(self.lede(v))}</p>',
+                 f"<h1>{e(v.heading)}</h1>", f'<p class="wts-lede">{e(self.lede(v))}</p>',
                  '<div class="vote-layout"><div class="vote-main">',
                  '<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{val}</dd></div>"
                                                            for k, val in facts) + "</dl>"]
@@ -520,7 +520,7 @@ class CouncilVotePages:
         if v is None:
             return None
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p><h1>{e(v.name)}</h1>'
-                f'<p class="note">{e(note)}</p>' + _named_aside(None))
+                f'<p class="wts-note">{e(note)}</p>' + _named_aside(None))
         return self.votes.page(title=f"{v.name} | {SITE_NAME}", description=f"Security Council vote {v.name}.",
                                path=v.path, trail=[(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (v.name, v.path)],
                                main=main, noindex=True)

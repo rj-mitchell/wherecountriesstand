@@ -181,28 +181,33 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert proof.index('id="proof-head"') < proof.index('class="proof__line"') < proof.index("wts-proof__steps") \
         < proof.index("<summary>") < proof.index("</details>") < proof.index('href="/methodology.html#ai-briefings"')
     assert proof.count("/methodology.html") == 1  # one link for the disclosure and the proof, after both
-    box = home[home.index('<form class="ask ask--line"'):home.index("</form>")]
+    box = home[home.index('<form class="wts-ask"'):home.index("</form>")]  # the family kit's (kit 2.5.0)
     assert home.index("</form>") < home.index('<section class="wts-proof') < home.index('id="result"')
     assert "<details" not in home[:home.index('<section class="wts-proof')]  # nothing between the box and the panel
     # what to show, as three choices under the box, sources only an equal one: a fieldset with its legend
-    assert '<fieldset class="ask__kind" id="kinds">' in box and '<legend class="visually-hidden">What to show</legend>' in box
-    choices = re.findall(r'<label><input type="radio" name="kind" value="(\w+)"( checked)?> ([^<]+) '
-                         r'<span class="ask__note">(\([^)]+\))</span></label>', box)
+    assert '<fieldset class="wts-ask__kind" id="kinds">' in box
+    assert '<legend class="wts-visually-hidden">What to show</legend>' in box
+    choices = re.findall(r'<label class="wts-choice"><input type="radio" name="kind" value="(\w+)"( checked)?> '
+                         r'([^<]+) <span class="wts-ask__note">(\([^)]+\))</span></label>', box)
     assert choices == [("summary", " checked", "Executive summary", "(AI)"),
                        ("comprehensive", "", "Detailed briefing", "(AI, longer)"),
                        ("sources", "", "Sources only", "(no AI)")]
-    assert '<label for="q" class="visually-hidden">Your question</label>' in box
+    assert '<label for="q" class="wts-visually-hidden">Your question</label>' in box
+    assert '<textarea class="wts-field wts-ask__box" id="q" name="q"' in box
     assert 'placeholder="Ask a question about what countries have said or how they have voted at the UN"' in box
-    assert box.count("<button") == 1 and '<button type="submit" id="go">Ask</button>' in box
+    assert box.count("<button") == 1 and '<button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>' in box
     # the box's own line for "Type a question first.", empty in the page, which the textarea is described by
-    assert '<p class="ask__hint" id="q-hint" role="status"></p>' in box and 'aria-describedby="q-hint"' in box
+    assert '<p class="wts-ask__hint" id="q-hint" role="status"></p>' in box and 'aria-describedby="q-hint"' in box
     assert '<link rel="stylesheet" href="/family/briefing.css?v=' in home
 
 
 def test_the_page_carries_the_family_classes_for_a_briefing():
     page = (SITE_DIR / "index.html").read_text()
-    assert 'class="result__grid wts-cloth--countries"' in page
+    # the kit's two columns (kit 2.5.0): the briefing, and the record beside it
+    assert 'class="result__grid wts-briefing wts-cloth--countries"' in page
+    assert 'class="result__main wts-briefing__main"' in page and 'class="record-col wts-briefing__side"' in page
+    assert '<ol class="wts-sources" id="sources">' in page
     assert '<script src="/briefing.js" defer></script>' in page and page.index("/briefing.js") < page.index("/app.js")
     # one region announces each stage once; the other is the question box's own line ("Type a question first.")
     assert page.count('role="status"') == 2
-    assert '<p class="status visually-hidden" id="status" role="status" aria-live="polite"></p>' in page
+    assert '<p class="status wts-visually-hidden" id="status" role="status" aria-live="polite"></p>' in page

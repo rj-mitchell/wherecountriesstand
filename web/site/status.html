@@ -10,9 +10,9 @@
   <meta property="og:url" content="__SITE__/status.html">
   <script src="/status.js" defer></script>
 </head>
-<body class="wts-headings">
+<body class="wts-base wts-headings wts-cloth--countries">
   <!--#include header-->
-  <div class="page">
+  <div class="page wts-wrap">
 
     <main class="columns prose" id="main">
       <h1>Status</h1>
@@ -20,7 +20,7 @@
       <div id="status-live" aria-live="polite">
         <p class="status" id="status-checking">Checking whether briefings are available.</p>
       </div>
-      <noscript><p class="note">This page fills in the current status with JavaScript, which is off or blocked in
+      <noscript><p class="wts-note">This page fills in the current status with JavaScript, which is off or blocked in
         this browser. The same information is at <a href="/api/status">/api/status</a>, as JSON: the last
         update (<code>last_update</code>), the latest record from each source (<code>coverage</code>), and whether
         briefings are available or paused (<code>briefings</code>).</p></noscript>

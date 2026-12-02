@@ -472,7 +472,7 @@ class CountryPages:
                  ("former", "Former Member States"), ("others", "Others named in the records"),
                  ("no-page", "Places with no page of their own")]
         parts = [f"<h1>{INDEX_NAME}</h1>",
-                 f'<p class="lede">A page for each of the {members} Member States of the United Nations and its '
+                 f'<p class="wts-lede">A page for each of the {members} Member States of the United Nations and its '
                  f"{NUMBER_WORDS.get(observers, observers)} non-member observer States, for the former Member "
                  "States, and for Kosovo, which speaks in the Security Council’s record: each with its groups, its "
                  "latest statements and its recorded votes in the General Assembly, from the UN’s records.</p>",
@@ -571,18 +571,20 @@ class CountryPages:
             start = f"What has {who} said about "
         start = start[0].upper() + start[1:]
         if self.briefings():
-            buttons = ('<button type="submit">Prepare briefing</button>'
-                       '<button type="submit" class="button--quiet" name="sources" value="1">Sources only (no AI)'
-                       "</button>")
+            buttons = ('<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>'
+                       '<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" '
+                       'value="1">Sources only (no AI)</button>')
         else:
-            buttons = '<button type="submit" name="sources" value="1">Find sources</button>'
-        return ('<form class="ask panel country-ask" action="/" method="get" aria-labelledby="ask-head">'
+            buttons = ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources'
+                       "</button>")
+        # the family kit's question box (briefing.css, wts-ask), with the country's own two buttons
+        return ('<form class="wts-panel country-ask" action="/" method="get" aria-labelledby="ask-head">'
                 f'<h2 id="ask-head">Ask about {e(in_a_sentence(x.name))}</h2>'
                 '<label for="q">Your question</label>'
-                '<div class="ask__row">'
-                '<textarea id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off" '
-                f'enterkeyhint="go">{e(start)}</textarea>'
-                f'<div class="ask__go">{buttons}</div></div>'
+                '<div class="wts-ask">'
+                '<textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" '
+                f'maxlength="500" autocomplete="off" enterkeyhint="go">{e(start)}</textarea>'
+                f'{buttons}</div>'
                 '<p class="country-ask__note">Finish the question, or write your own. A briefing includes the '
                 "statements of the countries a question names, where they have spoken on the subject.</p>"
                 "</form>")
@@ -815,7 +817,7 @@ class CountryPages:
         first, last = cast[-1][0].on, cast[0][0].on
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{x.path}">{e(x.name)}</a></p>',
                  f"<h1>{e(name)}</h1>",
-                 f'<p class="lede">Every Security Council vote that lists {e(in_a_sentence(x.name))}: '
+                 f'<p class="wts-lede">Every Security Council vote that lists {e(in_a_sentence(x.name))}: '
                  f"{_plural(len(cast), 'vote', 'votes')}, from {e(long_date(first))} to {e(long_date(last))}, by "
                  "year, newest first. The resolutions adopted are from the UN’s voting data, and the drafts not "
                  "adopted from the Council’s meeting records.</p>",
@@ -924,7 +926,7 @@ class CountryPages:
     @staticmethod
     def _named(path: str) -> str:
         page = quote(path, safe="/")
-        return ('<aside class="vote-side panel" aria-labelledby="named-head">'
+        return ('<aside class="vote-side wts-panel" aria-labelledby="named-head">'
                 '<h2 id="named-head">If you’re named</h2>'
                 "<p>A country’s delegation, permanent mission or government can tell us that something on this page "
                 "is wrong or unfair. We reply within 5 working days, and decide within 20 working days.</p>"
@@ -946,7 +948,7 @@ class CountryPages:
             return None
         on = x.last_day or self.today()
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (x.name, x.path)]
-        status = [f'<p class="lede">{e(self.status_line(x))}</p>']
+        status = [f'<p class="wts-lede">{e(self.status_line(x))}</p>']
         c = x.country
         if x.kind == "former_member_state":
             if c.note:
@@ -1012,7 +1014,7 @@ class CountryPages:
         first, last = cast[-1][0].on, cast[0][0].on
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{x.path}">{e(x.name)}</a></p>',
                  f"<h1>{e(name)}</h1>",
-                 f'<p class="lede">Every recorded vote of the General Assembly that lists {e(in_a_sentence(x.name))}, '
+                 f'<p class="wts-lede">Every recorded vote of the General Assembly that lists {e(in_a_sentence(x.name))}, '
                  f"from the UN’s voting data: {_plural(len(cast), 'vote', 'votes')}, from {e(long_date(first))} to "
                  f"{e(long_date(last))}, by session, newest first.</p>",
                  "<p>Each vote’s page gives how every Member State voted on it.</p>",

@@ -655,11 +655,15 @@ def test_the_home_page_says_what_the_site_is_and_who_publishes_it(indexed, monke
     assert title.startswith("Where Countries Stand: ") and len(title) > 40
     # one heading of the first rank, in the site's words; the reader's question, when there is one, is under it
     assert re.findall(r"<h1[ >]", home) == ["<h1 "] and '<h2 id="question"></h2>' in home
-    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)[1])
-    assert data["@type"] == "WebSite" and data["url"] == "https://countries.example/"
-    assert data["publisher"] == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
-                                 "name": "Where They Stand", "url": "https://wheretheystand.uk/"}
-    assert not {"potentialAction", "mainEntity"} & set(data)
+    # who publishes it: the family kit's publisher.html, on every page (kit 2.5.0)
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)
+    assert len(blocks) == 1
+    graph = {x["@type"]: x for x in json.loads(blocks[0])["@graph"]}
+    assert graph["WebSite"]["url"] == "https://wherecountriesstand.com/" and graph["WebSite"]["inLanguage"] == "en-GB"
+    assert graph["WebSite"]["publisher"] == {"@id": "https://wheretheystand.uk/#org"}
+    assert graph["Organization"] == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
+                                     "name": "Where They Stand", "url": "https://wheretheystand.uk/"}
+    assert not {"potentialAction", "mainEntity"} & set(graph["WebSite"])
 
 
 def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
@@ -673,8 +677,9 @@ def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
 
 PAGES = ("/", "/about.html", "/methodology.html", "/corrections.html", "/named.html", "/privacy.html",
          "/accessibility.html", "/terms.html", "/glossary.html", "/press.html", "/status.html", "/missing")
-# The family's short form in every footer, and the full line on the About page (family GLOSSARY, "Independence")
-INDEPENDENCE = "Independent. Not affiliated with the United Nations."
+# The family kit's short form in every footer (kit 2.5.0), and the full line on the About page (family GLOSSARY,
+# "Independence")
+INDEPENDENCE = "Independent. Not affiliated with the United Nations, and does not use the UN’s name or emblem."
 INDEPENDENCE_IN_FULL = ("Where Countries Stand is independent. It is not affiliated with or endorsed by the United "
                         "Nations, and it does not use the UN’s name or emblem.")
 
@@ -686,7 +691,7 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
     for page in PAGES:
         text = api.get(page).text
         assert "<!--#include" not in text, page
-        assert '<body class="wts-headings">' in text and '<meta name="theme-color" content="#1F5F8B" media="(prefers-color-scheme: light)">' in text, page
+        assert '<body class="wts-base wts-headings wts-cloth--countries">' in text and '<meta name="theme-color" content="#1F5F8B" media="(prefers-color-scheme: light)">' in text, page
         assert '<a class="wts-endorse" href="https://wheretheystand.uk/">' in text, page    # under the name
         assert '<nav class="wts-shelf"' in text, page                                         # the footer shelf
         footer = text[text.index("<footer>"):]
@@ -694,23 +699,23 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert INDEPENDENCE_IN_FULL not in " ".join(footer.split()), page
         assert ("The code is under AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations from the UN’s records "
                 "are © United Nations.") in " ".join(footer.split()), page
-        assert '<a class="skip" href="#main">Skip to main content</a>' in text, page
+        assert '<a class="wts-skip" href="#main">Skip to main content</a>' in text, page
         assert 'aria-label="Main"' in text and 'aria-label="About this site"' in footer, page
         assert "Where They Stand is applying to register as a charity in England and Wales." in text, page
         assert "the charity Where They Stand" not in text and "gmail" not in text.lower(), page
         assert '<a href="https://github.com/rj-mitchell/wherecountriesstand">Source code</a>' in text, page
         # the family's footer links, in the family's order, and no more than six (family GLOSSARY, "Footer links")
-        links = footer[footer.index('<nav class="foot__links"'):]
+        links = footer[footer.index('<nav aria-label="About this site">'):]
         links = re.findall(r'href="([^"]+)"', links[:links.index("</nav>")])
         assert links == ["/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
                          "https://github.com/rj-mitchell/wherecountriesstand"], page
         # the menu, in the family kit's header (decision 34): the main tasks first and About last. Methodology is in
         # the footer (above) and the glossary is linked from About (the test below)
-        assert '<header class="band wts-masthead">' in text and '<aside class="phase wts-phase"' in text, page
+        assert '<header class="wts-masthead">' in text and '<aside class="wts-phase"' in text, page
         sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
             ["/", "/topics.html", "/countries.html", "/about.html"], page
-        assert footer.index('<nav class="wts-shelf"') < footer.index('<nav class="foot__links"'), page
+        assert footer.index('<nav class="wts-shelf"') < footer.index('<nav aria-label="About this site">'), page
         assert " · " not in text and " — " not in text, page
 
 

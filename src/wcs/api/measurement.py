@@ -55,7 +55,7 @@ def with_measurement(page: str, tag: str) -> str:
         return page
     opened = page.rfind("<p", 0, after)
     indent = page[page.rfind("\n", 0, opened) + 1:opened]
-    choices = (f'\n{indent}<p class="measure-choices"><a href="{PRIVACY}#measurement" data-wts-measure-open>'
+    choices = (f'\n{indent}<p class="wts-foot__notices measure-choices"><a href="{PRIVACY}#measurement" data-wts-measure-open>'
                "Measurement choices</a></p>")
     return page[:after] + choices + page[after:]
 

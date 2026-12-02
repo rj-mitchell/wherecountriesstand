@@ -23,7 +23,7 @@ from wcs.rag.checks import rechecked, shown
 FONTS = STATIC_DIR / "fonts"
 # Raise when what a card shows changes, so that cards already drawn are drawn again. The version of the checking
 # rules is in the name too: a briefing judged again under new rules may show different counts.
-CARD_VERSION = 1
+CARD_VERSION = 2  # 2: the kit's 2.5.0 tile mark (cream seats, gilt table and frame on the cloth)
 CLOTH = (0x1F, 0x5F, 0x8B)  # the site's cloth, as on its band (the family kit's --wts-cloth-countries)
 RECORD = "the UN record"
 
@@ -34,7 +34,7 @@ def card_style() -> Any:
     return CardStyle(site_name="Where Countries Stand", domain="wherecountriesstand.com", cloth=CLOTH, record=RECORD,
                      serif=FONTS / "SourceSerif4-Semibold.ttf", sans=FONTS / "SourceSans3-Regular.ttf",
                      sans_bold=FONTS / "SourceSans3-Semibold.ttf",
-                     # the mark on its white tile, as in the header band and the favicon
+                     # the kit's tile mark, as in the header band and the favicon
                      icon=REPO_ROOT / "web" / "site" / "family" / "icon-512.png")
 
 

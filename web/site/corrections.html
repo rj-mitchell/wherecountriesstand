@@ -10,9 +10,9 @@
   <meta property="og:url" content="__SITE__/corrections.html">
   <script src="/corrections.js" defer></script>
 </head>
-<body class="wts-headings">
+<body class="wts-base wts-headings wts-cloth--countries">
   <!--#include header-->
-  <div class="page">
+  <div class="page wts-wrap">
 
     <main class="columns prose" id="main">
       <h1>Corrections</h1>
@@ -36,59 +36,59 @@
       <form class="report" id="report">
         <fieldset aria-describedby="kind-hint">
           <legend>What is wrong?</legend>
-          <label><input type="radio" name="kind" value="error" checked> An error</label>
-          <label><input type="radio" name="kind" value="unfair"> An unfair description</label>
-          <label><input type="radio" name="kind" value="statement"> A statement in your own words</label>
-          <label><input type="radio" name="kind" value="takedown"> Remove a private person’s details</label>
-          <label><input type="radio" name="kind" value="other"> Something else</label>
+          <label class="wts-choice"><input type="radio" name="kind" value="error" checked> An error</label>
+          <label class="wts-choice"><input type="radio" name="kind" value="unfair"> An unfair description</label>
+          <label class="wts-choice"><input type="radio" name="kind" value="statement"> A statement in your own words</label>
+          <label class="wts-choice"><input type="radio" name="kind" value="takedown"> Remove a private person’s details</label>
+          <label class="wts-choice"><input type="radio" name="kind" value="other"> Something else</label>
         </fieldset>
-        <p class="note" id="kind-hint">A fact, a quotation, a date, a label, a group or a connection is incorrect, or
+        <p class="wts-hint" id="kind-hint">A fact, a quotation, a date, a label, a group or a connection is incorrect, or
           a briefing misstates the record.</p>
 
         <fieldset class="report__part" id="report-fields">
-          <legend class="visually-hidden">Your report</legend>
-          <label for="page">The address of the page or briefing, if it is about one</label>
-          <input id="page" name="page" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="300"
+          <legend class="wts-visually-hidden">Your report</legend>
+          <label class="wts-label" for="page">The address of the page or briefing, if it is about one</label>
+          <input class="wts-field" id="page" name="page" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="300"
                  placeholder="https://wherecountriesstand.com/b/k3m7q2xwpa">
-          <label for="message" id="message-label">What is the error?</label>
-          <textarea id="message" name="message" rows="6" minlength="5" maxlength="4000" required></textarea>
-          <label for="contact">Your email (optional, only so we can reply)</label>
-          <input id="contact" name="contact" type="email" maxlength="200" autocomplete="email" aria-describedby="contact-note">
-          <p class="note" id="contact-note">The address is used only to reply to you, and deleted when the report is
+          <label class="wts-label" for="message" id="message-label">What is the error?</label>
+          <textarea class="wts-field" id="message" name="message" rows="6" minlength="5" maxlength="4000" required></textarea>
+          <label class="wts-label" for="contact">Your email (optional, only so we can reply)</label>
+          <input class="wts-field" id="contact" name="contact" type="email" maxlength="200" autocomplete="email" aria-describedby="contact-note">
+          <p class="wts-hint" id="contact-note">The address is used only to reply to you, and deleted when the report is
             dealt with (see the <a href="/privacy.html">privacy notice</a>).</p>
         </fieldset>
 
         <fieldset class="report__part" id="statement-fields" hidden disabled>
-          <legend class="visually-hidden">Your statement</legend>
-          <p class="note">A statement is shown beside the briefing or vote it is about, as you wrote it, once we have
+          <legend class="wts-visually-hidden">Your statement</legend>
+          <p class="wts-hint">A statement is shown beside the briefing or vote it is about, as you wrote it, once we have
             confirmed who sent it. It can be up to 150 words, in your own name; it can’t be defamatory or abusive, be about a
             private individual or another person’s conduct, or appeal for votes, money or support. See
             <a href="/named.html">If you’re named on this site</a>.</p>
-          <label for="st-page">The address of the briefing or vote page it is about</label>
-          <input id="st-page" name="st-page" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+          <label class="wts-label" for="st-page">The address of the briefing or vote page it is about</label>
+          <input class="wts-field" id="st-page" name="st-page" type="text" inputmode="url" autocomplete="off" spellcheck="false"
                  maxlength="300" required placeholder="https://wherecountriesstand.com/b/k3m7q2xwpa">
-          <label for="st-name">Your name, as it should be shown</label>
-          <input id="st-name" name="st-name" type="text" maxlength="200" autocomplete="name" required>
-          <label for="st-role">Your role</label>
-          <input id="st-role" name="st-role" type="text" maxlength="200" required aria-describedby="st-role-hint">
-          <p class="note" id="st-role-hint">Such as “Permanent Representative of [country] to the United Nations”, or
+          <label class="wts-label" for="st-name">Your name, as it should be shown</label>
+          <input class="wts-field" id="st-name" name="st-name" type="text" maxlength="200" autocomplete="name" required>
+          <label class="wts-label" for="st-role">Your role</label>
+          <input class="wts-field" id="st-role" name="st-role" type="text" maxlength="200" required aria-describedby="st-role-hint">
+          <p class="wts-hint" id="st-role-hint">Such as “Permanent Representative of [country] to the United Nations”, or
             “Spokesperson, Ministry of Foreign Affairs of [country]”.</p>
-          <label for="st-text">Your statement, up to 150 words</label>
-          <textarea id="st-text" name="st-text" rows="8" maxlength="1500" required aria-describedby="st-count"></textarea>
-          <p class="note" id="st-count">0 words of 150.</p>
-          <label for="st-link">A link to the record, if there is one (optional)</label>
-          <input id="st-link" name="st-link" type="url" maxlength="500" spellcheck="false"
+          <label class="wts-label" for="st-text">Your statement, up to 150 words</label>
+          <textarea class="wts-field" id="st-text" name="st-text" rows="8" maxlength="1500" required aria-describedby="st-count"></textarea>
+          <p class="wts-hint" id="st-count">0 words of 150.</p>
+          <label class="wts-label" for="st-link">A link to the record, if there is one (optional)</label>
+          <input class="wts-field" id="st-link" name="st-link" type="url" maxlength="500" spellcheck="false"
                  placeholder="https://undocs.org/S/PV.9000">
-          <label for="st-email">Your email address, so we can confirm who you are</label>
-          <input id="st-email" name="st-email" type="email" maxlength="200" autocomplete="email" required
+          <label class="wts-label" for="st-email">Your email address, so we can confirm who you are</label>
+          <input class="wts-field" id="st-email" name="st-email" type="email" maxlength="200" autocomplete="email" required
                  aria-describedby="st-email-note">
-          <p class="note" id="st-email-note">An address at your permanent mission or foreign ministry is quickest. It
+          <p class="wts-hint" id="st-email-note">An address at your permanent mission or foreign ministry is quickest. It
             is used only to confirm who you are and to let you update or withdraw the statement; it is kept while the
             statement is waiting or shown, and deleted three months after it is withdrawn, declined or removed (see the
             <a href="/privacy.html">privacy notice</a>).</p>
         </fieldset>
 
-        <button type="submit" id="send">Send report</button>
+        <button type="submit" class="wts-button" id="send">Send report</button>
         <p class="status" id="report-status" role="status" aria-live="polite"></p>
       </form>
       <noscript><p class="status">The form needs JavaScript, which is off or blocked in this browser. Please

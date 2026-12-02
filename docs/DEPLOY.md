@@ -247,8 +247,12 @@ The head, header and footer are written once, in `web/partials/`, and put into e
 (`<!--#include header-->`). A page naming a partial that doesn't exist stops the site starting, so the mistake shows
 at once.
 
-`web/site/family/` is a copy of the Where They Stand family kit: the endorsement, the footer shelf, the favicon and
-link card, the family stylesheet, and the Source Serif 4 and Source Sans 3 fonts. Don't edit it. It is copied from
+`web/site/family/` is a copy of the Where They Stand family kit: the head (icons, web manifest, font preloads and
+link-preview tags), the publisher block for search engines, the endorsement, the footer shelf and footer, the
+favicon and link card, the family stylesheet and the briefing's (`briefing.css`), and the Source Serif 4 and Source
+Sans 3 fonts. The pages include the kit's partials as `<!--#include family/head-->` and so on; the site's own
+notices go into the kit's footer from `web/partials/notices.html`, in place of its `<!-- wts:notices -->`. Don't
+edit the copy. It is copied from
 the kit in the charity's repository (wheretheystand-charity, `family/kit/`):
 
 ```bash

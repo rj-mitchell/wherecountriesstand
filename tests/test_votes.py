@@ -90,8 +90,9 @@ def test_a_vote_has_a_page_of_its_own(site):
 def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
     page = site.get("/votes/a-res-79-81.html").text
     found = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
-    assert len(found) == 1
-    data = json.loads(found[0])
+    # the family kit's publisher block (every page, kit 2.5.0), then the page's breadcrumbs
+    assert len(found) == 2 and json.loads(found[0])["@graph"][1]["@type"] == "WebSite"
+    data = json.loads(found[1])
     assert data == {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Where Countries Stand", "item": "https://countries.example/"},
         {"@type": "ListItem", "position": 2, "name": "Recorded votes in the General Assembly",
@@ -100,7 +101,7 @@ def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
          "item": "https://countries.example/votes/a-res-79-81.html"}]}
     assert "<script src=" not in page  # written on the server: nothing to fetch
     assert '<a class="wts-endorse" href="https://wheretheystand.uk/">' in page and '<nav class="wts-shelf"' in page
-    footer = page[page.index('<nav class="foot__links"'):]
+    footer = page[page.index('<nav aria-label="About this site">'):]
     assert re.findall(r'href="([^"]+)"', footer[:footer.index("</nav>")]) == [
         "/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
         "https://github.com/rj-mitchell/wherecountriesstand"]
@@ -206,7 +207,7 @@ def test_the_index_and_each_sessions_list_link_every_vote(site):
     assert title_of(session) == "Recorded votes, 79th session | Where Countries Stand"
     assert '<a href="/votes/a-res-79-81.html">A/RES/79/81: Peaceful settlement of the question of Palestine</a>' \
            in session and "3 December 2024, adopted by 5 votes to 1, with 1 abstention" in session
-    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', session, re.S)[1])
+    data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', session, re.S)[-1])
     assert data["@type"] == "BreadcrumbList" and [i["name"] for i in data["itemListElement"]] == [
         "Where Countries Stand", "Recorded votes in the General Assembly", "Recorded votes, 79th session"]
     # reached from the home page, in the record's section, with no script
