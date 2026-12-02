@@ -19,6 +19,7 @@ from wts_core.ports import ModelClient, ModelRequest, Usage
 from wcs.engine import MAX_NAMED, Filters
 from wcs.rank.evidence import GROUP_BY
 from wcs.reference.countries import Countries, norm
+from wcs.votes import symbols_in
 
 log = logging.getLogger(__name__)
 
@@ -267,6 +268,16 @@ def parse_offline(question: str, countries: Countries, today: date | None = None
                               r"composition)\s+(?:on|of|in)\s+the\s+security council", ql)
     if "security council" in ql and not council_topic:
         sources.append("sc")
+    # a vote named by its symbol (wcs.votes.symbols_in): the question is about that vote, and a Council symbol is the
+    # Council's; a draft's symbol gives its year when the question gives none (found in the confirming run of
+    # 2 December 2026, where the built-in reading took "What happened to draft resolution S/2024/312?" for a question
+    # about the last ten years, with no votes)
+    symbols = symbols_in(question)
+    if (symbols["council"] or symbols["drafts"]) and "sc" not in sources:
+        sources.append("sc")
+    if symbols["drafts"] and date_from is None and date_to is None and len({d[2:6] for d in symbols["drafts"]}) == 1:
+        year = int(symbols["drafts"][0][2:6])
+        date_from, date_to = date(year, 1, 1), date(year, 12, 31)
     if "general debate" in ql or "general assembly" in ql:
         sources.append("gd")
     # the Assembly's other plenary meetings (decision 31): "the General Assembly", but not "the General Debate" alone
@@ -278,7 +289,7 @@ def parse_offline(question: str, countries: Countries, today: date | None = None
         date_from = date(today.year - default_years, 1, 1)
     elif date_from is None:
         date_from = start
-    wants_votes = bool(re.search(r"\bvot(?:e|ed|es|ing)\b", ql))
+    wants_votes = bool(re.search(r"\bvot(?:e|ed|es|ing)\b", ql)) or any(symbols.values())
     group_by = "council" if sources == ["sc"] and re.search(r"\bmembers\b", ql) and not groups else \
         ("bloc" if sum(1 for g, _ in groups if not g.startswith("region:")) >= 2 else "region")
     strip = [w for _, w in named] + [w for _, w in groups]

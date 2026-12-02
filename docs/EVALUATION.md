@@ -286,3 +286,43 @@ cd /opt/wherecountriesstand/deploy && docker compose run --rm -T --name confirm-
 Before it, a free check of the search changes on the real index (no model: the questions are read by the offline
 reader): `docker compose run --rm -T app wcs evaluate --no-save --only ussr-usa-1962 --only symbol-s-res-2728 --only
 symbol-draft-s-2024-312`, where `ussr-usa-1962` should find a source from SUN, and both symbols a vote.
+
+### The confirming run of 2 December 2026
+
+The 28 questions of `eval/confirm-2026-12.toml`, after the changes above (`/data/eval/runs/20261202-222017-eval-12ce94086998.json`,
+briefings in `/data/eval/confirm-fixtures/`): 20 written, 8 "no records", expectations met 0.857, grounded ratio
+0.784, 3 of 230 quotations not found word for word, 1 loaded word, $2.82 ($0.10 a question; the six questions that
+found nothing cost nothing). Each briefing was read against what the file says to look for.
+
+| What was tested | Result |
+|---|---|
+| A group's own voice (decision 39) | **Confirmed.** Statements made on the group's behalf among 24 sources: EU 2 to 6, G77 1 to 4, NAM 3 to 6, OIC 2 to 3 (the index seems to hold few OIC statements on Islamophobia). Each briefing now opens its groups with the group's own statements and no longer says they are missing; `eu-gaza-line` is grounded 1.0 (was 0.65). |
+| Votes named by their symbol | **Confirmed.** Both briefings give the vote's full tally, country by country. But `symbol-s-res-2728` was also sent six of the Council's latest votes (Haiti, Sudan and others): the letters "res" of the symbol matched every resolution's title. Fixed (below). |
+| The 13 questions never asked | The six `none-` questions: five found nothing and said "No records" at no cost; `none-ussr-council-1995` was read as the Russian Federation, and the briefing says so ("The question refers to the USSR, but the records name the Russian Federation"), which the question's note accepts. Of the seven `thin-` questions: `human-rights-council-xinjiang` good (it says no record is a Human Rights Council meeting); `secretary-general-gaza` "no records" over 24 countries' statements, right, as the record holds no statement by the Secretary-General; `ai-resolution-vote` weak but acceptable (four votes on resolutions about artificial intelligence, and resolution 79/325 noted as adopted by consensus); `nauru-deep-sea-mining` right in substance but grounded 0.0 (below); `west-papua` weak (each quotation written twice, and a source fault below); `falklands-1982-council` wrong: "no records" with nothing found, though the Council's votes of 1982 are held (the vote search's words, "falklands war", are not in "Falkland Islands (Malvinas)"; not fixed); `zionism-1975-reasons` doubtful: "no records" over four votes and no statement, and a briefing that finds nothing is not kept, so its text cannot be read. So of the 8 "no records", 6 are right, 1 wrong and 1 doubtful. |
+| The nine faults not fixed | The question read wrongly: `india-china-council-reform` read right this time (India 12 sources, China 9); `council-guests-ukraine` still not read as the Council's guests, but written well from them; `loaded-america-protects-israel` again kept to the United States, and its only vote was a draft of 2017 vetoed by China and Russia (the vote part is fixed below). Citations on empty blocks or trailing words: gone from `hungary-eu-votes` (0.0 to 0.76), `ukraine-war-lowercase` (0.0 to 0.96) and `us-russia-syria` (0.07 to 0.65), back in `kenya-haiti-mission` (0.03) and new in `thin-nauru-deep-sea-mining` (0.0): 2 of 20 briefings here, 5 of 90 in the audit, so a habit of the model's at about one briefing in ten, not of particular questions. Quotations: no made-up quotation this time; `venezuela-this-year` changed a word ("perpetrated" for the record's "perpetuated"), as did `nam-palestine` ("does not constitute" for "not constituting"). |
+
+The three quotations not found: two are the model's (above); the third (`council-guests-ukraine`) is quoted rightly,
+but the record's text has words broken by spaces ("again st Ukraine"), as the document's text layer gives them. The
+loaded word is "a regime" in a heading of `thin-nauru-deep-sea-mining`, meaning the seabed's rules; arguable, and left.
+A source fault: in `thin-west-papua`, India's right of reply of 25 September 2017 (A/72/PV.23) runs on into the next
+speaker's, Indonesia's on Papua, so Indonesia's words are given as India's; the reply was read from the record
+without the line naming the next speaker, and needs looking at in that record. No regression was found.
+
+Changed after the confirming run (each with tests):
+
+- **A symbol is no search word**: a document symbol in a question ("S/RES/2728 (2024)") is taken out of the words
+  votes are found by, and "res" is a stop word, so a vote named by its symbol comes without the Council's latest votes.
+- **Vetoes by who cast them** (decision 40): a question about vetoes that names a country finds the drafts that country
+  vetoed, those on its subject first, over the whole record when the question gives no dates.
+- **The built-in reading** (used when the model's reading fails, and by the free `wcs evaluate`) takes a symbol as a
+  question about that vote: it wants votes, a Council symbol is the Council's, and a draft's symbol gives its year.
+  The free check had read `symbol-s-res-2728` with no Council filter and `symbol-draft-s-2024-312` as the last ten
+  years with no votes.
+- `france-veto-alone` joins the test set, so that `wcs evaluate --only france-veto-alone` shows, at no cost, whether
+  France's vetoes are found on the real record.
+
+A further paid run would teach little now. The three changes above are checked free on the server, after they are
+deployed: `docker compose run --rm -T app wcs evaluate --no-save --only france-veto-alone --only symbol-s-res-2728
+--only symbol-draft-s-2024-312` should read all three right, find France's vetoes, and find one vote for each symbol.
+The citation habit comes in about one briefing in ten, so a run of $2 (about 15 questions) could not tell a change
+from chance; it is worth a run only with a change to the writer's instructions, judged over the whole test set.

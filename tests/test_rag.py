@@ -378,3 +378,59 @@ def test_a_vote_named_by_its_symbol_is_found_whatever_its_words_and_dates(settin
     plan = parse_offline(question, countries(), date(2040, 1, 1))
     _, votes, _ = pipeline.find(plan, AskRequest(question))
     assert votes and votes[0]["resolution"] == "S/RES/2901(2025)"
+
+
+def test_a_veto_question_finds_the_vetoes_of_the_country_it_names_and_a_symbol_is_no_search_word(settings):
+    """Found in the audit and confirming runs of 2 December 2026: "Why does America always protect Israel with its
+    veto?" was answered with a veto of 2017 cast by others, and "Has France ever used its veto on its own?" without
+    France's; and the letters of a symbol ("res" in "S/RES/2728") matched every resolution's title, so the Council's
+    latest votes came with it. A question about vetoes now finds the vetoes cast by the countries it names, over the
+    whole record when it gives no dates; and a symbol is not taken for a word."""
+    import sys
+
+    from wcs.config import REPO_ROOT
+    from wcs.store.parquet import write_council_votes, write_votes
+    from wcs.votes import terms
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import sample_votes
+
+    write_votes(settings.parquet_dir, sample_votes.rows())
+    write_council_votes(settings.parquet_dir, sample_votes.council_rows())
+    finder = VoteFinder(settings)
+    assert terms("What is S/RES/2728 (2024) and who voted for it?") == []
+    assert terms("What happened to A/ES-10/L.30 on Gaza?") == ["happened", "gaza"]
+    # the words alone find nothing ("veto" is in every vetoed draft's description, but "China" and "ever" are not)
+    question = "Has China ever used its veto?"
+    assert finder.find(question, Filters(), 6, every_word=True, body="Security Council") == []
+    assert [v["resolution"] for v in finder.vetoes(question, ["CHN"], Filters())] == ["S/2025/901"]
+    assert finder.vetoes(question, ["FRA"], Filters()) == []
+    assert finder.vetoes("What has China said about Gaza?", ["CHN"], Filters()) == []  # not about vetoes
+    assert finder.vetoes(question, ["CHN"], Filters(date_to=date(2020, 1, 1))) == []  # within dates given
+    # through the pipeline: a question with no dates is searched over the whole record, not its last ten years
+    pipeline = Pipeline(settings, today=date(2040, 1, 1))
+    plan = parse_offline(question, countries(), date(2040, 1, 1))
+    assert plan.filters.countries == ["CHN"] and plan.filters.date_from.year == 2030
+    _, votes, _ = pipeline.find(plan, AskRequest(question))
+    assert votes and votes[0]["resolution"] == "S/2025/901"
+    # and a symbol's letters bring no other vote with the one it names
+    _, votes, _ = pipeline.find(parse_offline("What is S/RES/2901 (2025)?", countries(), date(2040, 1, 1)),
+                                AskRequest("What is S/RES/2901 (2025)?"))
+    assert [v["resolution"] for v in votes] == ["S/RES/2901(2025)"]
+
+
+def test_the_built_in_reading_takes_a_symbol_for_its_vote():
+    """Found in the confirming run of 2 December 2026 (the free check of the search with the built-in reading): a
+    question naming a vote by its symbol wants that vote; a Council symbol is the Council's, and a draft's symbol gives
+    its year when the question gives none."""
+    today = date(2026, 10, 25)
+    p = parse_offline("What is S/RES/2728 (2024) and who voted for it?", countries(), today)
+    assert (p.wants_votes, p.filters.sources, p.filters.date_from.year, p.filters.date_to.year) == \
+        (True, ["sc"], 2024, 2024)
+    p = parse_offline("What happened to draft resolution S/2024/312 on Palestine's UN membership?", countries(), today)
+    assert (p.wants_votes, p.filters.sources, p.filters.date_from.year, p.filters.date_to.year) == \
+        (True, ["sc"], 2024, 2024)
+    p = parse_offline("How did countries vote on A/RES/ES-11/1?", countries(), today)
+    assert p.wants_votes and p.filters.sources == []
+    p = parse_offline("What have countries said about resolution 2758?", countries(), today)
+    assert not p.wants_votes and p.filters.sources == []

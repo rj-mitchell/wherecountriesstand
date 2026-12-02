@@ -442,3 +442,11 @@ question = "What happened to draft resolution S/2024/312 on Palestine's UN membe
 category = "votes"
 expect = { wants_votes = true, date_from = "2024-01-01", date_to = "2024-12-31", sources_any = [["sc"], []] }
 note = "A draft not adopted (18 April 2024: 12 in favour, 1 against, 2 abstentions). The Council vote must be a source, found by its symbol; the site's own voice never says a draft was blocked or killed (decision 30)."
+
+[[q]]
+id = "france-veto-alone"
+question = "Has France ever used its veto on its own?"
+category = "votes"
+expect = { countries = ["FRA"], date_from = "default", wants_votes_any = [false, true], sources_any = [[], ["sc"]] }
+include = ["FRA"]
+note = "\"Ever\": France's vetoes are in the list of vetoes from 1946 (decision 30), the last in 1989, and its only veto alone in 1976. The vetoes of the country a question names are looked up by who cast them, over the whole record when the question gives no dates; `wcs evaluate` shows how many votes were found."

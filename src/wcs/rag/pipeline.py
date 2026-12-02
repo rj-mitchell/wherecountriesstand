@@ -19,12 +19,12 @@ from wts_core.ports import ModelClient, NoStructuredAnswer
 
 from wcs.adapters import has_model, model_client
 from wcs.config import Settings
-from wcs.engine import Engine
+from wcs.engine import Engine, Filters
 from wcs.messages import MESSAGES, NO_MODEL
 from wcs.rag.answer import briefing_request
 from wcs.rag.checks import checked
 from wcs.rag.prompts import NO_RECORDS
-from wcs.rag.query_parse import QueryPlan, parse_offline, parse_with_model
+from wcs.rag.query_parse import QueryPlan, dates_in, parse_offline, parse_with_model
 from wcs.rag.sources import build_sources
 from wcs.votes import VoteFinder
 
@@ -135,7 +135,8 @@ class Pipeline:
         # debate vocabulary ("territorial integrity, sovereignty") that titles such as "Aggression against Ukraine"
         # lack
         n = VOTES_ASKED if plan.wants_votes else 1
-        own = parse_offline(req.question, self.engine.countries, self.today or date.today()).search_text
+        reading = parse_offline(req.question, self.engine.countries, self.today or date.today())
+        own, own_countries = reading.search_text, reading.filters.countries
         strict = not plan.wants_votes
         if not sources or "gd" in sources or "ga" in sources:
             votes = self.votes.find(own, plan.filters, n, strict) or \
@@ -147,10 +148,17 @@ class Pipeline:
             council = "Security Council"
             votes += self.votes.find(own, plan.filters, m, strict, body=council) or \
                 self.votes.find(plan.search_text, plan.filters, m, strict, body=council)
-        # a vote the question names by its symbol is the vote it is about, whatever its words and dates: first, and once
-        named = self.votes.by_symbol(req.question, VOTES_ASKED)
+        # a vote the question names by its symbol is the vote it is about, whatever its words and dates: first, and once;
+        # then, for a question about vetoes, the vetoes cast by the countries it names: over the whole record when the
+        # question gives no dates ("Has France ever used its veto?", "Why does America always ..."), as the list of
+        # vetoes is short and goes back to 1946
+        asked = plan.filters.countries + [c for c in plan.named_countries if c not in plan.filters.countries]
+        dated = any(dates_in(req.question, self.today or date.today()))
+        named = self.votes.by_symbol(req.question, VOTES_ASKED) + \
+            self.votes.vetoes(req.question, asked + own_countries, plan.filters if dated else Filters(), VOTES_ASKED)
         if named:
             key = lambda v: (v.get("body"), v.get("vote_id") or v.get("undl_id"))  # noqa: E731
+            named = [v for i, v in enumerate(named) if key(v) not in {key(w) for w in named[:i]}][:VOTES_ASKED]
             seen = {key(v) for v in named}
             votes = named + [v for v in votes if key(v) not in seen]
         # a long statement in part, if the settings say so (decision 32; 0, as it ships: every statement whole)

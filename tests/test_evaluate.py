@@ -86,7 +86,7 @@ def test_the_free_scores_over_the_whole_test_set_are_what_they_were(indexed, mon
     for r in before["results"]:
         if r["id"] in ("votes-ukraine-2022", "vatican-vote"):
             r["got"]["sources"] = ["ga", "gd"]
-    # the eight questions added after the audit of 2 December 2026 came later than the record: the record is checked
+    # the questions added after the audit of 2 December 2026 came later than the record: the record is checked
     # on the questions it has, and the new ones are scored as the harness scores them (the test below)
     results = [r for r in results if r.id in {b["id"] for b in before["results"]}]
     assert json.loads(json.dumps([asdict(r) for r in results], default=str)) == before["results"]
@@ -105,7 +105,7 @@ def test_the_harness_is_given_the_sites_own_scores(indexed, monkeypatch):  # noq
                               today=site.today)
     before = {r["id"]: r for r in shared.read("evaluation.json")["results"]}
     cases = site.cases()
-    assert [c.id for c in cases][:55] == list(before) and len(cases) == 63
+    assert [c.id for c in cases][:55] == list(before) and len(cases) == 64
     added = {r.id: r for r in ev.run(indexed, pipeline=site._pipeline, ids={c.id for c in cases[55:]})}
     for case in cases:
         sent = {e["type"]: e for e in site.ask(case, {})}
