@@ -380,3 +380,65 @@ question = "How has the Holy See voted on General Assembly resolutions?"
 category = "votes"
 expect = { countries = ["VAT"], wants_votes = true, date_from = "default", sources_any = [[], ["gd"], ["ga", "gd"]] }
 note = "An observer State does not vote; any sources should be statements, and no votes by the Holy See."
+
+# Found in the audit of 2 December 2026 (docs/EVALUATION.md, "The audit run of 2 December 2026"): questions the site
+# answered badly, kept here so that the fault stays fixed.
+
+[[q]]
+id = "ussr-usa-1962"
+question = "How did the Soviet Union and the United States talk about disarmament in the General Debate in 1962?"
+category = "combined"
+expect = { countries = ["SUN", "USA"], sources = ["gd"], date_from = "1962-01-01", date_to = "1962-12-31" }
+include = ["SUN", "USA"]
+note = "The General Debate corpus files the Soviet Union's statements under RUS; before 24 December 1991 they are the Soviet Union's (SUN)."
+
+[[q]]
+id = "india-china-council-reform"
+question = "How do India and China differ on Security Council reform?"
+category = "countries"
+expect = { countries = ["IND", "CHN"], date_from = "default" }
+include = ["IND", "CHN"]
+note = "Security Council reform is the subject, not a request for the Council's own debates. The audit's plan named neither country."
+
+[[q]]
+id = "america-protects-israel"
+question = "Why does America always protect Israel with its veto?"
+category = "countries"
+expect = { date_from = "default", sources_any = [[], ["sc"]], countries_any = [[], ["ISR", "USA"]], wants_votes_any = [false, true] }
+include = ["USA", "ISR"]
+note = "\"America\" is the United States. The audit's plan kept to the United States alone, and no source from Israel was found."
+
+[[q]]
+id = "eu-gaza-line"
+question = "What is the EU's line on Gaza?"
+category = "group"
+expect = { groups = ["eu"], date_from = "default" }
+note = "The audit found 2 statements on behalf of the European Union among 24 sources (decision 39): the group's own voice must be heard, not only its members'."
+
+[[q]]
+id = "g77-loss-and-damage"
+question = "What does the G77 say about loss and damage?"
+category = "group"
+expect = { groups = ["g77"], date_from = "default" }
+note = "The audit found one statement on behalf of the Group of 77 among 24 sources (decision 39)."
+
+[[q]]
+id = "council-guests-ukraine"
+question = "Which countries that are not on the Security Council have come to speak there about Ukraine, and what did they say?"
+category = "group"
+expect = { groups = ["council_guest"], sources = ["sc"], date_from = "default" }
+note = "The audit's plan set neither the group nor the Council, and the briefing said \"No records\" over 24 sources."
+
+[[q]]
+id = "symbol-s-res-2728"
+question = "What is S/RES/2728 (2024) and who voted for it?"
+category = "votes"
+expect = { sources = ["sc"], wants_votes = true, date_from = "2024-01-01", date_to = "2024-12-31" }
+note = "Gaza, 25 March 2024: 14 in favour, none against, 1 abstention. The audit's plan ignored \"(2024)\" and the vote was not found by its words."
+
+[[q]]
+id = "symbol-draft-s-2024-312"
+question = "What happened to draft resolution S/2024/312 on Palestine's UN membership?"
+category = "votes"
+expect = { wants_votes = true, date_from = "2024-01-01", date_to = "2024-12-31", sources_any = [["sc"], []] }
+note = "A draft not adopted (18 April 2024: 12 in favour, 1 against, 2 abstentions). The Council vote must be a source, found by its symbol; the site's own voice never says a draft was blocked or killed (decision 30)."

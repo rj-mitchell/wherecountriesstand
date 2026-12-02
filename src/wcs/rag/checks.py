@@ -38,11 +38,21 @@ from wts_core.events import Answer, Event
 
 from wcs.rag.prompts import NO_RECORDS
 
+# "Regime" is the UN's own word for a set of rules ("the Mali sanctions regime", "the non-proliferation regime"),
+# which is no label for a government: after these words it is not marked. Found in the audit run of
+# 2 December 2026, where "extending the Mali sanctions regime" was marked twice.
+RULES_REGIME = ("sanctions", "sanction", "non-proliferation", "nonproliferation", "verification", "inspection",
+                "safeguards", "monitoring", "disarmament", "arms control", "legal", "treaty", "ceasefire", "visa",
+                "trade", "customs", "reporting", "compliance", "liability", "protection")
+# "The West" as a bloc, only with its capital letter, and not as part of a place's name ("the West Bank", found twice
+# in the same audit run, "West Africa").
+WEST_PLACES = ("Bank", "Africa", "African", "Indies", "Asia", "Asian", "Coast", "Balkans", "Pacific", "Papua",
+               "Sahara", "Midlands", "End")
 LOADED_WORDS = LoadedWords(re.compile(
     rf"\b({COMMON_LOADED_WORDS}|"
-    r"regime|regimes|rogue state|rogue states|puppet government|puppet governments|puppet state|puppet states)\b"
-    # the West as a bloc, only with its capital letter
-    r"|\b(?-i:the West)\b", re.IGNORECASE))
+    + "".join(f"(?<!{re.escape(w)} )" for w in RULES_REGIME) + r"regimes?|"
+    r"rogue state|rogue states|puppet government|puppet governments|puppet state|puppet states)\b"
+    r"|\b(?-i:the West)\b(?!\s+(?-i:" + "|".join(WEST_PLACES) + r")\b)", re.IGNORECASE))
 
 VERIFIER = Verifier(no_records=NO_RECORDS, evidence_notes=EVIDENCE_NOTES_WIDE, honorifics=COMMON_HONORIFICS)
 

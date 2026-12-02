@@ -21,6 +21,7 @@ from wts_core.ports import Document
 
 from wcs.rank.evidence import GROUP_LABELS, evidence_group
 from wcs.reference.roles import ROLE_LABEL
+from wcs.sources.speech import untie
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“(])")
 BLOCK_WORDS = 70
@@ -179,6 +180,8 @@ def record_source(n: int, r: dict[str, Any], group_by: str = "region", excerpt_w
         notes.append("text recognised from a scanned record and may contain errors")
     if r.get("text_source") in TEXT_SOURCE_NOTES:
         notes.append(TEXT_SOURCE_NOTES[r["text_source"]])
+    # a record stored before ligatures were written as letters is sent, checked and shown with them as letters too
+    r = {**r, "text": untie(r["text"]), "excerpt": untie(r["excerpt"]) if r.get("excerpt") else r.get("excerpt")}
     blocks = blocks_for(r["text"])
     span = excerpt_span(blocks, r.get("excerpt"), excerpt_words)
     excerpted = None

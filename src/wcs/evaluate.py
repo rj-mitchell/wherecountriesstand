@@ -70,13 +70,22 @@ def load_questions(path: Path = QUESTIONS) -> tuple[date, list[dict[str, Any]]]:
     return date.fromisoformat(data["today"]), data["q"]
 
 
+def only_listed(path: Path = QUESTIONS) -> bool:
+    """Whether the file checks only the filters each question's ``expect`` lists (``only_listed = true`` at its top,
+    as the audit questions of December 2026 have it), rather than expecting every filter it leaves out to be empty
+    (the test set's rule). Found in the audit run of 2 December 2026: 19 of its 96 questions failed only on filters
+    their ``expect`` never named, because the checker held them to the test set's rule."""
+    return bool(tomllib.loads(path.read_text(encoding="utf-8")).get("only_listed", False))
+
+
 def _year(value: str | None) -> int | None:
     return int(value[:4]) if value else None
 
 
-def compare(plan: QueryPlan, expect: dict[str, Any], today: date, default_years: int) -> tuple[dict[str, bool],
-                                                                                                 dict[str, Any]]:
-    """Each filter right or wrong, and what was chosen."""
+def compare(plan: QueryPlan, expect: dict[str, Any], today: date, default_years: int,
+            listed: bool = False) -> tuple[dict[str, bool], dict[str, Any]]:
+    """Each filter right or wrong, and what was chosen. ``listed``: only the filters ``expect`` names (itself or as
+    ``<field>_any``) are checked; by default one it leaves out must be empty, as the test set says."""
     f = plan.filters.as_dict()
     got = {"sources": sorted(f.get("sources") or []), "countries": sorted(f.get("countries") or []),
            "groups": sorted(f.get("groups") or []), "date_from": _year(f.get("date_from")),
@@ -90,12 +99,15 @@ def compare(plan: QueryPlan, expect: dict[str, Any], today: date, default_years:
     for k in FIELDS:  # `<field>_any`: acceptable alternatives
         if f"{k}_any" in expect:
             ok[k] = any(got[k] == (sorted(v) if isinstance(v, list) else v) for v in expect[f"{k}_any"])
+    if listed:
+        ok = {k: v for k, v in ok.items() if k in expect or f"{k}_any" in expect}
     return ok, got
 
 
 def run(settings: Settings, with_model: bool = False, ids: set[str] | None = None,
         pipeline: Pipeline | None = None, path: Path = QUESTIONS) -> list[Result]:
     today, questions = load_questions(path)
+    listed = only_listed(path)
     p = pipeline or Pipeline(settings, today=today)
     default_years = int(settings.archive.get("default_years", 10))
     out: list[Result] = []
@@ -109,7 +121,7 @@ def run(settings: Settings, with_model: bool = False, ids: set[str] | None = Non
             from wcs.rag.query_parse import parse_offline
 
             plan = parse_offline(q["question"], p.engine.countries, today, default_years, settings.start_date)
-        fields, got = compare(plan, q.get("expect", {}), today, default_years)
+        fields, got = compare(plan, q.get("expect", {}), today, default_years, listed)
         result, votes, _ = p.find(plan, req)
         problems = [f"{k}: chose {got[k]!r}" for k, ok in fields.items() if not ok]
         evidence_ok: bool | None = None
@@ -164,6 +176,7 @@ class CountriesEval:
         self.settings = settings
         self.path = path
         self.today = read_as_if(path)  # the date the questions are read as if it were
+        self.listed = only_listed(path)  # whether only the filters each question names are checked
         self._pipeline = pipeline
         self._kept: dict[str, Recording] = {}
 
@@ -200,7 +213,7 @@ class CountriesEval:
             return {}
         years = int(self.settings.archive.get("default_years", 10))
         met, _ = compare(QueryPlan.from_dict({"question": case.question, **plan}), dict(case.expect),
-                         self.today or date.today(), years)
+                         self.today or date.today(), years, self.listed)
         if case.expect.get("no_records"):
             met["no_records"] = not sources
         elif case.expect.get("include"):

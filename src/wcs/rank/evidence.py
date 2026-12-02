@@ -13,6 +13,11 @@ Before the groups take turns, a State the question names (``named``) that has sp
 best records, ``named_each`` of them, if they clear the same relevance floor (docs/DECISIONS.md, 21). They take
 places within the same number, so the turns that would have come last are the ones that make way.
 
+So is a group the question restricts speakers to, where the group itself speaks (``voices``: "What is the EU's line
+on Gaza?"): its own statements, made on its behalf, are taken first, ``voice_each`` of them, and are held to that
+number rather than to the cap of two a country (docs/DECISIONS.md, 39). The audit run of 2 December 2026 found such
+briefings with exactly two of the group's own statements among 24, the rest its members' national ones.
+
 How records are grouped (``group_by``):
 
 * ``region`` (default): the country's geographic region (UN M49); group statements form their own group, and
@@ -72,6 +77,38 @@ BLOC_ORDER = ("eu", "nato", "au", "oic", "sids", "ldc", "nam", "g77")
 GROUP_BY = ("region", "council", "bloc")
 
 
+# Who speaks for a group key the question may restrict speakers to: words found in the name of the group a statement
+# was made on behalf of (``on_behalf_of``, as wcs.sources.speech.canonical_group gives it, or as the record wrote it).
+GROUP_VOICES: dict[str, tuple[str, ...]] = {
+    "eu": ("european union",),
+    "au": ("african union",),
+    "nam": ("non-aligned",),
+    "oic": ("islamic cooperation", "islamic conference"),
+    "g77": ("group of 77", "group of seventy-seven"),
+    "sids": ("small island",),
+    "ldc": ("least developed",),
+    "lldc": ("landlocked",),
+    "ungroup:african": ("group of african states", "african group"),
+    "ungroup:asia_pacific": ("asia-pacific",),
+    "ungroup:eastern_european": ("eastern european",),
+    "ungroup:latin_american_caribbean": ("latin american and caribbean",),
+    "ungroup:western_european_other": ("western european and other",),
+}
+# names that hold those words but are not the group speaking ("the African Union Commission" is an organisation)
+NOT_A_VOICE = ("commission",)
+
+
+def voice_of(rec: dict[str, Any], voices: Sequence[str]) -> str | None:
+    """Which of ``voices`` (group keys) a record was made on behalf of, if any."""
+    behalf = (rec.get("on_behalf_of") or "").lower()
+    if not behalf or any(w in behalf for w in NOT_A_VOICE):
+        return None
+    for key in voices:
+        if any(w in behalf for w in GROUP_VOICES.get(key, ())):
+            return key
+    return None
+
+
 def evidence_group(rec: dict[str, Any], group_by: str = "region") -> str:
     """Group key for a record (as returned by the engine, or a passage row)."""
     if rec.get("on_behalf_of") or rec.get("group_statement"):
@@ -103,10 +140,10 @@ def own_statement_of(rec: dict[str, Any]) -> str | None:
 
 def select_evidence(scored: list[Scored], k: int, *, group_by: str = "region", max_per_speaker: int = 2,
                     max_per_country: int = 2, min_relevance_ratio: float = 0.25, named: Sequence[str] = (),
-                    named_each: int = 1) -> list[Scored]:
+                    named_each: int = 1, voices: Sequence[str] = (), voice_each: int = 0) -> list[Scored]:
     """The balanced set: the turn-taking between groups is the Where They Stand sites' shared one (wts-core,
-    ``wts_core.checks.round_robin``, whose ``seeds`` are taken first); the relevance floor, the grouping, the two
-    caps and the States named in the question are this site's."""
+    ``wts_core.checks.round_robin``, whose ``seeds`` are taken first); the relevance floor, the grouping, the
+    caps, the States named in the question and the groups whose own statements it asks for are this site's."""
     if not scored:
         return []
     best_rel = max(s.relevance for s in scored)
@@ -114,18 +151,36 @@ def select_evidence(scored: list[Scored], k: int, *, group_by: str = "region", m
     seeds: list[Scored] = []
     for code in named:
         seeds += [s for s in pool if own_statement_of(s.candidate.data) == code][:named_each]
+    voices = list(voices) if voice_each > 0 else []
+    for key in voices:
+        seeds += [s for s in pool if voice_of(s.candidate.data, voices) == key][:voice_each]
 
+    def voice(s: Scored) -> str | None:
+        return voice_of(s.candidate.data, voices) if voices else None
+
+    # a group's own statement is held to its group's number (voice_each), not to its speaker's or to the cap of a
+    # country: each is counted on its own there
     def who(s: Scored) -> str:
         d = s.candidate.data
+        if voice(s):
+            return "record|" + s.candidate.record_id
         return f"{d.get('country_code') or d.get('country_name')}|{d.get('speaker_name')}"
 
     def country(s: Scored) -> str:
         d = s.candidate.data
+        if voice(s):
+            return "record|" + s.candidate.record_id
         return d.get("on_behalf_of") or d.get("country_code") or d.get("country_name") or s.candidate.record_id
 
+    def group_voice(s: Scored) -> str:
+        return voice(s) or "record|" + s.candidate.record_id
+
+    caps = [(who, max_per_speaker), (country, max_per_country)]
+    if voices:
+        caps.append((group_voice, voice_each))
     return round_robin(pool, k, group_of=lambda s: evidence_group(s.candidate.data, group_by),
                        key_of=lambda s: s.candidate.record_id, score_of=lambda s: s.score,
-                       caps=[(who, max_per_speaker), (country, max_per_country)], seeds=seeds[:k])
+                       caps=caps, seeds=seeds[:k])
 
 
 def evidence_summary(records: list[dict[str, Any]], group_by: str = "region",

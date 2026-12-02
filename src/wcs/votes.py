@@ -26,6 +26,32 @@ countries country states state nations united general assembly security council 
 resolutions position positions stand stance since between""".split())  # noqa: SIM905
 
 
+# Symbols a question can name a vote by: a vote found by its symbol is the vote the question is about, whatever its
+# words and dates (found in the audit run of 2 December 2026: "What is S/RES/2728 (2024) and who voted for it?" and
+# "What happened to draft resolution S/2024/312?" were written with no vote among their sources).
+COUNCIL_RESOLUTION = re.compile(r"\bS/RES/(\d{1,4})\s*\(\s*(\d{4})\s*\)|"
+                                r"\bSecurity Council resolution (\d{1,4})\s*\(\s*(\d{4})\s*\)|"
+                                r"\bresolution (\d{1,4})\s*\(\s*((?:19[4-9]|20[0-9])\d)\s*\)", re.I)
+COUNCIL_RESOLUTION_BARE = re.compile(r"\bS/RES/(\d{1,4})\b(?!\s*\()", re.I)
+COUNCIL_DRAFT = re.compile(r"\bS/((?:19[4-9]|20[0-9])\d)/(\d{1,4})\b")
+ASSEMBLY_RESOLUTION = re.compile(r"\bA/RES/((?:ES-|S-)?\d{1,4}(?:/\d{1,4})?(?:\s*\((?:[IVXL]+|ES-[IVX]+|S-[IVX]+)\))?)",
+                                 re.I)
+
+
+def symbols_in(question: str) -> dict[str, list[str]]:
+    """The vote symbols a question names, written as the votes data writes them, without spaces: Council resolutions
+    ("S/RES/2728(2024)", or "S/RES/1325(" for one named without its year), Council drafts ("S/2024/312") and
+    Assembly resolutions ("A/RES/ES-11/1")."""
+    council = [f"S/RES/{a or c or e}({b or d or f})" for a, b, c, d, e, f in
+               ((m.group(1), m.group(2), m.group(3), m.group(4), m.group(5), m.group(6))
+                for m in COUNCIL_RESOLUTION.finditer(question))]
+    council += [f"S/RES/{m.group(1)}(" for m in COUNCIL_RESOLUTION_BARE.finditer(question)]
+    drafts = [f"S/{m.group(1)}/{m.group(2)}" for m in COUNCIL_DRAFT.finditer(question)]
+    assembly = [f"A/RES/{re.sub(r'\s+', '', m.group(1)).upper()}" for m in ASSEMBLY_RESOLUTION.finditer(question)]
+    return {"council": list(dict.fromkeys(council)), "drafts": list(dict.fromkeys(drafts)),
+            "assembly": list(dict.fromkeys(assembly))}
+
+
 def terms(text: str) -> list[str]:
     seen: list[str] = []
     for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()):
@@ -33,6 +59,15 @@ def terms(text: str) -> list[str]:
         if w not in STOP and w not in seen:
             seen.append(w)
     return seen[:12]
+
+
+def _symbol_is(column: str, symbol: str) -> str:
+    """SQL: the column (a symbol, upper case and without spaces) is ``symbol``, or, for one ending in "(", begins
+    with it; an Assembly resolution's symbol also matches with a part letter after it ("A/RES/181(II)[A]")."""
+    s = symbol.upper().replace("'", "''")
+    if s.endswith("("):
+        return f"starts_with({column}, '{s}')"
+    return f"({column} = '{s}' OR starts_with({column}, '{s}['))"
 
 
 class VoteFinder:
@@ -52,19 +87,23 @@ class VoteFinder:
         return self.council_path.exists()
 
     def find(self, text: str, filters: Filters, limit: int = 3, every_word: bool = False,
-             body: str = "General Assembly") -> list[dict[str, Any]]:
+             body: str = "General Assembly", symbols: list[str] | None = None) -> list[dict[str, Any]]:
         """Resolutions whose title, agenda item or subjects contain the words of ``text`` (whole words, or their
         start: "sanction" finds "sanctions"; found in real briefings: "rise" was matching "enterprises").
         ``every_word``: all of them, for a vote shown alongside statements when the question did not ask about
-        votes."""
+        votes. ``symbols``: instead, the resolutions with these symbols (``symbols_in``), whatever their dates."""
         words = terms(text)
         if body == "Security Council":
             return self.find_council(words, filters, limit, every_word)
-        if not words or not self.available():
+        if not (words or symbols) or not self.available():
             return []
         need = len(words) if every_word or len(words) <= 2 else max(2, (len(words) + 1) // 2)
         hits = " + ".join(f"(CASE WHEN regexp_matches(haystack, '\\b{re.escape(w).replace(chr(39), chr(39) * 2)}') "
-                          f"THEN 1 ELSE 0 END)" for w in words)
+                          f"THEN 1 ELSE 0 END)" for w in words) or "0"
+        match = f"{hits} >= {need}"
+        if symbols:
+            filters = Filters()
+            match = "(" + " OR ".join(_symbol_is("symbol", x) for x in symbols) + ")"
         clauses, params = [], []
         if filters.date_from:
             clauses.append("date >= ?")
@@ -76,18 +115,20 @@ class VoteFinder:
         rows = self.con.execute(f"""
             WITH res AS (
               SELECT undl_id, any_value(resolution) resolution, any_value(date) date, any_value(title) title,
+                     upper(regexp_replace(coalesce(any_value(resolution), ''), '\\s+', '', 'g')) symbol,
                      any_value(agenda_title) agenda_title, any_value(meeting) meeting, any_value(total_yes) total_yes,
                      any_value(total_no) total_no, any_value(total_abstentions) total_abstentions,
                      any_value(total_non_voting) total_non_voting, any_value(url) url,
                      lower(concat_ws(' ', any_value(title), any_value(agenda_title), any_value(subjects))) haystack
               FROM read_parquet('{self.path}') {where} GROUP BY undl_id)
-            SELECT *, {hits} AS hits FROM res WHERE {hits} >= {need}
+            SELECT *, {hits} AS hits FROM res WHERE {match}
             ORDER BY hits DESC, date DESC, undl_id LIMIT {int(limit)}""", params).fetchall()
         cols = [d[0] for d in self.con.description]
         out = []
         for row in rows:
             v = dict(zip(cols, row, strict=True))
             v.pop("haystack", None)
+            v.pop("symbol", None)
             v["title"] = re.sub(r"\s*:\s*resolution\s*/\s*adopted by the General Assembly\.?$", "", v["title"] or "")
             v["votes"] = self.votes_on(v["undl_id"], v["date"])
             out.append(v)
@@ -104,10 +145,12 @@ class VoteFinder:
     COUNCIL_TIES = ("CASE WHEN outcome = 'adopted' THEN 0 WHEN reason = 'veto' THEN 1 ELSE 2 END, "
                     "length(vote_id), vote_id")
 
-    def find_council(self, words: list[str], filters: Filters, limit: int, every_word: bool) -> list[dict[str, Any]]:
+    def find_council(self, words: list[str], filters: Filters, limit: int, every_word: bool,
+                     symbols: dict[str, list[str]] | None = None) -> list[dict[str, Any]]:
         """Security Council votes (resolutions and drafts not adopted) whose description, agenda item or subjects
-        contain the words, as ``find`` does for the General Assembly's."""
-        if not words or not self.council_available():
+        contain the words, as ``find`` does for the General Assembly's. ``symbols``: instead, the votes on these
+        resolutions and drafts (``symbols_in``), whatever their dates."""
+        if not (words or symbols) or not self.council_available():
             return []
         need = len(words) if every_word or len(words) <= 2 else max(2, (len(words) + 1) // 2)
         # a place the question names ("the war in Ukraine") is enough with it: the Council's agenda items name the
@@ -124,8 +167,13 @@ class VoteFinder:
             params.append(filters.date_to)
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
         path = str(self.council_path).replace("'", "''")
-        hits = self._hits(words)
+        hits = self._hits(words) or "0"
         place_clause = f" AND ({self._hits(places)}) >= 1" if places and not every_word else ""
+        match = f"{hits} >= {need}{place_clause}"
+        if symbols:
+            where, params = "", []
+            match = "(" + " OR ".join([_symbol_is("symbol", x) for x in symbols.get("council", [])] +
+                                      [_symbol_is("draft_symbol", x) for x in symbols.get("drafts", [])]) + ")"
         rows = self.con.execute(f"""
             WITH res AS (
               SELECT vote_id, any_value(outcome) outcome, any_value(reason) reason, any_value(what) what,
@@ -134,17 +182,20 @@ class VoteFinder:
                      any_value(total_no) total_no, any_value(total_abstentions) total_abstentions,
                      any_value(total_non_voting) total_non_voting, any_value(result) result,
                      any_value(vetoed_by) vetoed_by, any_value(modality) modality, any_value(url) url,
+                     upper(regexp_replace(coalesce(any_value(resolution), ''), '\\s+', '', 'g')) symbol,
+                     upper(regexp_replace(coalesce(any_value(draft), ''), '\\s+', '', 'g')) draft_symbol,
                      lower(concat_ws(' ', any_value(title), any_value(agenda), any_value(subjects),
                                      CASE WHEN any_value(reason) = 'veto' THEN 'veto vetoed draft not adopted'
                                           WHEN any_value(outcome) = 'not adopted' THEN 'draft not adopted' END)) haystack
               FROM read_parquet('{path}') {where} GROUP BY vote_id)
-            SELECT *, {hits} AS hits FROM res WHERE {hits} >= {need}{place_clause}
+            SELECT *, {hits} AS hits FROM res WHERE {match}
             ORDER BY hits DESC, date DESC, {self.COUNCIL_TIES} LIMIT {int(limit)}""", params).fetchall()
         cols = [d[0] for d in self.con.description]
         out = []
         for row in rows:
             v = dict(zip(cols, row, strict=True))
-            v.pop("haystack", None)
+            for k in ("haystack", "symbol", "draft_symbol"):
+                v.pop(k, None)
             from wcs.api.council_votes import resolution_title
 
             v["body"] = "Security Council"
@@ -154,6 +205,16 @@ class VoteFinder:
             v["votes"] = self.council_votes_on(v["vote_id"], v["date"])
             out.append(v)
         return out
+
+    def by_symbol(self, question: str, limit: int = 6) -> list[dict[str, Any]]:
+        """The votes a question names by symbol (``symbols_in``): the Assembly's, then the Council's."""
+        named = symbols_in(question)
+        out: list[dict[str, Any]] = []
+        if named["assembly"]:
+            out += self.find("", Filters(), limit, symbols=named["assembly"])
+        if named["council"] or named["drafts"]:
+            out += self.find_council([], Filters(), limit, False, symbols=named)
+        return out[:limit]
 
     def council_votes_on(self, vote_id: str, on: date) -> dict[str, list[str]]:
         path = str(self.council_path).replace("'", "''")
