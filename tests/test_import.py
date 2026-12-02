@@ -35,8 +35,10 @@ def dump(path: Path) -> list[str]:
 
 
 def not_the_packages(lines: list[str]) -> list[str]:
-    """A dump without the shared package's tables (and SQLite's own count of their rows)."""
-    return [line for line in lines if "wts_" not in line and "sqlite_sequence" not in line]
+    """A dump without the shared package's tables (and SQLite's own count of their rows), or the site's own table,
+    made new on opening (``withdrawn_questions_hidden``, 2 December 2026): the old tables alone."""
+    return [line for line in lines if "wts_" not in line and "sqlite_sequence" not in line
+            and "withdrawn_questions_hidden" not in line]
 
 
 def rows(path: Path, sql: str, *args) -> list[tuple]:

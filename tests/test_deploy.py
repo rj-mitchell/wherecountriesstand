@@ -233,12 +233,15 @@ def test_a_row_that_would_stop_the_move_stops_it_until_it_is_mended(old, log):
     con.close()
     before = dump(old.state_db)
 
-    # the site does not start, and the database is left as it was but for the package's empty tables
+    # the site does not start, and the database is left as it was but for the package's empty tables (and the
+    # site's own, ``withdrawn_questions_hidden``, as empty)
     with pytest.raises(sqlite3.Error):
         open_state(old, clock)
     con = sqlite3.connect(old.state_db)
     assert con.execute("SELECT count(*) FROM wts_schema WHERE name LIKE 'import:%'").fetchone()[0] == 0
-    assert [line for line in dump(old.state_db) if "wts_" not in line and "sqlite_sequence" not in line] == \
+    assert con.execute("SELECT count(*) FROM withdrawn_questions_hidden").fetchone()[0] == 0
+    assert [line for line in dump(old.state_db) if "wts_" not in line and "sqlite_sequence" not in line
+            and "withdrawn_questions_hidden" not in line] == \
         [line for line in before if "sqlite_sequence" not in line]
     for table in ("wts_spending", "wts_briefings", "wts_statements", "wts_reports"):
         assert con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0, table  # nothing half copied

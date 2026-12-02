@@ -71,9 +71,10 @@
       <h3>Problem reports</h3>
       <p>If you report a problem, your message is saved, with your email address if you choose to give one. The
         email address is used only to reply to you, and is deleted when the report is dealt with. If a briefing is
-        withdrawn, its question and the reason are listed on the corrections page; your name and address never
-        are. If you agreed to measurement, Google is told only that a report or a statement was sent, never what it
-        says or who sent it.</p>
+        withdrawn, its question and the reason are listed on the corrections page, unless the question contains
+        someone’s personal details, when the question is left out. Your name and address are never listed. If you
+        agreed to measurement, Google is told only that a report or a statement was sent, never what it says or who
+        sent it.</p>
       <h3>Statements in your own words</h3>
       <p>A country’s delegation, permanent mission or government, or a person named in the UN’s records (or someone
         acting for them), can add a short statement beside what this site says about them (see
@@ -83,7 +84,8 @@
         withdrawn, declined or removed.</p>
       <h3>Backups</h3>
       <p>Backups of the site’s database are kept for up to two months, so a deleted address can remain in a backup
-        until then. The backup made each night, at 4.20am UTC, also holds the times of the briefings asked since
+        until then. A copy of each nightly backup is kept off site by Backblaze, in Amsterdam, for up to two months.
+        The backup made each night, at 4.20am UTC, also holds the times of the briefings asked since
         midnight, until it is deleted, but no visitor codes and not the secret they are made with (see below).</p>
       <h3>A daily visitor code in place of your IP address</h3>
       <p>To apply the daily limit on new briefings and prevent abuse, your IP address is turned into a scrambled
@@ -99,9 +101,8 @@
       <h2>Information about people in the record</h2>
       <p>The site republishes the United Nations’ public records, which name the people who spoke: heads of State
         and Government, ministers, diplomats and UN officials. Briefings describe them by their public role, as the
-        record does. This is processed in the public interest of reporting on what countries say at the United
-        Nations. The record itself can only be corrected by the United Nations. If you think the site gets something
-        wrong about you, or you would like to add a statement in your own words, see
+        record does. The record itself can only be corrected by the United Nations. If you think the site gets
+        something wrong about you, or you would like to add a statement in your own words, see
         <a href="/named.html">If you’re named on this site</a>.</p>
 
       <h2>Other organisations</h2>
@@ -116,11 +117,24 @@
           Its analytics and visitor tracking are turned off for this site. If Cloudflare ever has to check that a
           visitor is not an automated program (during an attack, say), it may set a short-lived security cookie of
           its own for that purpose only.</li>
-        <li>The hosting provider runs the server and has no access to the site’s data beyond
-          keeping it running.</li>
+        <li>The site runs on a virtual server rented from Hostkey, in a London data centre. Hostkey has no access
+          to the site’s data beyond keeping the server running.</li>
+        <li>Email sent to <a href="mailto:admin@wherecountriesstand.com">admin@wherecountriesstand.com</a> passes
+          through Cloudflare’s email routing to the charity’s email account at Google (Gmail).</li>
       </ul>
       <p>Nothing is sold or shared for marketing. The site loads no third-party scripts, fonts or trackers, except
         the Google tag if you agree to measurement (above).</p>
+
+      <h2>Outside the UK</h2>
+      <p>Cloudflare and Anthropic are based in the United States, so information they handle for us may be processed
+        there. Cloudflare is certified under the UK Extension to the EU–US Data Privacy Framework, and its
+        <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing addendum</a> adds the EU
+        standard contractual clauses with the UK Addendum. Anthropic’s
+        <a href="https://www.anthropic.com/legal/data-processing-addendum">data processing addendum</a> uses the EU
+        standard contractual clauses with the UK Addendum. The off-site copies of our backups are kept by Backblaze
+        in the EU (Amsterdam), which UK law treats as giving adequate protection. Email we receive is kept by Google
+        under its own terms, possibly in the United States, where Google is also certified under the UK Extension.
+        You can ask us for a copy of these safeguards.</p>
 
       <h2>Legal basis and how long it is kept</h2>
       <p>What the site keeps to run itself (saved questions and briefings, the notes on each briefing, problem
@@ -129,18 +143,33 @@
         budget, preventing abuse, and correcting errors. Measurement for Google’s advertising grant is
         on the basis of your consent (above). Saved briefings are kept while the site runs,
         unless withdrawn. Report contact details are deleted when the report is closed. The email address given
-        with a statement is kept while it is waiting or shown, and deleted three months after it is withdrawn or
-        declined. Notes of failed briefings are deleted after 90 days. Visitor codes, and the time of day of each briefing’s
+        with a statement is kept while it is waiting or shown, and deleted three months after it is withdrawn,
+        declined or removed. Notes of failed briefings are deleted after 90 days. Visitor codes, and the time of day of each briefing’s
         cost, are removed after the day they are made. Backups hold no visitor codes; the night’s backup keeps the
-        times of the hours after midnight until it is deleted. Server error logs are kept briefly, and requests are not logged.</p>
+        times of the hours after midnight until it is deleted. Requests are not logged. The server’s error logs are
+        limited in size (at most three files of 10 MB for each part of the site, and 500 MB for the server’s own
+        log), and old entries are overwritten as new ones come in.</p>
+      <p>Statements and votes at the United Nations are published by the UN, and we show them on the basis of
+        legitimate interests: the public interest in seeing what countries say and how they vote. Statements are
+        made in public by government representatives, in their official role. Where one reveals a political
+        opinion, which the law treats as a special category of information, it is one they made public themselves
+        (UK GDPR Article 9(2)(e)).</p>
 
       <h2>Your rights</h2>
-      <p>Under UK data protection law you can ask for a copy of information held about you, and ask for it to be
-        corrected or deleted, object to its use, and withdraw your consent to measurement at any time, as above. Because the site does not know who you are, it may need your
-        help to find it, such as the question you asked and when. Email
+      <p>Under UK data protection law you can ask for a copy of information held about you, ask for it to be
+        corrected or deleted, or ask us to restrict how it is used. You can withdraw your consent to measurement at
+        any time, as above; this does not affect measurement made before you withdrew it. Because the site does not
+        know who you are, it may need your help to find it, such as the question you asked and when. Email
         <a href="mailto:admin@wherecountriesstand.com">admin@wherecountriesstand.com</a>.</p>
-      <p>If you are unhappy with the answer, you can complain to the
-        <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p>
+      <p>You also have the right to object to our using information about you on the basis of legitimate interests
+        (see “Legal basis”). Tell us, and we will stop unless our reasons for carrying on outweigh your interests,
+        rights and freedoms.</p>
+
+      <h2>Complaints</h2>
+      <p>If you’re unhappy with how we have handled information about you, please tell us first at
+        <a href="mailto:admin@wherecountriesstand.com">admin@wherecountriesstand.com</a>. We acknowledge every
+        complaint within 30 days, keep you told of progress and tell you the outcome. You can also complain to the
+        <a href="https://ico.org.uk/make-a-complaint/">Information Commission (the ICO)</a>.</p>
     </main>
 
   </div>

@@ -30,6 +30,11 @@ import sample_votes  # noqa: E402
 
 TAG = "AW-123456789"
 GOOGLE = re.compile(r"google|doubleclick|gtag", re.I)
+# Where Google is named while measurement is off: the privacy notice says the site's email is kept by Google (the
+# owner's privacy audit, 2 December 2026). Nothing is loaded from Google, and it names Google nowhere else.
+EMAIL_AT_GOOGLE = ("the charity’s email account at Google (Gmail)",
+                   "Email we receive is kept by Google under its own terms, possibly in the United States, where "
+                   "Google is also certified under the UK Extension.")
 KIT = (SITE_DIR / "family" / "measure.js").read_bytes()
 
 
@@ -89,6 +94,11 @@ def test_off_no_page_names_measure_js_or_google_and_the_script_is_not_served(dat
     api = TestClient(create_app(data))
     for path, page in every_page(api).items():
         assert not re.search(r"measure\.js|data-wts-measure-open|Measurement choices", page), path
+        page = " ".join(page.split())
+        if path == "/privacy.html":
+            for words in EMAIL_AT_GOOGLE:
+                assert words in page
+                page = page.replace(words, "")
         assert not GOOGLE.search(page), path
     for path in ("/family/measure.js", "/family/measure-csp.json"):
         assert api.get(path).status_code == 404, path

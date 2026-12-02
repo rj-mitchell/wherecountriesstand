@@ -727,7 +727,8 @@ def spending(settings: Settings, report: Report) -> None:
         db = open_state(settings)
         report.warnings += spent.warnings(spent.summary(settings, db, days=1))
         replies = open_replies(db, BriefingArchive(db, new_id=lambda: token_id(8)), record_exists=lambda _: False)
-        # the privacy notice: a statement's confirming address goes three months after it is withdrawn or declined
+        # the privacy notice: a statement's confirming address goes three months after it is withdrawn, declined
+        # or removed
         replies.forget_old_emails()
         replies.lapse_undecided()
     except Exception as exc:  # the report itself matters more

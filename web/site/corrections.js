@@ -38,14 +38,19 @@ function words(text) {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
 
+function asked(question) {
+  return question == null ? "Question not shown" : `“${question}”`;
+}
+
 async function loadCorrections() {
   const list = await fetch("/api/corrections").then((r) => r.json()).catch(() => null);
   if (!list || !list.length) return;
-  // A withdrawn briefing: its question, when it was written and withdrawn, and why. Anything else in the log is a
-  // correction the site has made after a report, in the words the site chose to publish, with its date.
+  // A withdrawn briefing: its question, when it was written and withdrawn, and why. A question that held someone's
+  // personal details is not given (null), and the entry says so. Anything else in the log is a correction the site
+  // has made after a report, in the words the site chose to publish, with its date.
   $("corrections").replaceChildren(el("ul", {}, ...list.map((c) => c.kind && c.kind !== "withdrawn"
     ? el("li", {}, `Corrected on ${fmtDate(c.date)}. `, c.note)
-    : el("li", {}, `“${c.question}”, written ${fmtDate(c.at)} and withdrawn ${fmtDate(c.withdrawn_at)}. `,
+    : el("li", {}, `${asked(c.question)}, written ${fmtDate(c.at)} and withdrawn ${fmtDate(c.withdrawn_at)}. `,
        c.reason || ""))));
 }
 

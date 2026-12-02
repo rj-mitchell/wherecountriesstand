@@ -1,10 +1,12 @@
 """The state database, ``data/state.db``: the one thing on the server that can't be rebuilt from the UN's records.
 
 It is a small SQLite file opened through the Where They Stand sites' shared package (wts-core, ``wts_core.state``;
-its docs/adr/0005). Every table in it is the package's, named ``wts_…``: spending against the caps, the answer
+its docs/adr/0005). Every table in it but one is the package's, named ``wts_…``: spending against the caps, the answer
 cache, saved briefings, notes of failed briefings, the record of each briefing, readers' reports, statements under
 the right of reply and their log, items hidden while a concern is decided, and the day's visitor secret. The
-package makes them, and the site reads and writes them only through it.
+package makes them, and the site reads and writes them only through it. The site has one table of its own,
+``withdrawn_questions_hidden`` (``SITE_MIGRATIONS``): the withdrawn briefings whose question the corrections page
+leaves out.
 
 Before wts-core the site kept the same things in tables of its own (``usage``, ``kv``, ``answer_cache``,
 ``failures``, ``briefings``, ``reports``, ``statements``). The first time the site starts on a database that has
@@ -49,9 +51,10 @@ ALWAYS_THERE = ("usage", "briefings")
 # those are the old ``usage`` and ``briefings``, which every backup made before the shared package or since holds;
 # from that day, when no backup older than the move is kept any longer, the package's own. Which side of the day a
 # restore is on is read from the clock when it is made (``BackupSpec.required_on``), so the one spec serves both.
-# The site has no table that only it has (Where Councils Stand's backups hold tables of the same names), so the
-# database is also marked as this site's when it is opened (``open_state``), and a restore refuses one marked as
-# another's.
+# The site's one table of its own (``SITE_MIGRATIONS``, below) is made, empty, on any database the site opens, so it
+# does not tell this site's backups from another's (Where Councils Stand's hold the package's tables of the same
+# names): the database is also marked as this site's when it is opened (``open_state``), and a restore refuses one
+# marked as another's.
 BACKUPS = BackupSpec(prefix="wcs-state-", keep=14, keep_offsite=60, required_tables=("wts_spending", "wts_briefings"),
                      required_tables_until={DROP_OLD_TABLES_ON: ALWAYS_THERE}, site=SITE.package)
 
@@ -67,9 +70,35 @@ BACKUP_ALERTS = AlertWording(
 )
 
 
+# The site's own tables, beside the package's (a table without the ``wts_`` prefix is the site's, and the package
+# never reads or writes it), numbered well clear of the package's own migrations, as Where Councils Stand numbers
+# its own. Each may only add, as the package's do.
+SITE_MIGRATIONS = (
+    # The withdrawn briefings whose question is not shown on the corrections page, because it holds someone's
+    # personal details (`wcs withdraw --hide-question`; the privacy notice says so). The question itself stays in
+    # ``wts_briefings``, with the briefing, as every saved briefing's does.
+    Migration(1000, "withdrawn_questions_hidden", (
+        "CREATE TABLE IF NOT EXISTS withdrawn_questions_hidden (briefing_id TEXT PRIMARY KEY, at TEXT NOT NULL)",
+    )),
+)
+
+
 def migrations() -> tuple[Migration, ...]:
-    """The tables of every part of the package this site uses. Each module names its own; the site joins them."""
-    return (*usage.migrations(), *replies.migrations(), *observe.migrations())
+    """The tables of every part of the package this site uses (each module names its own), and the site's own."""
+    return (*usage.migrations(), *replies.migrations(), *observe.migrations(), *SITE_MIGRATIONS)
+
+
+def hide_withdrawn_question(db: StateDB, briefing_id: str, at: str) -> None:
+    """Keep a withdrawn briefing's question off the corrections page (`wcs withdraw --hide-question`)."""
+    with db.connect() as con:
+        con.execute("INSERT OR IGNORE INTO withdrawn_questions_hidden (briefing_id, at) VALUES (?, ?)",
+                    (briefing_id, at))
+
+
+def hidden_questions(db: StateDB) -> set[str]:
+    """The briefings whose question the corrections page leaves out."""
+    with db.connect() as con:
+        return {r[0] for r in con.execute("SELECT briefing_id FROM withdrawn_questions_hidden")}
 
 
 def _bring_spending(con: sqlite3.Connection) -> list[str]:

@@ -186,8 +186,9 @@ cannot happen at a deploy; do not run `wcs backup` by hand between a build and t
 
 ### Privacy
 
-The privacy notice (`web/site/privacy.html`) says what the site keeps and for how long, and names Cloudflare, which
-carries the site's visits. Keep it true when changing what is stored, for how long, or the hosting. No requests are
+The privacy notice (`web/site/privacy.html`) says what the site keeps and for how long, and names those who handle it
+for the site: Cloudflare, which carries its visits, Anthropic, Hostkey, Backblaze, and Google, which keeps its email. Keep it true when changing what is stored, for
+how long, the hosting, the off-site backups or the log limits in `deploy/docker-compose.yml`. No requests are
 logged: `wcs serve` turns the access log off, and the front door keeps none. While measurement is on, the notice is
 `web/partials/privacy-measurement.html` instead ("Measurement", below): keep the two in step.
 
