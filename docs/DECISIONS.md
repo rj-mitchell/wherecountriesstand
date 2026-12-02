@@ -872,3 +872,6 @@ parts only it has (the home page's layout, the briefing's named areas, the recor
   puts a margin above every list item after the first, even in a list with a class that lays out its own items,
   which put the proof's second and third steps and the filters' chips out of line; and in forced colours the
   kit's source cards lose their grey with no edge in its place.
+- On 2 December 2026 the site moved to kit 2.5.1, which keeps the list rule to plain lists, and both work-rounds are
+  deleted (the source cards' edge was in the kit's `briefing.css` already); only the record's link and "How it was
+  checked", now at least 24px tall, move on screen.

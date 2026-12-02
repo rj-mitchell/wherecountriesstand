@@ -15,15 +15,11 @@
 }
 
 /* The page, its column, type, links, focus ring, skip link and hidden text are the family kit's (family.css, kit
-   2.5.0: wts-base, wts-wrap, wts-skip, wts-visually-hidden on <body class="wts-base wts-headings
+   2.5: wts-base, wts-wrap, wts-skip, wts-visually-hidden on <body class="wts-base wts-headings
    wts-cloth--countries">). Only what is this site's own is here. */
 
 /* long document symbols and addresses break rather than push the page sideways */
 body { overflow-wrap: break-word; }
-/* Work-round for the kit (2.5.0): its base puts 0.35em above every li + li, even in a list with a class that lays
-   out its own items, so the proof's three steps (the kit's wts-proof__steps) and the filters' chips sat out of line.
-   A list with a class keeps its own spacing. Delete when the kit limits the rule to plain lists. */
-:where(ul[class], ol[class]) > :where(li + li) { margin-block-start: 0; }
 .page { padding-block: 2rem 4rem; }
 
 /* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
@@ -381,10 +377,6 @@ body { overflow-wrap: break-word; }
 
 @media (forced-colors: active) {
   .cite-template, .chip { border: 1px solid CanvasText; }
-  /* Work-round for the kit (2.5.0): family.css gives wts-panel and wts-note an edge in forced colours, but
-     briefing.css gives none to wts-source, whose grey is then lost and the cards run together. Delete when the kit
-     has it. */
-  .wts-source { border: 1px solid CanvasText; }
   .wts-source:is(:target, .is-shown) { outline-color: Highlight; }
 }
 
