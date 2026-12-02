@@ -1,13 +1,18 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.4): white pages, light grey panels, a band in the site's cloth colour
+Where They Stand family design (family kit 2.5): white pages, light grey panels, a band in the site's cloth colour
 across the top of every page, Source Serif 4 for headings and Source Sans 3 for everything else. The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
 wheretheystand-charity); this document records what is particular to this site.
 
 The pages are in [`web/site/`](../web/site/) and the stylesheet is
-[`web/site/styles.css`](../web/site/styles.css). The header, the alpha notice and the footer are written once in
+[`web/site/styles.css`](../web/site/styles.css). Since kit 2.5.0 the page itself is the kit's: every page's
+`<body>` is `wts-base wts-headings wts-cloth--countries`, which gives the column, the type, the links, the focus ring
+and the footer at the foot, and the skip link, hidden text, buttons, fields, notes, panels, the question box and the
+source cards are the kit's classes (`wts-skip`, `wts-visually-hidden`, `wts-button`, `wts-field`, `wts-note`,
+`wts-panel`, `wts-ask`, `wts-source`), so `styles.css` holds only what is this site's own
+([decision 36](DECISIONS.md#36-the-family-kit-250)). The header, the alpha notice and the footer are written once in
 [`web/partials/`](../web/partials/) and included in each page by the server. The family kit is copied into
 `web/site/family/` by the kit's `sync.mjs`; don't edit those copies (see [`DEPLOY.md`](DEPLOY.md), "Pages and the
 family kit").
@@ -44,10 +49,9 @@ system setting.
 | `--panel` | `--wts-paper` | Panels, source cards, notes and the footer: light grey |
 | `--ink`, `--ink-muted` | `--wts-ink`, `--wts-ink-muted` | Text, and secondary text such as dates and notes |
 | `--rule`, `--rule-faint` | `--wts-rule`, `--wts-rule-faint` | Hairlines between rows of lists and tables |
-| `--cloth` | `--wts-cloth-countries` | The header band (given to the kit as `--wts-band`), buttons, and the radio and checkbox accent (`#1F5F8B`, `#22699A` in dark mode) |
-| `--link` | `--wts-cloth-countries-text` | Links (the cloth colour in light mode, a lighter blue in dark mode) |
-| `--warning` | site's own | The border of an error note, and the question box's "Type a question first." |
-| `--wts-warn`, `--wts-warn-bg`, `--wts-mark` | the kit's `briefing.css` | A briefing's marks: points to check (warning) and the record's highlight in the site's cloth |
+| (none) | `--wts-band`, `--wts-link`, `--wts-focus` | Set by the kit's `wts-cloth--countries` on `<body>`: the header band in the site's cloth (`#1F5F8B`, `#22699A` in dark mode), and links, buttons, the radio accent and the focus ring in the cloth's text colour (the cloth in light mode, a lighter blue in dark mode) |
+| (none) | `--wts-warn`, `--wts-danger`, `--wts-ok` | Points to check and the question box's "Type a question first." (warning), the border of an error note (`wts-note--error`), and success |
+| (none) | `--wts-warn-bg`, `--wts-mark` | A briefing's marks: points to check and the record's highlight in the site's cloth (the kit's `briefing.css`) |
 
 Colour is used only where it carries meaning. Votes are given as counts in words, never coloured green or red, since
 that would imply one way of voting is right. When more contrast is requested (`prefers-contrast: more`) muted text and
@@ -62,8 +66,9 @@ statement under it, a briefing's record quotations, and the passages in the reco
 they read as the record rather than the site's own words. Both fonts
 are bundled with the family kit in `web/site/family/fonts/`; nothing is loaded from Google.
 
-Body text is 1.125rem with a line height of 1.55. Headings use `clamp()` sizes so they scale with the window.
-Headings and labels are in sentence case at normal letter spacing.
+The sizes are the kit's (`wts-base`): body text 17px on a phone and 18px on a computer (`--wts-text`) with a line
+height of 1.55, a page's first paragraph 19px to 22px (`wts-lede`), and headings from 32px to 44px (`h1`) and 24px to
+30px (`h2`), scaling with the window. Headings and labels are in sentence case at normal letter spacing.
 
 Quotation marks and apostrophes are curly throughout. The model writes straight ones, which are curled once a
 briefing has been checked (`wcs.rag.checks`, with the shared package's `curl_quotes`); those inside a web address,
@@ -71,16 +76,17 @@ briefing has been checked (`wcs.rag.checks`, with the shared package's `curl_quo
 
 ## Layout
 
-Every block lines up to the same 72rem column as the header and footer, with the kit's gutter. Running text is held
-to a reading width of about 46rem (`--column`); panels, grids and tables use the full column.
+Every block lines up to the kit's 72rem column (`wts-wrap`, `--wts-page`) as the header and footer do, with the kit's
+gutter (16px on a phone, 48px on a computer). Running text is held to the kit's reading width of 46rem
+(`--wts-reading`); panels, grids and tables use the full column.
 
 - The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
   [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
-  band in the site's cloth (`--wts-band`) holding the horseshoe mark on a white tile, the site's name, the family
+  band in the site's cloth (`--wts-band`) holding the site's tile mark (a link home), the site's name, the family
   endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, About. On
   a computer the menu is on the right; on a phone it is one line under the name. The kit sets the sizes, the gaps,
-  the mark of the current page and the phone layout; `styles.css` keeps only the mark's white tile, the edge round
-  the endorsement's spine, and a smallest width for a link in the menu.
+  the mark of the current page and the phone layout; `styles.css` keeps only a smallest width for a link in the
+  menu.
 - Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
 - On the home page, the question box comes first, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
@@ -91,24 +97,29 @@ to a reading width of about 46rem (`--column`); panels, grids and tables use the
   56rem the grids become a single column.
 - A briefing puts the reader's question in a wide column with the filters used in a panel beside it, then the check
   strip across both, then the briefing with the record beside it on wide screens
-  ([below](#checked-briefings)). The sources follow as numbered cards on grey panels, two to a row on wide screens
-  and one on narrow ones.
+  ([below](#checked-briefings)). The sources follow as the kit's numbered cards (`wts-source`), two to a row on
+  wide screens and one on narrow ones.
 - Text pages (About, Methodology, Glossary, Privacy and the others) use the reading width; the glossary sets each
   term beside its meaning across the full column.
-- The footer is the family shelf, then the site's own links (About, Methodology, Corrections, Accessibility, Privacy,
-  Source code, in the family's order) and one paragraph on independence, translations and licences.
+- The footer is the family shelf, then the kit's `footer.html`: the links "About this site" (About, Methodology,
+  Corrections, Accessibility, Privacy, Source code, in the family's order) at 15px, and the kit's line on
+  independence followed by the site's own notices on translations and licences (`web/partials/notices.html`, put
+  in the kit's `<!-- wts:notices -->` slot as the page is served).
 
-Panels have square corners and no shadow. Buttons and inputs have a 3px radius. There are no coloured stripes down
-the side of boxes, double rules, small tracked capitals or gold text; gold appears only in the bands on the book
-spines.
+Panels have square corners and no shadow. Buttons and fields are the kit's: at least 44px tall with a 3px radius, a
+button filled with the link colour (in dark mode a light button with dark words), a field edged in muted ink. There
+are no coloured stripes down the side of boxes, double rules, small tracked capitals or gold text; gold appears only
+in the bands on the book spines and in the mark's table and frame.
 
 ## The mark
 
-The mark is fifteen seats around a horseshoe table, open towards the viewer (`web/site/icon.svg`). It suggests where
-countries sit and stand, and the fifteen seats are the Security Council's. It looks nothing like the UN emblem. It
-sits on a white tile in the header band, and the same tile is used for the favicon and the link card so that it
-stays clear on a dark browser tab. At 16 and 32 pixels, and in the SVG favicon, it is drawn with eleven larger
-seats.
+The mark is fifteen seats around a horseshoe table, open towards the viewer. It suggests where countries sit and
+stand, and the fifteen seats are the Security Council's. It looks nothing like the UN emblem. Since kit 2.5.0 it is a
+tile, the same in the header, the favicon, the app icons and the link card: cream seats and a gilt table on the
+site's blue, in a gilt frame (`web/site/icon.svg`, and `web/site/icon-dark.svg` on the dark band, both copied from
+the charity's `brand/assets/marks/countries/`). In the header it is a link home, hidden from screen readers and the
+keyboard since the site's name beside it is the same link. The kit's own icons (`/family/icon.svg` and the PNGs)
+are drawn with nine larger seats, to stay clear at 16 and 32 pixels.
 
 ## Statements under the right of reply
 
@@ -349,8 +360,8 @@ empty space above it at computer widths; it needed a script to measure it, and h
 ## Share cards
 
 A saved briefing's link preview (`og:image` on `/b/<id>`) is its own card, `/b/<id>/card.png`, drawn once by
-wts-core's `briefing_card` ([`src/wcs/cards.py`](../src/wcs/cards.py)): the band in the site's cloth with the mark
-on its white tile, "Briefing written by AI, checked against the UN record", the site's neutral title for the
+wts-core's `briefing_card` ([`src/wcs/cards.py`](../src/wcs/cards.py)): the band in the site's cloth with the tile
+mark, "Briefing written by AI, checked against the UN record", the site's neutral title for the
 briefing ("Briefing from UN records, 18 November 2026", never the reader's question: decision 7), the strip's three
 counts in words, the day it was prepared and the site's address. It is set in Source Serif 4 Semibold and Source
 Sans 3, from `data_static/fonts/` (SIL Open Font License). A topic's page has a card of its own, with the topic's

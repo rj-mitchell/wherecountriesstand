@@ -828,3 +828,47 @@ Left for the owner, as the glossary does not decide them: who is "not liable" in
 is not liable ...": a site is not a legal person); the home page's title and description, which differ in form from
 the other sites' and from the hub's sentence for this site; and the About page's link "Press and contact", which is
 that page's name here and "Press" on other sites.
+
+## 36. The family kit 2.5.0
+
+On 1 December 2026 the owner agreed to bring the six Where They Stand sites into line wherever they had drifted apart.
+The family kit 2.5.0 holds the parts each site had built for itself, and this site now uses them and has deleted its
+own: about 240 lines of `styles.css` (640 lines before, 401 after) and the hand-written markup they styled.
+Where the kit's value differed from the site's, the kit's is used; the site keeps its cloth, its content, and the
+parts only it has (the home page's layout, the briefing's named areas, the record pages, the report form's layout).
+
+- Every page, including those the server writes (vote, topic and country pages, the "page not found" page and the
+  measurement version of the privacy notice), has `<body class="wts-base wts-headings wts-cloth--countries">`. The
+  kit's base sets the page as a column with the footer at its foot, the text, the headings, the lists, the links and
+  the focus ring, and reserves the scrollbar's space (`scrollbar-gutter: stable`), which the site did not.
+- The column is the kit's (`wts-wrap`, 72rem). The gutter is the kit's: 16px on a phone and 48px on a computer, where
+  it was 35px at 1280 pixels. Running text is held to the kit's 46rem (`--wts-reading`, which replaces `--column`
+  and `--measure`). Body text is 17px on a phone and 18px on a computer (it was 18px on both); a page's first
+  paragraph is the kit's `wts-lede`.
+- Links, buttons, the radio accent and the focus ring take the cloth's text colour from `wts-cloth--countries`; the
+  site's own `--link`, `--cloth` and `--warning` are gone, and warnings use the kit's `--wts-warn`.
+- The skip link is the kit's `wts-skip` and hidden text `wts-visually-hidden`.
+- The header's mark is the kit's new tile for this site (cream seats and a gilt table on the site's blue, in a gilt
+  frame), in its dark version on the dark band, in place of the horseshoe on a white tile; `web/site/icon.svg` is
+  the tile, which the Press page offers as the logo. The mark is now a link home, as on the other sites (hidden from
+  screen readers and the keyboard, since the name beside it is the same link). This replaces the last point of
+  decision 34. A saved briefing's share card draws the kit's icon, so it now shows the
+  tile too; `CARD_VERSION` is raised so that cards already drawn are drawn again.
+- The footer is the kit's: the shelf, then `footer.html`, with the links labelled "About this site" at 15px (they
+  were 16px to 18px), no longer marking the current page in bold, and the kit's line on independence ("Independent.
+  Not affiliated with the United Nations, and does not use the UN's name or emblem.") followed by the site's own
+  notices on translations and licences, kept in `web/partials/notices.html` and put into the kit's slot as the page
+  is served. This replaces decision 35's footer line.
+- Buttons are the kit's `wts-button`: 44px tall, filled with the link colour, so in dark mode a light button with
+  dark words. Fields are `wts-field` (44px, edged in muted ink), with `wts-label`, `wts-hint` and `wts-choice` on the
+  report form; notes and panels are `wts-note` and `wts-panel`.
+- The question box on the home page and on a country's page is the kit's `wts-ask` (the kit's is this site's design
+  from decision 33, which it keeps); the briefing's columns are `wts-briefing`, with the site's named areas kept for
+  the question, the filters and the wait; the sources are the kit's `wts-source` cards; a judgemental word is
+  `wts-loaded`, as before in look.
+- The head takes the kit's web manifest, two font preloads, `og:site_name`, `og:locale`, `twitter:card` and its
+  publisher block (`publisher.html`, on every page), which replaces the home page's hand-written JSON-LD.
+- Two faults in the kit are worked round in `styles.css`, each marked, to be deleted when the kit is fixed: the base
+  puts a margin above every list item after the first, even in a list with a class that lays out its own items,
+  which put the proof's second and third steps and the filters' chips out of line; and in forced colours the
+  kit's source cards lose their grey with no edge in its place.
