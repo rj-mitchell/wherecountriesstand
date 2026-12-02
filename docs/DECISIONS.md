@@ -960,3 +960,15 @@ the owner is to confirm or change both.
   seat, is the Soviet Union's (SUN): so it is named, grouped and found by a SUN filter, both when the corpus is
   imported and when a statement already in the index is read (`Countries.seat_holder`). The index's group lists for
   those statements are corrected only when the General Debate corpus is imported again.
+
+## 40. Vetoes found by who cast them (awaiting the owner's confirmation)
+
+Made after the confirming run of 2 December 2026 ([EVALUATION.md](EVALUATION.md#the-confirming-run-of-2-december-2026)).
+"Why does America always protect Israel with its veto?" was answered with a draft of 2017 vetoed by China and
+Russia, and "Has France ever used its veto on its own?" without France's vetoes, because a Council vote was found
+only by the words of its agenda item and subjects. Now a question about vetoes ("veto", "vetoes", "vetoed") that
+names a country also finds the drafts that country vetoed (`vetoed_by`, decision 30), up to six, those on the
+question's subject first and then the latest, over the whole record when the question gives no dates (the list of
+vetoes is short and goes back to 1946; "ever" and "always" ask for all of it), and within its dates when it gives
+them. They come first among the votes, after a vote the question names by its symbol. `VoteFinder.vetoes` in
+`src/wcs/votes.py`, and `Pipeline.find`.

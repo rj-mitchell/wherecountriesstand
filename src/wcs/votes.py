@@ -23,7 +23,7 @@ from wcs.store.parquet import council_votes_path, votes_path
 STOP = set("""a an and are as at be been by did do does for from had has have how in into is it its of on or over
 said say says the their them they this those to was were what when where which who why will with would about
 countries country states state nations united general assembly security council vote votes voted voting resolution
-resolutions position positions stand stance since between""".split())  # noqa: SIM905
+resolutions position positions stand stance since between res""".split())  # noqa: SIM905
 
 
 # Symbols a question can name a vote by: a vote found by its symbol is the vote the question is about, whatever its
@@ -52,9 +52,20 @@ def symbols_in(question: str) -> dict[str, list[str]]:
             "assembly": list(dict.fromkeys(assembly))}
 
 
+# A document symbol in a question ("S/RES/2728 (2024)", "A/ES-10/L.30") is no subject word: its letters ("res") match
+# every resolution's title ("res" is a stop word too, for the question's words as the built-in reading leaves them,
+# "s res 2728"). Found in the confirming run of 2 December 2026, where "What is S/RES/2728 (2024)?" also
+# brought six of the Council's latest votes, on Haiti, Sudan and the rest, to the model.
+DOCUMENT_SYMBOL = re.compile(r"\b[A-Za-z]{1,3}(?:/[\w.\-]+)+(?:\s*\(\s*\d{4}\s*\))?")
+# A question that asks about vetoes and names a permanent member: its vetoes are looked up by who cast them, not by
+# words (found in the audit runs: "Why does America always protect Israel with its veto?" was answered with a veto of
+# 2017 by China and Russia, and "Has France ever used its veto on its own?" without France's vetoes).
+VETO = re.compile(r"\bveto(?:e?s|ed|ing)?\b", re.I)
+
+
 def terms(text: str) -> list[str]:
     seen: list[str] = []
-    for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()):
+    for w in re.findall(r"[a-z][a-z'-]{2,}", DOCUMENT_SYMBOL.sub(" ", text or "").lower()):
         w = w.strip("'-")
         if w not in STOP and w not in seen:
             seen.append(w)
@@ -146,11 +157,13 @@ class VoteFinder:
                     "length(vote_id), vote_id")
 
     def find_council(self, words: list[str], filters: Filters, limit: int, every_word: bool,
-                     symbols: dict[str, list[str]] | None = None) -> list[dict[str, Any]]:
+                     symbols: dict[str, list[str]] | None = None,
+                     vetoed_by: list[str] | None = None) -> list[dict[str, Any]]:
         """Security Council votes (resolutions and drafts not adopted) whose description, agenda item or subjects
         contain the words, as ``find`` does for the General Assembly's. ``symbols``: instead, the votes on these
-        resolutions and drafts (``symbols_in``), whatever their dates."""
-        if not (words or symbols) or not self.council_available():
+        resolutions and drafts (``symbols_in``), whatever their dates. ``vetoed_by``: instead, the drafts these
+        permanent members vetoed within the dates, those with most of the words first, then the latest."""
+        if not (words or symbols or vetoed_by) or not self.council_available():
             return []
         need = len(words) if every_word or len(words) <= 2 else max(2, (len(words) + 1) // 2)
         # a place the question names ("the war in Ukraine") is enough with it: the Council's agenda items name the
@@ -170,6 +183,9 @@ class VoteFinder:
         hits = self._hits(words) or "0"
         place_clause = f" AND ({self._hits(places)}) >= 1" if places and not every_word else ""
         match = f"{hits} >= {need}{place_clause}"
+        if vetoed_by:
+            match = "list_has_any(vetoed_by, [" + ", ".join(
+                "'" + c.replace("'", "''") + "'" for c in vetoed_by) + "])"
         if symbols:
             where, params = "", []
             match = "(" + " OR ".join([_symbol_is("symbol", x) for x in symbols.get("council", [])] +
@@ -215,6 +231,13 @@ class VoteFinder:
         if named["council"] or named["drafts"]:
             out += self.find_council([], Filters(), limit, False, symbols=named)
         return out[:limit]
+
+    def vetoes(self, question: str, codes: list[str], filters: Filters, limit: int = 6) -> list[dict[str, Any]]:
+        """For a question about vetoes (``VETO``), the drafts that the countries it names (``codes``) vetoed, within
+        its dates, those on its subject first. Nothing for a question that does not ask about vetoes."""
+        if not codes or not VETO.search(question):
+            return []
+        return self.find_council(terms(question), filters, limit, False, vetoed_by=list(dict.fromkeys(codes)))
 
     def council_votes_on(self, vote_id: str, on: date) -> dict[str, list[str]]:
         path = str(self.council_path).replace("'", "''")
