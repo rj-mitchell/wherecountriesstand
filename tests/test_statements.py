@@ -303,19 +303,23 @@ def test_the_confirming_address_goes_three_months_after_a_statement_ends(setting
     briefings = BriefingArchive(db, new_id=lambda: "AbC123xy", clock=clock)
     briefings.save("A question?", {}, [{"type": "final", "answer": None}])
     desk = open_replies(db, briefings, clock, record_exists=lambda _id: False)
-    ids = [sent(desk, email=f"{n}@mission.example") for n in range(4)]
+    ids = [sent(desk, email=f"{n}@mission.example") for n in range(5)]
     desk.publish(ids[0], checked=CHECKED)
     desk.withdraw(ids[1], "Withdrawn by its author.")
     desk.decline(ids[2], "Off the subject.")
+    # and one the site took down: the privacy notice says "withdrawn, declined or removed", in both places (the
+    # owner's privacy audit, 2 December 2026)
+    desk.publish(ids[4], checked=CHECKED)
+    desk.remove(ids[4], "It names a private person.")
     clock.advance(days=80)
     assert desk.forget_old_emails() == 0                                             # not yet three months
     clock.advance(days=13)
-    assert desk.forget_old_emails() == 2
+    assert desk.forget_old_emails() == 3
     # The owner's listing tidies first. The fourth has waited three months undecided by now: it lapses, and its
     # address goes too (wts-core docs/adr/0008, the second question). The published one keeps its address while
     # it is shown.
     emails = {r["id"]: r["email"] for r in desk.statements()}
-    assert emails == {ids[0]: "0@mission.example", ids[1]: None, ids[2]: None, ids[3]: None}
+    assert emails == {ids[0]: "0@mission.example", ids[1]: None, ids[2]: None, ids[3]: None, ids[4]: None}
     assert desk.statement(ids[3])["status"] == "declined"
     assert desk.statement(ids[3])["reason"] == "No decision was made in time; please send it again."
     assert months_before(datetime(2026, 5, 31, tzinfo=UTC), 3) == datetime(2026, 2, 28, tzinfo=UTC)

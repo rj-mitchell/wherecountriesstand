@@ -30,7 +30,7 @@ from wcs.api.app import SITE_DIR, SiteHooks, create_app, hidden_now
 from wcs.cli import app as cli
 from wcs.engine import Engine
 from wcs.rag.pipeline import Pipeline
-from wcs.state import open_state
+from wcs.state import hidden_questions, open_state
 
 NOTE = "Hidden while a concern about it is looked into."
 KENYA = "sc:S/PV.9000:0005"
@@ -365,8 +365,9 @@ def test_the_corrections_page_lists_withdrawn_briefings_as_it_did_and_a_correcti
     """The page's script draws a withdrawn briefing from the same fields as before the move, as a plain sentence; an
     entry of another kind is what the owner chose to say publicly when closing a report (new)."""
     script = (SITE_DIR / "corrections.js").read_text()
-    assert ('el("li", {}, `“${c.question}”, written ${fmtDate(c.at)} and withdrawn ${fmtDate(c.withdrawn_at)}. `,'
+    assert ('el("li", {}, `${asked(c.question)}, written ${fmtDate(c.at)} and withdrawn ${fmtDate(c.withdrawn_at)}. `,'
             '\n       c.reason || "")') in script
+    assert 'return question == null ? "Question not shown" : `“${question}”`;' in script
     bid = events(site.post("/api/ask", json=QUESTION))[-1]["briefing_id"]
     rid = site.post("/api/report", json={"kind": "error", "page": f"/b/{bid}", "message": "A date is wrong.",
                                          "contact": "reader@example.org"}).json()["id"]
@@ -378,6 +379,32 @@ def test_the_corrections_page_lists_withdrawn_briefings_as_it_did_and_a_correcti
     assert "reader@example.org" not in json.dumps(entry) and "Checked with the record" not in json.dumps(entry)
     assert 'el("li", {}, `Corrected on ${fmtDate(c.date)}. `, c.note)' in script
     assert "resolved: Checked with the record; reader told. (said publicly: A date in one" in run("reports", "--all")
+
+
+def test_a_question_with_someones_personal_details_is_left_out_of_the_corrections_log(site):
+    """`wcs withdraw --hide-question`: the briefing is listed as withdrawn, with its dates and the reason, but the
+    log gives no question for it, and the page says "Question not shown" in its place (the privacy notice says
+    so). A briefing withdrawn without the flag is listed with its question, as before; the question is still kept
+    with the briefing, as every saved briefing's is."""
+    parts = site.app.state.parts
+    private = parts.archive.save("What did Jane Example of 12 High Street say?", {}, [{"type": "final"}],
+                                 id="Private01")
+    plain = parts.archive.save("What has Kenya said about climate finance?", {}, [{"type": "final"}], id="Plain001")
+    assert run("withdraw", "--reason", "It named a private person.", "--hide-question", "--", private.id) \
+        == "withdrawn\n"
+    assert run("withdraw", "--reason", "A date was wrong.", "--", plain.id) == "withdrawn\n"
+    log = site.get("/api/corrections")
+    by_id = {e["id"]: e for e in log.json()}
+    assert by_id["Private01"]["question"] is None and by_id["Private01"]["reason"] == "It named a private person."
+    assert by_id["Private01"]["kind"] == "withdrawn" and by_id["Private01"]["withdrawn_at"]
+    assert by_id["Plain001"]["question"] == "What has Kenya said about climate finance?"
+    for kept_back in ("Jane", "High Street"):
+        assert kept_back not in log.text, kept_back
+    assert parts.archive.get("Private01").question == "What did Jane Example of 12 High Street say?"
+    # no flag is kept for a briefing there is not
+    assert run("withdraw", "--reason", "Gone.", "--hide-question", "--", "NoSuch01", exit_code=1) \
+        == "no briefing with that id\n"
+    assert hidden_questions(site.app.state.db) == {"Private01"}
 
 
 def test_a_reports_entry_in_the_corrections_log_is_its_date_its_kind_and_the_public_note_and_nothing_else(site):

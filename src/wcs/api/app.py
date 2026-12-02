@@ -124,7 +124,7 @@ from wcs.replies import (
     open_replies,
 )
 from wcs.sources import gadebate
-from wcs.state import BACKUPS, open_state
+from wcs.state import BACKUPS, hidden_questions, open_state
 
 log = logging.getLogger(__name__)
 mimetypes.add_type("font/woff2", ".woff2")  # missing from slim images' MIME lists
@@ -676,9 +676,12 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.get("/api/corrections")
     def corrections():
         """The public log of what has been put right, newest first: briefings withdrawn, with the reason (the
-        question, not the briefing), and what the owner chose to say publicly when closing a report."""
+        question, not the briefing), and what the owner chose to say publicly when closing a report. A question
+        that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null."""
         def build() -> list[dict[str, Any]]:
-            withdrawn = [{"date": w.withdrawn_at, "briefing_id": w.id, "question": w.question,
+            hidden = hidden_questions(db)
+            withdrawn = [{"date": w.withdrawn_at, "briefing_id": w.id,
+                          "question": None if w.id in hidden else w.question,
                           "note": w.withdrawn_reason,
                           # under the names the corrections page has always read
                           "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at, "reason": w.withdrawn_reason}

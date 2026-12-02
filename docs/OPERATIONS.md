@@ -283,6 +283,7 @@ wcs reports close 12              # dealt with: its contact address is deleted (
 wcs reports close 12 --outcome dismissed --note "Checked against S/PV.9000: the briefing is right."
 wcs reports close 12 --public-note "A date in one briefing was wrong; it was written again."   # shown on the corrections page
 wcs withdraw AbC123xy --reason "It attributed a statement to the wrong country."
+wcs withdraw AbC123xy --reason "It named a private person." --hide-question   # listed without its question
 ```
 
 `--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. `--public-note` is what the
@@ -293,7 +294,11 @@ says why and exits 1. Some briefing ids begin with a hyphen; write `--` before s
 (`wcs withdraw --reason "…" -- -AbC123xy4z`).
 
 A withdrawn briefing's address says it was withdrawn and why, and the corrections page lists its question and the
-reason. `wcs withdraw` also drops the briefing's copy in the answer cache, so the same question asked again is
+reason. If the question itself holds someone's personal details, add `--hide-question`: the page then lists the
+briefing as "Question not shown", with its dates and the reason, and `/api/corrections` gives no question for it
+(the privacy notice says so; the flag is kept in the site's table `withdrawn_questions_hidden`). For a briefing
+already withdrawn, run the command again with the flag; the reason and the date of withdrawal become this run's.
+Write the reason so that it names no one either. `wcs withdraw` also drops the briefing's copy in the answer cache, so the same question asked again is
 written afresh.
 
 Each saved briefing's share card (`/b/<id>/card.png`, its link preview) is drawn the first time it is asked for and
@@ -452,7 +457,8 @@ whole set and meets `[eval.thresholds]` is noted in `passed.jsonl` in the same f
 
 `data/state.db` is the one thing that cannot be rebuilt from the UN's records. Its tables belong to wts-core and are
 named `wts_…`: spending, the answer cache, saved briefings, notes of failed briefings, the record of each briefing,
-reports, statements and their log, hidden items, and the day's visitor secret. It is backed up every night
+reports, statements and their log, hidden items, and the day's visitor secret. One table is the site's own,
+`withdrawn_questions_hidden`: the withdrawn briefings whose question the corrections page leaves out. It is backed up every night
 ([DEPLOY.md](DEPLOY.md#backups)).
 
 ### The move onto wts-core

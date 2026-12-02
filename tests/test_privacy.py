@@ -286,3 +286,35 @@ def test_a_backup_holds_no_visitor_code_or_secret_on_its_own_day_or_after(site, 
     assert code not in next_day and secret not in next_day and "visitor_salt" not in next_day and key not in next_day
     assert visitors_next_day == {""}
     assert at_next_day == {f"{shared.DAY}T00:00:00+00:00"}  # the day is kept, and no time of day
+
+
+def test_both_notices_say_what_the_code_does_after_the_privacy_audit():
+    """The owner's privacy audit (2 December 2026, docs/DECISIONS.md 38): each version of the notice says what the
+    code does. A statement's confirming address goes three months after the statement is withdrawn, declined or
+    removed (test_the_confirming_address_goes_three_months_after_a_statement_ends), in both places the notice says
+    so; the server's logs are capped where
+    deploy/docker-compose.yml caps them, and requests are not logged; a withdrawn briefing's question is left out
+    of the corrections log when it holds someone's personal details (`wcs withdraw --hide-question`); and the
+    Information Commission is named once, under "Complaints"."""
+    from pathlib import Path
+
+    from wcs.api.app import PARTIALS_DIR
+
+    root = Path(__file__).resolve().parents[1]
+    compose = (root / "deploy" / "docker-compose.yml").read_text()
+    assert 'max-size: "10m"' in compose and 'max-file: "3"' in compose
+    assert "access_log=False" in (root / "src" / "wcs" / "cli.py").read_text()
+    for path in (SITE_DIR / "privacy.html", PARTIALS_DIR / "privacy-measurement.html"):
+        html = path.read_text()
+        page = " ".join(re.sub(r"<[^>]+>", " ", html).split())
+        assert page.count("deleted three months after it is withdrawn, declined or removed") == 2, path.name
+        assert "withdrawn or declined" not in page and "kept briefly" not in page, path.name
+        assert ("Requests are not logged. The server’s error logs are limited in size (at most three files of 10 MB "
+                "for each part of the site, and 500 MB for the server’s own log), and old entries are overwritten "
+                "as new ones come in.") in page, path.name
+        assert ("If a briefing is withdrawn, its question and the reason are listed on the corrections page, unless "
+                "the question contains someone’s personal details, when the question is left out.") in page
+        assert "processed in the public interest" not in page and "(UK GDPR Article 9(2)(e))" in page
+        assert "<h2>Complaints</h2>" in html and html.count("ico.org.uk") == 1, path.name
+        assert "Information Commissioner" not in page and "Information Commission (the ICO)" in page
+        assert "Hostkey, in a London data centre" in page and "by Backblaze, in Amsterdam" in page

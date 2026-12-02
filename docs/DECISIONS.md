@@ -897,3 +897,46 @@ the owner at the end of decision 35. The site moved to kit 2.5.2 in the same cha
   "The About page's opening" (a `wts-lede` paragraph before the first section), "The mark in the header" (a link
   home since decision 36), "Menu groups" (the menu has no groups) and "The kinds of briefing" (the question box's
   three choices).
+
+## 38. The privacy notices after the owner's privacy audit
+
+The owner had the family's privacy notices audited and asked for the changes to be made now (the owner,
+2 December 2026). Both versions of the notice (`web/site/privacy.html`, and `web/partials/privacy-measurement.html`
+for when measurement is on) changed alike, and are dated 2 December 2026.
+
+- "Your rights" names the right to ask for information to be restricted, and gives the right to object to what rests
+  on legitimate interests a paragraph of its own; the measurement version adds that withdrawing consent does not
+  affect measurement made before. A new section, "Complaints", follows it: complain to us first at the site's
+  address, acknowledged within 30 days, and then to the Information Commission (the ICO), named once, where the
+  notice named the Information Commissioner's Office.
+- A new section, "Outside the UK", after "Other organisations", names the safeguards for what Cloudflare and
+  Anthropic handle in the United States, for the off-site backups at Backblaze in Amsterdam, and for email kept by
+  Google, and says a copy can be asked for.
+- "Other organisations" names the host (a virtual server rented from Hostkey, in a London data centre) where it said
+  "the hosting provider", and says the site's email passes through Cloudflare's email routing to the charity's
+  account at Google (Gmail). "Backups" says a copy of each nightly backup is kept off site by Backblaze, in
+  Amsterdam, for up to two months.
+- "Legal basis and how long it is kept" says that the UN publishes its statements and votes and the site shows them
+  on the basis of legitimate interests, that statements are made in public by government representatives in their
+  official role, and that a political opinion one reveals is one they made public themselves (UK GDPR Article
+  9(2)(e)). "Information about people in the record" no longer says the records are "processed in the public
+  interest".
+- A statement's confirming address is deleted three months after the statement is withdrawn, declined or removed
+  (wts-core's `forget_old_emails`). "Legal basis and how long it is kept" said "withdrawn or declined"; it now says
+  the same as "Statements in your own words" and the "If you're named" page. The comment in `src/wcs/update.py`
+  said the same and was corrected.
+- Server error logs were "kept briefly". The notice now says what the server does: requests are not logged (the
+  access log is off), and the error logs are limited in size, at most three files of 10 MB for each part of the site
+  (`deploy/docker-compose.yml`) and 500 MB for the server's own log, with old entries overwritten as new ones come in.
+- The corrections page listed every withdrawn briefing's question as asked. A question can itself hold someone's
+  personal details, and listing it would repeat the harm. `wcs withdraw --hide-question` now keeps such a question
+  off the page: the briefing is listed as "Question not shown", with its dates and the reason, and
+  `/api/corrections` gives `null` for its question. The flag is kept in the site's first table of its own,
+  `withdrawn_questions_hidden` (`src/wcs/state.py`, migration 1000, numbered clear of the package's as Where Councils
+  Stand numbers its own); the question stays with the briefing, as every saved briefing's does. The notice says the
+  question is left out in that case. docs/OPERATIONS.md says how.
+- Tests: `tests/test_privacy.py` holds both versions to these words and to the code and compose file they describe;
+  `tests/test_hide.py` covers the flag, and `tests/test_statements.py` that a removed statement's address goes too. Changed deliberately: no page but the privacy notice names Google while
+  measurement is off, and it only for the site's email (`tests/test_measure.py`); no page carries a Gmail address,
+  where no page could say "Gmail" (`tests/test_api.py`); and the import and deploy tests leave the site's new, empty
+  table out where they compare the old tables.

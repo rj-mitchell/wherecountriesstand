@@ -702,7 +702,9 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert '<a class="wts-skip" href="#main">Skip to main content</a>' in text, page
         assert 'aria-label="Main"' in text and 'aria-label="About this site"' in footer, page
         assert "Where They Stand is applying to register as a charity in England and Wales." in text, page
-        assert "the charity Where They Stand" not in text and "gmail" not in text.lower(), page
+        # no Gmail address on any page (the privacy notice names Gmail as where the site's email goes, from the
+        # owner's privacy audit of 2 December 2026, but never the address)
+        assert "the charity Where They Stand" not in text and "gmail.com" not in text.lower(), page
         assert '<a href="https://github.com/rj-mitchell/wherecountriesstand">Source code</a>' in text, page
         # the family's footer links, in the family's order, and no more than six (family GLOSSARY, "Footer links")
         links = footer[footer.index('<nav aria-label="About this site">'):]

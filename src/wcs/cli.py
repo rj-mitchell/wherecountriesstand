@@ -617,11 +617,21 @@ app.add_typer(eval_commands(
 
 @app.command()
 def withdraw(briefing_id: str, reason: str = typer.Option(..., help="shown at its address and on the corrections "
-                                                                   "page, e.g. 'It misattributed a statement.'")) -> None:
-    """Withdraw a saved briefing (/b/<id>): its address then says why, and the corrections page lists it."""
+                                                                   "page, e.g. 'It misattributed a statement.'"),
+             hide_question: bool = typer.Option(False, "--hide-question",
+                                                help="list it on the corrections page without its question, which "
+                                                     "holds someone's personal details")) -> None:
+    """Withdraw a saved briefing (/b/<id>): its address then says why, and the corrections page lists it, with its
+    question unless --hide-question is given (the privacy notice says so)."""
     from wts_core.observe import SqliteBriefingLog
+    from wts_core.state import iso
+
+    from wcs.state import hide_withdrawn_question
 
     db = _state()
+    if hide_question and _briefings(db).get(briefing_id) is not None:
+        # first, so that the question is never listed, not even for a moment
+        hide_withdrawn_question(db, briefing_id, iso(_clock()))
     ok = _briefings(db).withdraw(briefing_id, reason)
     if ok:
         SqliteBriefingLog(db, clock=_clock()).mark(briefing_id, corrected=True)  # on that briefing's record
