@@ -140,7 +140,7 @@ let failures = 0;
     !raw.includes('class="wts-quote wts-quote--checked"') && "no record quotation",
     !raw.includes('class="wts-nosource"') && "no mark for text with no source",
     !raw.includes('id="check-details"') && "no check details",
-    !raw.includes('<li class="source"') && "no sources",
+    !raw.includes('<li class="wts-source"') && "no sources",
     raw.includes('name="robots" content="noindex"') && "it is kept out of search engines",
   ].filter(Boolean);
   for (const m of missing) {
@@ -179,7 +179,7 @@ for (const scheme of ["light", "dark"]) {
             checked: texts("#briefing .wts-quote--checked"),
             checkedInNoSource: document.querySelectorAll("#briefing .wts-nosource .wts-quote--checked").length,
             missing: texts("#briefing .wts-quote--missing"),
-            loaded: texts("#briefing .loaded"),
+            loaded: texts("#briefing .wts-loaded"),
             chips: [...document.querySelectorAll("#briefing .wts-chip")].map((c) => c.textContent),
             strip: strip ? strip.textContent.replace(/\s+/g, " ") : "",
             details: document.getElementById("check-details")?.textContent || "",
