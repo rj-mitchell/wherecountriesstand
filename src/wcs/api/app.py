@@ -402,8 +402,8 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
     title = html.escape(briefing_title(when), quote=True)
     page = re.sub(r"<title>.*?</title>", f"<title>{title} | Where Countries Stand</title>", page, count=1,
                   flags=re.S)
-    page = page.replace('<meta property="og:title" content="Where Countries Stand">',
-                        f'<meta property="og:title" content="{title}">', 1)
+    page = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{title}">',
+                  page, count=1)
     if card_alt is not None:
         page = FAMILY_CARD.sub(lambda m: f"{m[1]}{SITE_MARK}{path}/card.png{m[2]}", page, count=1)
         page = FAMILY_CARD_ALT.sub(lambda m: f"{m[1]}{html.escape(card_alt, quote=True)}{m[2]}", page, count=1)

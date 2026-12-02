@@ -875,10 +875,13 @@ def test_reports_statements_and_the_owners_commands_answer_as_they_did(tmp_path,
                 was = {**was, "title": was["title"].replace(" · Where Countries Stand", " | Where Countries Stand")}
             if was.get("title") == "<title>Where Countries Stand</title>":
                 # the home page's title says what the site is, in its own words, where it was the name alone
-                # (19 November 2026); its link preview's title is still the name
-                assert step["title"] == ("<title>Where Countries Stand: what countries have said and how they have "
-                                         "voted at the UN</title>")
+                # (19 November 2026), and its link preview's title says the same (the owner, 2 December 2026)
+                home = "Where Countries Stand: what countries have said and how they have voted at the UN"
+                assert step["title"] == f"<title>{home}</title>"
                 was = {**was, "title": step["title"]}
+                if was.get("og_title") == ['<meta property="og:title" content="Where Countries Stand">']:
+                    assert step["og_title"] == [f'<meta property="og:title" content="{home}">']
+                    was = {**was, "og_title": step["og_title"]}
             if "og_title" in step and "Briefing from UN records" in step.get("title", ""):
                 # a saved briefing's title and link preview are the site's words and the day it was written, where
                 # they were the reader's question (decision 7)

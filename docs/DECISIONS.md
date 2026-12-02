@@ -875,3 +875,25 @@ parts only it has (the home page's layout, the briefing's named areas, the recor
 - On 2 December 2026 the site moved to kit 2.5.1, which keeps the list rule to plain lists, and both work-rounds are
   deleted (the source cards' edge was in the kit's `briefing.css` already); only the record's link and "How it was
   checked", now at least 24px tall, move on screen.
+
+## 37. The owner's decisions on the family's words
+
+On 2 December 2026 the owner settled the points the family's glossary had left open (the charity's
+`family/GLOSSARY.md`, the rows named below; the owner, 2 December 2026), including the three this site had left for
+the owner at the end of decision 35. The site moved to kit 2.5.2 in the same change.
+
+- "Home page title": the home page's title was already the glossary's line, "Where Countries Stand: what countries
+  have said and how they have voted at the UN"; its link preview's title (`og:title`) now says the same, where it
+  was the name alone. A shared question's or saved briefing's page still replaces it with its own title.
+- "Liability, in the Terms": the Terms say "To the extent the law allows, Where They Stand is not liable for any
+  loss arising from use of, or reliance on, the site or its briefings.", where they named Where Countries Stand.
+- "The press page": the page, its title and the About page's link to it are "Press", where they were "Press and
+  contact". Its address is unchanged.
+- "The legal basis, on the privacy page": both versions of the privacy notice now name what the site keeps to run
+  itself on the basis of legitimate interests (saved questions and briefings, the notes on each briefing, problem
+  reports, statements and the email addresses given with them, visitor codes, backups and server error logs); the
+  measurement version already said that measurement is on the basis of consent, and is unchanged there.
+- Already as the glossary has it, and unchanged: "Impartiality" (the Methodology page's heading, `#impartiality`),
+  "The About page's opening" (a `wts-lede` paragraph before the first section), "The mark in the header" (a link
+  home since decision 36), "Menu groups" (the menu has no groups) and "The kinds of briefing" (the question box's
+  three choices).
