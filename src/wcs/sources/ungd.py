@@ -207,7 +207,8 @@ def record_for(name: str, text: str, speaker: dict[str, str] | None, countries: 
     if raw_code in ORGANISATIONS:
         code, label, kind = None, ORGANISATIONS[raw_code], "organisation"
     else:
-        code = countries.resolve(raw_code) or raw_code
+        # the corpus files the Soviet Union's statements under RUS (Countries.seat_holder)
+        code = countries.seat_holder(countries.resolve(raw_code) or raw_code, d)
         label = countries.name_on(code, d)
         kind = countries.kind(code)
     text = normalise_text(PARAGRAPH_NUMBER.sub("\n\n", text).strip())

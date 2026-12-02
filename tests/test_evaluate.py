@@ -31,6 +31,35 @@ def test_evaluate_scores_questions_and_evidence(indexed, tmp_path):  # noqa: F81
     assert kept["summary"]["plans_right"] == 2 and kept["results"][1]["question"].startswith("What did Côte d’Ivoire")
 
 
+def test_a_file_that_says_so_is_checked_only_on_the_filters_it_lists(tmp_path, settings):
+    """Found in the audit run of 2 December 2026: its file says that `expect` lists only what a question plainly asks
+    for, and only that is checked, but 19 of its 96 questions failed only on filters their `expect` never named (a
+    veto question read as asking for votes, a resolution's year read from the question). The test set keeps its own
+    rule: a filter it leaves out must be empty."""
+    from datetime import date
+
+    from wcs.engine import Filters
+    from wcs.rag.query_parse import QueryPlan
+
+    plan = QueryPlan("Why did Russia veto the Mali sanctions resolution?", "mali sanctions veto",
+                     Filters(countries=["RUS"], sources=["sc"], date_from=date(2016, 1, 1)), wants_votes=True)
+    expect = {"countries": ["RUS"], "date_from": "default", "sources_any": [[], ["sc"]]}
+    strict, _ = ev.compare(plan, expect, date(2026, 12, 1), 10)
+    assert not strict["wants_votes"] and not all(strict.values())          # the test set's rule
+    listed, _ = ev.compare(plan, expect, date(2026, 12, 1), 10, listed=True)
+    assert listed == {"sources": True, "countries": True, "date_from": True}
+    listed, _ = ev.compare(plan, {"countries": ["FRA"]}, date(2026, 12, 1), 10, listed=True)
+    assert listed == {"countries": False}                                     # what is listed is still checked
+    # the audit file says so, and the test set does not
+    assert ev.only_listed(REPO_ROOT / "eval" / "audit-2026-12.toml") and not ev.only_listed()
+    path = tmp_path / "q.toml"
+    path.write_text('today = "2026-12-01"\nonly_listed = true\n[[q]]\nid = "a"\nquestion = "Why?"\n'
+                    'expect = { countries = ["RUS"] }\n', encoding="utf-8")
+    site = ev.CountriesEval(settings, path=path)
+    case = site.cases()[0]
+    assert site.listed and dict(site.score(case, plan.to_dict(), [])) == {"countries": True}
+
+
 def test_the_test_set_is_read_from_its_own_file_by_default():
     today, questions = ev.load_questions()
     assert today.isoformat() == "2026-10-25" and len({q["id"] for q in questions}) == len(questions) > 10
@@ -57,6 +86,9 @@ def test_the_free_scores_over_the_whole_test_set_are_what_they_were(indexed, mon
     for r in before["results"]:
         if r["id"] in ("votes-ukraine-2022", "vatican-vote"):
             r["got"]["sources"] = ["ga", "gd"]
+    # the eight questions added after the audit of 2 December 2026 came later than the record: the record is checked
+    # on the questions it has, and the new ones are scored as the harness scores them (the test below)
+    results = [r for r in results if r.id in {b["id"] for b in before["results"]}]
     assert json.loads(json.dumps([asdict(r) for r in results], default=str)) == before["results"]
     assert ev.summary(results) == before["summary"]
 
@@ -73,11 +105,15 @@ def test_the_harness_is_given_the_sites_own_scores(indexed, monkeypatch):  # noq
                               today=site.today)
     before = {r["id"]: r for r in shared.read("evaluation.json")["results"]}
     cases = site.cases()
-    assert [c.id for c in cases] == list(before) and len(cases) == 55
+    assert [c.id for c in cases][:55] == list(before) and len(cases) == 63
+    added = {r.id: r for r in ev.run(indexed, pipeline=site._pipeline, ids={c.id for c in cases[55:]})}
     for case in cases:
         sent = {e["type"]: e for e in site.ask(case, {})}
         met = dict(site.score(case, sent["plan"]["plan"], sent["sources"]["sources"]))
         evidence = met.pop("no_records", met.pop("include", None))
+        if case.id in added:  # added after the record (the audit of 2 December 2026): the same as `wcs evaluate`
+            assert met == added[case.id].fields and evidence == added[case.id].evidence_ok, case.id
+            continue
         was = before[case.id]
         assert met == was["fields"], case.id
         # the old score counted votes as evidence found; a reader is sent them as source cards, so it is the same

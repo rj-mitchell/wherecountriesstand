@@ -14,8 +14,13 @@
 # Debate, "ga" the Assembly's other plenary meetings. `no_records = true`: finding nothing is the right answer.
 # `include`: the evidence must hold a source from each of these countries. `note`: what the reviewer should look at.
 # The questions are read as if today were 1 December 2026.
+#
+# `only_listed = true` tells the checker (wcs.evaluate.compare) to check only the filters `expect` names. Without it a
+# filter left out was held to be empty, as in the test set, and the audit run of 2 December 2026 counted 19 of its
+# 96 questions as reading the question wrongly on filters their `expect` never named.
 
 today = "2026-12-01"
+only_listed = true
 
 # One country on a subject: every region, small States, observers, abbreviations the country names do not hold
 

@@ -940,3 +940,23 @@ for when measurement is on) changed alike, and are dated 2 December 2026.
   measurement is off, and it only for the site's email (`tests/test_measure.py`); no page carries a Gmail address,
   where no page could say "Gmail" (`tests/test_api.py`); and the import and deploy tests leave the site's new, empty
   table out where they compare the old tables.
+
+## 39. A group's own voice, and the Soviet Union's seat (awaiting the owner's confirmation)
+
+Made in the triage of the audit run of 2 December 2026 ([EVALUATION.md](EVALUATION.md#the-audit-run-of-2-december-2026-what-it-found-and-what-changed));
+the owner is to confirm or change both.
+
+- **A group's own voice.** Asked "What is the EU's line on Gaza?", the site sent 24 statements, of which two were
+  made on behalf of the European Union and the rest were its members' own: a statement on a group's behalf counted
+  as one country, held to the cap of two (the G77, the OIC and the NAM fared the same). Now, when a question
+  restricts the speakers to a group that speaks as itself (the EU, the AU, the NAM, the OIC, the G77, the small
+  island, least developed and landlocked developing States, and the UN regional groups), the group's own statements
+  are searched for and take up to a quarter of the places (6 of 24), its best first, ahead of the turn-taking; the
+  rest go to its members as before. A statement is the group's when it was made on the group's behalf (a statement
+  for "the African Union Commission" is not); it is still attributed to the group, never to its speaker's country
+  (decision 7). `GROUP_VOICES` and `select_evidence` in `src/wcs/rank/evidence.py`, and `Engine.search`.
+- **The Soviet Union's seat.** The General Debate corpus files the Soviet Union's statements under the Russian
+  Federation (RUS). A statement under RUS made before 24 December 1991, when the Russian Federation took up the
+  seat, is the Soviet Union's (SUN): so it is named, grouped and found by a SUN filter, both when the corpus is
+  imported and when a statement already in the index is read (`Countries.seat_holder`). The index's group lists for
+  those statements are corrected only when the General Debate corpus is imported again.

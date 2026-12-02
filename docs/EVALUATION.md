@@ -209,3 +209,80 @@ on), in `eval/audit-2026-12.toml`, put to the real pipeline with every briefing 
 only what a question plainly asks for, and only that is checked; many carry a `note` of what to look at. The file is
 not the test set. Where MPs Stand's `deploy/audit-2026-12.sh` runs it, mounted over `eval/questions.toml` for that
 run only.
+
+### The audit run of 2 December 2026: what it found, and what changed
+
+The run is `/data/eval/runs/20261202-081153-eval-12ce94086998.json` (configuration `12ce94086998`), with its
+briefings in `/data/eval/audit-fixtures/`. Each question was then read by hand, from the briefing, its sources and
+its checks, and judged good, weak but acceptable, or faulty by the kind of fault.
+
+| Figure | As reported | Read again |
+|---|---|---|
+| Questions | 109: 90 written, 6 "no records", 13 not asked | the 13 were never asked: the run reached its limit (`--max-cost 15`) after 96, and questions are asked in the file's order, so the last 13 (every `none-` and `thin-` question) were left out and nothing about them is known |
+| Questions read as expected | 0.74 (71 of 96) | 0.94 (90 of 96): 19 failed only on filters their `expect` never named (`date_from` 10, `sources` 6, `wants_votes` 6, `date_to` 4, `groups` 1, `countries` 1), because the checker held the audit file to the test set's rule that a filter left out must be empty |
+| Quotations not found word for word | 9 | 4 the model's (a word changed in two; two made up, in `portuguese-brazil-council-reform` and `venezuela-this-year`), 2 from ligatures in the source text (`marshall-islands-nuclear-legacy`), 1 an OCR page number inside the source text (`resolution-1973-against`), 2 the shared quotation check pairing a short scare quote ("hates", "green") with the next quotation mark |
+| Loaded words | 5 | 2: three were "the West Bank" (twice) and "sanctions regime", flagged in error |
+| Grounded ratio (mean) | 0.844 | five briefings near 0 (`hungary-eu-votes` 0.0, `ukraine-war-lowercase` 0.0, `us-russia-syria` 0.07, `kenya-haiti-mission` 0.08, `arab-countries-normalisation` 0.15): their citations are hung on empty blocks or on a sentence's trailing words, so nearly every claim reads as unsupported |
+| Cost | $15.05: $0.157 a question, 71,000 tokens read a question | whole statements are sent (decision 32's excerpts are off); the dearest read 240,000 (`apartheid-1980s`), 211,000 (`suez-1956`) and 169,000 (`this-years-general-debate`) tokens |
+
+Of the 96 asked: 49 good, 18 weak but acceptable, 28 faulty and 1 whose expectation was wrong (`symbol-es-11-1`:
+ES-11/1 was adopted in 2022, as the plan read it). The faults by kind: the writing 9 (the five citation failures
+above, two made-up quotations, two quotations with a word changed); the search 9 (a group's own statements capped at
+two, 4; a vote named by its symbol not found, 2; a country's vetoes not found, 2, `us-gaza-vetoes-count` and
+`france-veto-alone`; a named person's statements not searched for, 1, `person-zelensky-council` with one of his among
+24); the question read wrongly 5 (`india-china-council-reform` named neither country; `council-guests-ukraine` set
+neither the Council nor its guests and wrote "No records" over 24 sources; `loaded-america-protects-israel` made the
+United States the only speaker, so no Israeli source; two follow-ups with nothing before them answered with
+confidence on no subject); the checks 3 (ligatures in `marshall-islands-nuclear-legacy`, a scare quote in `loaded-un-hates-israel` and
+`person-trump-2025`); the data 1 (the Soviet
+Union); a source's text 1 (the OCR page number).
+
+The suspicion that a cap of two passages a speaker or a country starves wide questions was **rejected** for wide
+questions and for one country: a countries filter lifts the caps (`serbia-kosovo` had 24 sources from Serbia), and
+questions across many countries had 13 to 25 countries among their 24 sources. It was **confirmed** for a group
+asked by name: every statement made on behalf of the EU, the G77, the OIC or the NAM counted as one "country", so
+each briefing had at most two of the group's own statements (`eu-gaza-line` 2 of 24, `g77-loss-and-damage` 1,
+`oic-islamophobia` 2, both on counter-terrorism, `nam-palestine` 2), and said so ("no OIC-wide statement on
+Islamophobia").
+
+What changed (each with tests; nothing in the thresholds):
+
+- **The audit file's expectations** are checked only on the filters they name (`only_listed = true` in
+  `eval/audit-2026-12.toml`, read by `wcs.evaluate.only_listed`); the test set keeps its rule. Checked by rescoring
+  the recorded run: 0.74 to 0.94.
+- **A group's own voice** (decision 39): when a question restricts speakers to a group that speaks as itself, its
+  own statements are searched for and take up to a quarter of the places. Checked by unit and engine tests; the
+  search runs on the server's index, so the live run below confirms it.
+- **The Soviet Union**: the General Debate corpus files it as RUS. A statement before 24 December 1991 under RUS is
+  now the Soviet Union's (SUN), at import and when read, and a SUN filter finds it (`Countries.seat_holder`).
+  Seen in the audit: `ussr-usa-1962` found no Soviet source, and `suez-1956` and `partition-1947-vote` labelled
+  Shepilov and Vyshinsky "Russian Federation". The index's group lists for those statements change only when the
+  General Debate corpus is imported again.
+- **Votes named by their symbol** (S/RES/2728 (2024), S/2024/312, A/RES/ES-11/1) are looked up by the symbol, whatever
+  the question's words and dates, and put first among the votes. Checked by tests on the fixture votes.
+- **Ligatures** (ﬁ, ﬂ and the rest) are written as letters before a statement is sent and checked. Checked by
+  replaying the recorded briefings: `marshall-islands-nuclear-legacy` 2 quotations not found to 0, nothing else
+  changed.
+- **Loaded words**: "the West Bank" (and the West's other places: Africa, the Balkans …) and a "sanctions regime"
+  (and other regimes of rules) are no longer flagged. Checked by replay over all 90 briefings: 5 to 2, and no
+  other report differs.
+
+Not fixed: the five briefings with citations on empty blocks or trailing words, and the made-up quotations (the
+writer; a prompt change needs a live run to judge); the question read wrongly in five (the reader; the same); a
+country's vetoes and a named person's statements (searching by country in the votes and by speaker are larger
+changes); the scare-quote pairing (in wts-core's shared quotation check). Cost: excerpts of 900 words (decision 32)
+would send 44% fewer words of the audit's sources, about $0.06 a question; they are the owner's decision, and the
+trial of 30 November 2026 found them as well grounded.
+
+Eight of the worst questions are in the test set (`eval/questions.toml`, at its end). The confirming run asks only
+the questions that a live run alone can settle, most useful first, from `eval/confirm-2026-12.toml`; it costs
+about $3.50 at the audit's measured costs, and can be cut anywhere with `--max-cost`:
+
+```bash
+git -C /opt/wherecountriesstand fetch -q origin main && git -C /opt/wherecountriesstand show origin/main:eval/confirm-2026-12.toml > /root/confirm-countries.toml
+cd /opt/wherecountriesstand/deploy && docker compose run --rm -T --name confirm-countries -v /root/confirm-countries.toml:/app/eval/questions.toml:ro app wcs eval run --max-cost <dollars> --record-fixtures /data/eval/confirm-fixtures
+```
+
+Before it, a free check of the search changes on the real index (no model: the questions are read by the offline
+reader): `docker compose run --rm -T app wcs evaluate --no-save --only ussr-usa-1962 --only symbol-s-res-2728 --only
+symbol-draft-s-2024-312`, where `ussr-usa-1962` should find a source from SUN, and both symbols a vote.

@@ -36,6 +36,11 @@ from wcs.config import STATIC_DIR
 ROC_LAST_DAY = date(1971, 10, 25)
 ROC_UNTIL = date(1971, 10, 26)
 GERMAN_UNIFICATION = date(1990, 10, 3)
+# The General Debate corpus files the Soviet Union's statements under RUS, the code of the State that continued its
+# seat. Before this day they are the USSR's (SUN; data_static/states.csv), as the Assembly's votes already have them.
+# Found in the audit run of 2 December 2026: "the Soviet Union and the United States in 1962" found only the United
+# States, and Mr. Shepilov's statement of 1956 was shown as the Russian Federation's.
+SOVIET_UNTIL = date(1991, 12, 24)
 AU_MOROCCO_FROM = date(2017, 1, 30)
 REGIONS = {"Africa": "region:africa", "Americas": "region:americas", "Asia": "region:asia",
            "Europe": "region:europe", "Oceania": "region:oceania"}
@@ -147,6 +152,16 @@ class Countries:
         if code == "DEU" and on is not None and on < GERMAN_UNIFICATION:
             return "Federal Republic of Germany"
         return c.name
+
+    @staticmethod
+    def seat_holder(code: str | None, on: date | str | None) -> str | None:
+        """The State a record filed under ``code`` was made by on a date: the USSR's for RUS before
+        ``SOVIET_UNTIL``, otherwise ``code`` itself."""
+        if code == "RUS" and on is not None:
+            day = on if isinstance(on, date) else date.fromisoformat(str(on)[:10])
+            if day < SOVIET_UNTIL:
+                return "SUN"
+        return code
 
     def kind(self, code: str | None) -> str:
         c = self.by_code.get(code or "")

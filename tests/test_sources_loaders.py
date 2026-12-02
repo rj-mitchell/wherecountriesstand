@@ -97,17 +97,24 @@ def test_general_debate_loader(settings):
         "TXT/Session 78 - 2023/GBR_78_2023.txt": "Climate finance must reach those most at risk.",
         "TXT/Session 78 - 2023/EU_78_2023.txt": "The European Union stands ready.",
         "TXT/Session 20 - 1965/CHN_20_1965.txt": "We speak for China.",
+        "TXT/Session 20 - 1965/RUS_20_1965.txt": "The Soviet Union proposes general and complete disarmament.",
+        "TXT/Session 78 - 2023/RUS_78_2023.txt": "The Russian Federation speaks.",
         "TXT/readme.txt": "not a statement",
     })
     recs = {r["record_id"]: r for r in ungd.iter_records(settings, countries())}
-    assert set(recs) == {"gd:78:GBR", "gd:78:EU", "gd:20:CHN"}
+    assert set(recs) == {"gd:78:GBR", "gd:78:EU", "gd:20:CHN", "gd:20:RUS", "gd:78:RUS"}
+    # the corpus files the Soviet Union's statements under RUS: they are the USSR's (found in the audit of December
+    # 2026, where Mr. Shepilov's statement of 1956 was shown as the Russian Federation's)
+    assert (recs["gd:20:RUS"]["country_code"], recs["gd:20:RUS"]["country_label"]) == \
+        ("SUN", "Union of Soviet Socialist Republics")
+    assert recs["gd:20:RUS"]["entity_kind"] == "former_member_state" and recs["gd:78:RUS"]["country_code"] == "RUS"
     gbr = recs["gd:78:GBR"]
     assert gbr["date_precision"] == "session" and gbr["date"] == date(2023, 9, 1)
     assert gbr["meeting"] == "General Debate, 78th session" and gbr["body"] == "General Assembly"
     assert recs["gd:78:EU"]["entity_kind"] == "organisation" and recs["gd:78:EU"]["country_code"] is None
     assert recs["gd:20:CHN"]["country_label"] == "China (Republic of China)" and recs["gd:20:CHN"]["ocr"]
     only = list(ungd.iter_records(settings, countries(), years={1965}))
-    assert [r["record_id"] for r in only] == ["gd:20:CHN"]
+    assert sorted(r["record_id"] for r in only) == ["gd:20:CHN", "gd:20:RUS"]
 
 
 def test_videoconference_records():

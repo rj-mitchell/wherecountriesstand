@@ -42,10 +42,22 @@ _SENTENCES = re.compile(r"(?<=[.!?])\s+")
 _OPENING = 700
 
 
+# The typographic ligatures of some delegations' PDFs ("signiﬁcant", "Paciﬁc"), as their letters: with them, a word
+# is not found by a search for it, and a quotation of it is not found word for word (found in the audit run of
+# 2 December 2026: two quotations from the Marshall Islands' statement of 2024 were marked as not found).
+LIGATURES = str.maketrans({"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl",
+                           "\ufb05": "st", "\ufb06": "st"})
+
+
+def untie(text: str) -> str:
+    """``text`` with its typographic ligatures written as their letters."""
+    return text.translate(LIGATURES)
+
+
 def normalise_text(text: str) -> str:
     """Paragraphs separated by one blank line, each on one line: the corpora keep the printed records' line wraps
-    (and Windows line endings), which break sentences and names in two."""
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    (and Windows line endings), which break sentences and names in two. Ligatures are written as their letters."""
+    text = untie(text).replace("\r\n", "\n").replace("\r", "\n")
     paras = []
     for para in re.split(r"\n[ \t]*\n", text):
         lines = [ln.strip() for ln in para.split("\n") if ln.strip()]

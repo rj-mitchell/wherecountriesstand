@@ -112,6 +112,37 @@ def test_verification_and_loaded_words():
     assert LOADED_WORDS.flag([seg]) == 0
 
 
+def test_words_that_name_rules_or_places_are_not_loaded():
+    """Found in the audit run of 2 December 2026: "the West Bank" was marked as "the West" in two briefings, and "the
+    Mali sanctions regime" as "regime" (decision 7 is about labels for governments and blocs)."""
+    def marked(text: str) -> list[str]:
+        seg = Segment(text)
+        LOADED_WORDS.flag([seg])
+        return [m["word"] for m in seg.loaded]
+
+    assert marked("proposals to annex the West Bank or build settlements") == []
+    assert marked("the West African States and the West Asian ones") == []
+    assert marked("extending the Mali sanctions regime and the non-proliferation regime") == []
+    assert marked("the regime in Damascus") == ["regime"] and marked("the West must act") == ["the West"]
+
+
+def test_ligatures_are_sent_and_checked_as_letters():
+    """Found in the same audit run: a delegation's PDF wrote "signiﬁcant" with a ligature, so a quotation of it was
+    marked as not found word for word, and a search for "significant" could not find it."""
+    from wcs.sources.speech import normalise_text
+
+    text = "The Marshall Islands acknowledges that signi\ufb01cant disagreement remains in the Paci\ufb01c."
+    assert normalise_text(text) == "The Marshall Islands acknowledges that significant disagreement remains in the " \
+        "Pacific."
+    sources = build_sources([rec(text=text, language=None)])
+    assert "significant" in sources[0].blocks[0] and "\ufb01" not in sources[0].meta["text"]
+    report = VERIFIER.verify([{"text": "It said ", "citations": []},
+                              {"text": '"significant disagreement remains in the Pacific".', "citations": [
+                                  {"search_result_index": 0, "cited_text": "significant disagreement remains"}]}],
+                             sources)
+    assert VERIFIER.check_quotes(report, sources) == 0
+
+
 def test_votes(settings):
     rows = []
     for code, vote in (("GBR", "Y"), ("FRA", "Y"), ("RUS", "N"), ("CHN", "A")):
@@ -308,3 +339,42 @@ def test_the_model_is_told_which_named_states_have_no_relevant_statement():
                           {"code": "UKR", "name": "Ukraine", "records": 0}]}
     assert plan_note(p, engine, evidence).endswith("; no relevant statement found by Ukraine")
     assert "no relevant statement" not in plan_note(p, engine, {"named": evidence["named"][:1]})
+
+
+def test_a_vote_named_by_its_symbol_is_found_whatever_its_words_and_dates(settings):
+    """Found in the audit run of 2 December 2026: "What is S/RES/2728 (2024) and who voted for it?" and "What happened
+    to draft resolution S/2024/312?" were written with no vote among their sources, because votes were found only by
+    the words of their titles. A symbol in the question now finds its vote directly, whatever the dates searched."""
+    import sys
+
+    from wcs.config import REPO_ROOT
+    from wcs.store.parquet import write_council_votes, write_votes
+    from wcs.votes import symbols_in
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import sample_votes
+
+    write_votes(settings.parquet_dir, sample_votes.rows())
+    write_council_votes(settings.parquet_dir, sample_votes.council_rows())
+    finder = VoteFinder(settings)
+    assert symbols_in("What is S/RES/2728 (2024) and who voted for it?")["council"] == ["S/RES/2728(2024)"]
+    assert symbols_in("Who voted against Security Council resolution 1973 (2011)?")["council"] == \
+        ["S/RES/1973(2011)"]
+    assert symbols_in("What happened to draft resolution S/2024/312?")["drafts"] == ["S/2024/312"]
+    assert symbols_in("How did countries vote on A/RES/ES-11/1?")["assembly"] == ["A/RES/ES-11/1"]
+    assert symbols_in("What have countries said about resolution 2758?") == {"council": [], "drafts": [],
+                                                                              "assembly": []}
+    # outside the dates searched, the sample resolution is not found by words; by its symbol it is, and only it
+    question = "What is S/RES/2901 (2025) and who voted for it?"
+    assert finder.find(question, Filters(date_to=date(2020, 1, 1)), 6, body="Security Council") == []
+    found = finder.by_symbol(question)
+    assert [v["resolution"] for v in found] == ["S/RES/2901(2025)"] and found[0]["votes"]["Y"]
+    assert [v["resolution"] for v in finder.by_symbol("What happened to draft S/2025/901?")] == ["S/2025/901"]
+    assert [v["resolution"] for v in finder.by_symbol("S/RES/2901")] == ["S/RES/2901(2025)"]
+    assert [v["resolution"] for v in finder.by_symbol("How did Kenya vote on A/RES/80/902?")] == ["A/RES/80/902"]
+    assert finder.by_symbol("What did Kenya say about A/RES/80/999?") == []
+    # and the pipeline puts it first among the sources, outside the dates it searched (the last ten years here)
+    pipeline = Pipeline(settings, today=date(2040, 1, 1))
+    plan = parse_offline(question, countries(), date(2040, 1, 1))
+    _, votes, _ = pipeline.find(plan, AskRequest(question))
+    assert votes and votes[0]["resolution"] == "S/RES/2901(2025)"

@@ -147,6 +147,12 @@ class Pipeline:
             council = "Security Council"
             votes += self.votes.find(own, plan.filters, m, strict, body=council) or \
                 self.votes.find(plan.search_text, plan.filters, m, strict, body=council)
+        # a vote the question names by its symbol is the vote it is about, whatever its words and dates: first, and once
+        named = self.votes.by_symbol(req.question, VOTES_ASKED)
+        if named:
+            key = lambda v: (v.get("body"), v.get("vote_id") or v.get("undl_id"))  # noqa: E731
+            seen = {key(v) for v in named}
+            votes = named + [v for v in votes if key(v) not in seen]
         # a long statement in part, if the settings say so (decision 32; 0, as it ships: every statement whole)
         excerpt_words = int(self.settings.answer.get("source_excerpt_words", 0))
         return result, votes, build_sources(result.records, votes, plan.group_by, excerpt_words)

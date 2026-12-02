@@ -220,3 +220,102 @@ def test_the_engine_searches_for_a_named_state_on_its_own(narrow):
     only = narrow.search(query, Filters(countries=["KEN"]), limit=4, named=["ISR"])
     assert {r["country_code"] for r in only.records} == {"KEN"} and "named" not in only.evidence
 
+
+
+# A group the question restricts speakers to is heard in its own voice (docs/DECISIONS.md, 39)
+
+
+def eu_field():
+    """Twelve national statements by six EU members, two each and strong, then five statements made on behalf of the
+    European Union by three presidencies, a little weaker, best first."""
+    members = ["FRA", "DEU", "ITA", "ESP", "BEL", "NLD"]
+    out = [scored(f"n{i:02}", members[i % 6], "europe", 1.0 - i * 0.02, groups=["region:europe", "eu"])
+           for i in range(12)]
+    return out + [scored(f"eu{i}", code, "europe", 0.7 - i * 0.02, on_behalf_of="European Union",
+                         group_statement=True, groups=["region:europe", "eu"])
+                  for i, code in enumerate(["SVN", "AUT", "BEL", "SVN", "AUT"])]
+
+
+def test_a_groups_own_statements_are_not_capped_at_two():
+    """Found in the audit run of 2 December 2026: "What is the EU's line on Gaza?" drew 2 statements made on behalf of
+    the European Union among 24, the rest national statements, because the group's own were held to the cap of two
+    a country. With the group asked for, they are taken first, up to a quarter of the places."""
+    from wcs.rank.evidence import select_evidence
+
+    plain = [s.candidate.record_id for s in select_evidence(eu_field(), 12)]
+    assert sum(1 for r in plain if r.startswith("eu")) == 2              # as before: the cap of a country
+    voiced = [s.candidate.record_id for s in select_evidence(eu_field(), 12, voices=["eu"], voice_each=3)]
+    assert len(voiced) == 12 and {"eu0", "eu1", "eu2"} <= set(voiced)   # its best three, in the same number
+    assert sum(1 for r in voiced if r.startswith("eu")) == 3            # and no more than its share
+    # another group's statement is not this group's voice, and no group is heard for a question about none
+    other = [*eu_field()[:12], scored("g77", "EGY", "africa", 0.9, on_behalf_of="Group of 77 and China")]
+    assert [s.candidate.record_id for s in select_evidence(other, 6, voices=["eu"], voice_each=3)] == \
+        [s.candidate.record_id for s in select_evidence(other, 6)]
+
+
+def test_who_speaks_for_a_group():
+    from wcs.rank.evidence import voice_of
+
+    assert voice_of({"on_behalf_of": "European Union"}, ["eu"]) == "eu"
+    assert voice_of({"on_behalf_of": "Group of 77 and China"}, ["eu", "g77"]) == "g77"
+    assert voice_of({"on_behalf_of": "Alliance of Small Island States"}, ["sids"]) == "sids"
+    assert voice_of({"on_behalf_of": "Organisation of Islamic Cooperation"}, ["oic"]) == "oic"
+    assert voice_of({"on_behalf_of": "African Union Commission"}, ["au"]) is None      # an organisation
+    assert voice_of({"on_behalf_of": "Nordic countries"}, ["eu"]) is None
+    assert voice_of({"country_code": "FRA"}, ["eu"]) is None
+
+
+def test_the_engine_hears_a_group_in_its_own_voice(tmp_path, monkeypatch):
+    from wcs.config import load_settings
+
+    monkeypatch.setenv("WCS_DATA_DIR", str(tmp_path / "data"))
+    settings = load_settings(**{"embedding.backend": "hashing", "embedding.dim": 64, "live.gd_bundled": ""})
+    text = "on Gaza: a ceasefire, the release of the hostages and humanitarian access to Gaza."
+    members = ["FRA", "DEU", "ITA", "ESP", "BEL", "NLD"]
+    recs = [speech(f"sc:S/PV.9100:{n:04}", D, members[n % 6], f"{members[n % 6]} {text} {text}", symbol="S/PV.9100",
+                   speaker=f"Mr. {members[n % 6]}{n}", n=n) for n in range(1, 13)]
+    recs += [speech(f"sc:S/PV.9101:{n:04}", D, "SVN", f"The European Union {text}", symbol="S/PV.9101",
+                    behalf="European Union", speaker=f"Mr. Presidency{n}", n=n) for n in range(1, 6)]
+    write_by_year(settings.parquet_dir, "sc", recs)
+    idx = Indexer(settings, countries())
+    idx.index_all()
+    emb = HashingEmbedder(64)
+    embed_pending(settings, idx.index, idx.state, emb)
+    engine = Engine(settings, embedder=emb, today=date(2026, 10, 1))
+    query = "gaza ceasefire hostages humanitarian access"
+    for_eu = engine.search(query, Filters(groups=["eu"]), limit=8)
+    assert len(for_eu.records) == 8
+    assert sum(1 for r in for_eu.records if r["on_behalf_of"] == "European Union") == 2   # a quarter of 8
+    for_more = engine.search(query, Filters(groups=["eu"]), limit=16)
+    assert sum(1 for r in for_more.records if r["on_behalf_of"] == "European Union") == 4
+    # with no group asked for, the European Union is a group like any other: two of its statements at most
+    plain = engine.search(query, Filters(), limit=16)
+    assert sum(1 for r in plain.records if r["on_behalf_of"] == "European Union") == 2
+
+
+def test_the_soviet_unions_statements_filed_under_russia_are_the_ussrs(settings):
+    """Found in the audit run of 2 December 2026: "How did the Soviet Union and the United States talk about
+    disarmament in the General Debate in 1962?" found only the United States, because the corpus files the USSR's
+    statements under RUS, and a statement of 1956 by Mr. Shepilov was shown as the Russian Federation's."""
+    recs = [speech("gd:17:RUS", date(1962, 9, 1), "RUS", "The Soviet Union on general and complete disarmament.",
+                   source="gd", label="Russian Federation"),
+            speech("gd:17:USA", date(1962, 9, 1), "USA", "The United States on general and complete disarmament.",
+                   source="gd"),
+            speech("gd:78:RUS", date(2023, 9, 1), "RUS", "The Russian Federation on general and complete disarmament.",
+                   source="gd")]
+    write_by_year(settings.parquet_dir, "gd", recs)
+    idx = Indexer(settings, countries())
+    idx.index_all()
+    emb = HashingEmbedder(64)
+    embed_pending(settings, idx.index, idx.state, emb)
+    engine = Engine(settings, embedder=emb, today=date(2026, 12, 1))
+    in_1962 = Filters(countries=["SUN", "USA"], sources=["gd"], date_from=date(1962, 1, 1), date_to=date(1962, 12, 31))
+    res = engine.search("disarmament", in_1962, limit=8)
+    assert {(r["country_code"], r["country_name"]) for r in res.records} == {
+        ("SUN", "Union of Soviet Socialist Republics"), ("USA", "United States of America")}
+    assert "p5" in next(r for r in res.records if r["country_code"] == "SUN")["groups"]
+    # the Russian Federation's own statements are its own, and not the USSR's
+    assert [r["record_id"] for r in engine.search("disarmament", Filters(countries=["SUN"]), limit=8).records] == \
+        ["gd:17:RUS"]
+    assert [r["country_code"] for r in engine.search("disarmament", Filters(countries=["RUS"], date_from=date(
+        2000, 1, 1)), limit=8).records] == ["RUS"]

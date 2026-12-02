@@ -23,8 +23,15 @@ from wcs.adapters import get_embedder
 from wcs.config import Settings
 from wcs.index.lance import open_index
 from wcs.rank.composite import Candidate, RankParams, Scored, rank
-from wcs.rank.evidence import GROUP_BY, evidence_summary, own_statement_of, select_evidence
-from wcs.reference.countries import Countries, countries
+from wcs.rank.evidence import (
+    GROUP_BY,
+    GROUP_VOICES,
+    evidence_summary,
+    own_statement_of,
+    select_evidence,
+    voice_of,
+)
+from wcs.reference.countries import SOVIET_UNTIL, Countries, countries
 from wcs.sources.speech import canonical_group
 from wcs.store.parquet import read_records
 
@@ -74,7 +81,10 @@ def build_where(f: Filters) -> str:
     if f.date_to:
         clauses.append(f"date <= {date_lit(f.date_to)}")
     if f.countries:
-        clauses.append(f"country_code IN ({', '.join(sql_str(c) for c in f.countries)})")
+        clause = f"country_code IN ({', '.join(sql_str(c) for c in f.countries)})"
+        if "SUN" in f.countries:  # the USSR's statements as the corpus files them (Countries.seat_holder)
+            clause = f"({clause} OR (country_code = 'RUS' AND date < {date_lit(SOVIET_UNTIL)}))"
+        clauses.append(clause)
     if f.groups:
         clauses.append(f"array_has_any(groups, {sql_list(f.groups)})")
     kinds = [k for k in f.kinds if k in SPEAKER_KINDS]
@@ -193,6 +203,16 @@ class Engine:
                                if semantic else []))
         if named:
             lap("named")
+        # a group the question restricts speakers to, where the group speaks for itself ("the EU's line"): its own
+        # statements, searched for on their own, as a named State's are (docs/DECISIONS.md, 39). By words, which
+        # give the name of the group a statement was made for.
+        voices = [g for g in f.groups if g in GROUP_VOICES] if diversify else []
+        voice_hits: list[dict[str, Any]] = []
+        if voices:
+            own = where + " AND group_statement = true"
+            voice_hits = [h for h in self.index.search_words(query, own, int(r.get("candidates_bm25", 300)))
+                          if voice_of(h, voices)]
+            lap("voices")
         current_stages().mark("searched")  # for the record of the briefing being written, if one is
 
         cands: dict[str, Candidate] = {}
@@ -204,6 +224,7 @@ class Engine:
                               data={k: hit.get(k) for k in ("source", "year", "country_code", "entity_kind",
                                                             "participant", "group_statement", "groups")}
                               | {"passages": {}})
+                c.data["country_code"] = self.countries.seat_holder(c.data["country_code"], hit["date"])
                 c.data["groups"] = list(c.data["groups"] or [])
                 cands[hit["record_id"]] = c
             return c
@@ -232,6 +253,7 @@ class Engine:
         by_words(bm)
         for words, _ in named_hits:
             by_words(words)
+        by_words(voice_hits)
         by_meaning(vec_hits)
         for _, meaning in named_hits:
             by_meaning(meaning)
@@ -268,14 +290,18 @@ class Engine:
             # at most a quarter of the places for the named States, two each at most (as for any country), one
             # each at least
             named_each = min(per_country, max(1, limit // 4 // max(len(named), 1)))
+            # a quarter of the places for the groups' own statements, shared between them, two each at least
+            voice_each = max(per_country, limit // 4 // max(len(voices), 1)) if voices else 0
             head = scored[:cut]
             for code in named:  # a named State's best, wherever it ranks
                 head += [s for s in scored[cut:] if own_statement_of(s.candidate.data) == code][:named_each]
+            for key in voices:  # and a group's own
+                head += [s for s in scored[cut:] if voice_of(s.candidate.data, voices) == key][:voice_each]
             head.sort(key=lambda s: (-s.score, -s.relevance, s.candidate.record_id))  # in score order again
             top = select_evidence(head, limit, group_by=group_by if group_by in GROUP_BY else "region",
                                   max_per_speaker=per_speaker, max_per_country=per_country,
                                   min_relevance_ratio=float(r.get("min_relevance_ratio", 0.25)),
-                                  named=named, named_each=named_each)
+                                  named=named, named_each=named_each, voices=voices, voice_each=voice_each)
         else:
             top = scored[:limit]
         lap("select")
@@ -305,18 +331,22 @@ class Engine:
                 continue
             passage = s.candidate.data["passages"].get(s.candidate.best_passage_id or "") or \
                 extra.get(s.candidate.best_passage_id or "", {})
-            code = rec.get("country_code")
+            code = self.countries.seat_holder(rec.get("country_code"), rec["date"])
             out.append({
                 **{k: rec[k] for k in ("record_id", "source", "body", "date_precision", "session", "meeting",
                                        "symbol", "agenda", "speaker_name", "speaker_post", "speaker_role",
                                        "participant", "country_code", "country_label", "entity_kind",
                                        "on_behalf_of", "language", "ocr", "text", "url")},
                 "on_behalf_of": canonical_group(rec.get("on_behalf_of")),  # stored names, read the same way
+                # the USSR's statements filed under RUS are the USSR's, with its groups on the day
+                **({"country_code": code, "country_label": self.countries.name_on(code, rec["date"])}
+                   if code != rec.get("country_code") else {}),
                 "text_source": rec.get("text_source"),
                 "date": rec["date"].isoformat(),
                 "year": rec["date"].year,
                 "country_name": self.countries.name_on(code, rec["date"]) if code else rec.get("country_label"),
-                "groups": s.candidate.data.get("groups") or [],
+                "groups": (s.candidate.data.get("groups") or []) if code == rec.get("country_code") else
+                self.countries.groups_on(code, rec["date"]),
                 "heading": passage.get("heading"),
                 "excerpt": passage.get("text") or rec["text"][:1500],
                 "ranking": s.breakdown(),
