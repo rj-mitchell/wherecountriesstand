@@ -67,6 +67,7 @@ YEARS_COUNTED = 10
 FIRST_WORDS = 40
 VOTE_TITLE_MAX = 90  # characters of a resolution's title in a country's latest votes
 LIST_TITLE_MAX = 60  # and in its full list of votes
+
 DESCRIPTION_MAX = 160
 KEEP = 400  # countries whose statements and votes are kept once read (there are 204 pages)
 KINDS = COUNTRY_PAGE_KINDS
@@ -93,6 +94,11 @@ UNLISTED = (
     ("western-sahara", "Western Sahara", "A Non-Self-Governing Territory on the United Nations’ list. It is discussed "
                                          "in the records but does not speak or vote in them."),
 )
+
+
+def _ends(text: str) -> str:
+    """``text`` as a sentence in a list: with a full stop, unless it ends with one or was cut short ("…")."""
+    return text if text.endswith((".", "…", "?", "!")) else f"{text}."
 
 
 def search_path(place: str) -> str:
@@ -727,9 +733,10 @@ class CountryPages:
     @staticmethod
     def _council_line(v: CouncilVote, how: str, result: str, recorded_as: str | None = None) -> str:
         as_name = f" {e(recorded_as)}." if recorded_as else ""
+        about = f"{e(_ends(shorten(v.subject, VOTE_TITLE_MAX)))} " if not v.adopted and v.subject else ""
         return (f'<li><a href="{v.path}">{e(shorten(v.heading, VOTE_TITLE_MAX + 12))}</a>'
-                f'<span class="vote-index__meta">{e(long_date(v.on))}. Its vote: {COUNCIL_LABEL[how]}.{as_name} '
-                f"Result: {e(result)}.</span></li>")
+                f'<span class="vote-index__meta">{e(long_date(v.on))}. {about}Its vote: {COUNCIL_LABEL[how]}.'
+                f"{as_name} Result: {e(result)}.</span></li>")
 
     def _council(self, x: Entity) -> str:
         if not x.votes or not self.sat(x):
@@ -791,7 +798,7 @@ class CountryPages:
         if vetoed:
             parts.append(f'<h3 id="council-not-adopted">{title}</h3>{intro}<ul class="vote-index">' + "".join(
                 f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}. '
-                f"{e(v.agenda)}{'.' if v.agenda else ''} {e(self.council.result_line(v))}.</span></li>"
+                f"{e(v.subject)}{'.' if v.subject else ''} {e(self.council.result_line(v))}.</span></li>"
                 for v in vetoed) + "</ul>")
         if cast:
             parts.append(f'<p class="record-more"><a href="{x.council_path}">Every Security Council vote of '
@@ -833,7 +840,9 @@ class CountryPages:
             parts.append(f'<h2 id="year-{y}">{y}</h2><ul class="vote-index">' + "".join(
                 f'<li><a href="{v.path}">{e(shorten(v.heading, LIST_TITLE_MAX + 12))}</a> <span class="vote-index__meta">'
                 f"{e(long_date(v.on))}: {COUNCIL_LABEL[how]}."
-                + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "") + "</span></li>" for v, how in rows)
+                + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "")
+                + (f" {e(_ends(shorten(v.subject, LIST_TITLE_MAX)))}" if not v.adopted and v.subject else "")
+                + "</span></li>" for v, how in rows)
                 + "</ul>")
         parts.append(self.council._source())
         description = shorten(f"How {in_a_sentence(x.name)} voted in each of the Security Council’s {len(cast):,} "

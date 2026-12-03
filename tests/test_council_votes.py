@@ -315,6 +315,9 @@ def test_the_index_and_a_years_list(site):
     assert "S/2024/239: draft resolution not adopted" in failed and "S/RES/" not in failed
     assert "(China and the Russian Federation voted against)" in failed
     assert "Not adopted, having failed to obtain the required number of votes" in failed
+    # a draft says what it was about, as a resolution's title does: its agenda item
+    assert ('S/2024/239: draft resolution not adopted</a><span class="vote-index__meta">22 March 2024. The situation '
+            "in the Middle East, including the Palestinian question. Not adopted") in failed
     assert '<a href="/security-council-votes/2024.html">2024</a>' in page
     year = site.get("/security-council-votes/2024.html")
     assert year.status_code == 200 and title_of(year.text) == "Votes in the Security Council, 2024 | Where Countries Stand"
@@ -416,7 +419,10 @@ def test_country_pages_have_their_council_votes(site):
     full = site.get("/countries/dza/security-council-votes.html")
     assert full.status_code == 200
     assert title_of(full.text) == "Algeria: votes in the Security Council | Where Countries Stand"
-    assert '<h2 id="year-2024">2024</h2>' in full.text and "22 March 2024: Against." in words(full.text)
+    assert '<h2 id="year-2024">2024</h2>' in full.text and "22 March 2024: Against. The situation in the Middle East, " \
+        "including the… Adopted" in words(full.text)
+    assert "22 March 2024. The situation in the Middle East, including the Palestinian question. Its vote: Against." \
+        in words(page)
 
 
 # Briefings: Council votes as sources
@@ -488,6 +494,29 @@ def test_council_votes_that_tie_come_back_in_the_same_order_every_time(settings)
     assert runs == {("4077111", "draft:S/2025/115", "draft:S/2025/116", "draft:S/2025/114", "draft:S/2025/117",
                      "draft:S/2025/118")}
 
+
+
+def test_a_draft_symbol_broken_in_the_record_is_mended():
+    """The Security Council corpus breaks symbols over lines and misreads digits in scans: these made drafts "S/2002",
+    "S/2019", "S/2017" and "S/562" beside the real ones (an outside review, 3 December 2026)."""
+    from wcs.sources.vote_result import symbols_in
+
+    assert symbols_in("Members of the Council have before them document S/2002/ 1385, which contains") == \
+        ["S/2002/1385"]
+    assert symbols_in("the draft resolution (S/2017/\n172) submitted by") == ["S/2017/172"]
+    assert symbols_in("document S/2014/9l6, which contains the text of a draft resolution") == ["S/2014/916"]
+    assert symbols_in("document S/20lS/562, which contains the text of a draft") == ["S/2015/562"]
+    assert symbols_in("documents S/2019/186 and S/2019/ 190, which contain") == ["S/2019/186", "S/2019/190"]
+    # never a year taken for a symbol, and the old symbols as they were
+    assert symbols_in("the draft resolution contained in document S/2019/") == []
+    assert symbols_in("documents S/25693 and S/17354/Rev.1 and A/ES-11/L.1") == ["S/25693", "S/17354/Rev.1",
+                                                                                 "A/ES-11/L.1"]
+    text = ("The President: Members of the Council have before them document S/2002/ 1385, which contains the text of "
+            "a draft resolution. I shall put the draft resolution to the vote now. A vote was taken by show of hands. "
+            "The result of the voting is as follows: 12 votes in favour, one vote against and two abstentions. The "
+            "draft resolution has not been adopted owing to the negative vote of a permanent member of the Council.")
+    [v] = votes_in([Chunk(0, True, text, None)])
+    assert v.drafts == ["S/2002/1385"] and v.reason == "veto"
 
 
 def test_names_with_and_are_read_whole_and_untrusted_lists_name_no_member():

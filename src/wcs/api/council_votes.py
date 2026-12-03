@@ -122,6 +122,14 @@ class CouncilVote:
         return f"{self.name}: {self.what} not adopted"
 
     @property
+    def subject(self) -> str:
+        """What a vote was about, for a list: a resolution's title, or a draft's agenda item (or items) as the record
+        gives it."""
+        if self.adopted:
+            return self.title
+        return "; ".join(a.strip().rstrip(".") for a in self.agenda.split("|") if a.strip())
+
+    @property
     def page_title(self) -> str:
         if self.adopted:
             return f"{self.name}: {shorten(self.title, TITLE_SUBJECT_MAX)} | {SITE_NAME}"
@@ -302,8 +310,10 @@ class CouncilVotePages:
     # Pages
 
     def _line(self, v: CouncilVote) -> str:
+        # a draft's heading does not say what it was about, as a resolution's title does: its agenda item does
+        about = f"{e(v.subject)}. " if not v.adopted and v.subject else ""
         return (f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}. '
-                f"{e(self.result_line(v))}.</span></li>")
+                f"{about}{e(self.result_line(v))}.</span></li>")
 
     def index(self) -> str:
         cat = self.catalog()

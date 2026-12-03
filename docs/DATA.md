@@ -112,6 +112,10 @@ Looked at on 22 November 2026 (version 7 of the voting data, 16 October 2026):
   in brackets only the members against or abstaining; each member's vote is in the letter's annexes, which are not
   read. Read from the UN's PDFs, a few lists lose lines at the foot of a page (S/PV.9786, where the names in favour
   are carried into the next speech), and the 1993 and 1994 records are scans.
+* The corpus's text breaks a draft's symbol over a line ("S/2017/" and "172") or after its slash ("S/2002/ 1385"),
+  and its scans give letters for digits ("S/2014/9l6", "S/20lS/562"). Until 3 December 2026 these were read as drafts
+  of their own ("S/2017", "S/2002", "S/562"), beside the draft the list of vetoes names; they are now mended before
+  they are read (`wcs.sources.vote_result.symbols_in`).
 * Checked here against the UN's own PDFs of the meetings from 25 February 2022 to 30 October 2026 that the list
   names (23 lines, 24 vetoes, the oral amendment of 2023 among them): every one found, with the same permanent
   members against; one list incomplete (S/PV.9786, above). Twelve drafts and amendments that failed for want of

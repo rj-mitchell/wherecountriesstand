@@ -52,7 +52,8 @@ DEFAULT_VETO_LIST = "https://research.un.org/en/docs/sc/quick/veto"
 VETO_FRAME = "https://ydsftksff8.execute-api.us-east-1.amazonaws.com/dev/render_meeting_veto/sc_veto_list/EN"
 USER_AGENT = "WhereCountriesStand/0.1 (independent research; https://github.com/rj-mitchell/wherecountriesstand)"
 MAX_FETCH = 40          # records read again from the UN's PDFs in one run
-VERSION = 2             # of how the drafts are read: a higher one reads every meeting again (2: whole names)
+VERSION = 3             # of how the drafts are read: a higher one reads every meeting again (2: whole names;
+                        # 3: symbols broken over a line or misread from a scan are mended)
 BODY = "Security Council"
 # the permanent members as the list of vetoes names them
 P5_LABELS = {"ussr": "SUN", "usa": "USA", "united states": "USA", "united states of america": "USA", "uk": "GBR",

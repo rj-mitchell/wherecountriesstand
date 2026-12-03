@@ -43,9 +43,24 @@ WHAT = (r"(?P<what>draft\s+resolution|proposed\s+(?:oral\s+)?amendments?|draft\s
         r"draft\s+decision|proposal|motion|draft\s+text|text)")
 # document symbols of drafts: Security Council (S/2024/239, S/25693, S/17354/Rev.1) and General Assembly
 # (A/80/L.12, A/ES-11/L.7, A/S-27/L.1/Rev.1)
-SYMBOL = (r"(?:S/\d{4}/\d{1,4}|S/\d{3,5}|A/(?:ES-\d{1,2}/|S-\d{1,2}/)?(?:\d{1,3}/)?L\.\d{1,3})"
+# An old-style symbol (S/25693) is never the start of a new one ("S/2019/" with its number on the next line).
+SYMBOL = (r"(?:S/\d{4}/\d{1,4}|S/\d{3,5}(?!\d|\s*/(?!Rev|Add|Corr))|A/(?:ES-\d{1,2}/|S-\d{1,2}/)?(?:\d{1,3}/)?L\.\d{1,3})"
           r"(?:/Rev\.\d)?(?:/Add\.\d)?(?:/Corr\.\d)?")
 SYMBOL_RE = re.compile(SYMBOL)
+# A Security Council symbol as the corpus's text can give it: broken after a slash ("S/2002/ 1385", "S/2017/" and
+# "172" on the next line) or with letters for digits from a scan ("S/2014/9l6", "S/20lS/562"). These made drafts
+# "S/2002", "S/2019" and "S/562" beside the real ones (found by an outside review on 3 December 2026).
+_BROKEN_SYMBOL = re.compile(r"\bS\s*/\s*(?P<y>[12][\dlIOS]{3})\s*/\s*(?P<n>[\dlIOS]{1,4})(?![\w/])")
+_DIGITS = str.maketrans("lIOS", "1105")
+
+
+def symbols_in(text: str) -> list[str]:
+    """The documents' symbols in ``text``, in order and once each, with broken Security Council symbols mended."""
+    def mend(m: re.Match) -> str:
+        y, n = m.group("y").translate(_DIGITS), m.group("n").translate(_DIGITS)
+        return f"S/{y}/{n}" if 1946 <= int(y) <= 2100 and not n.startswith("0") else m.group(0)
+
+    return list(dict.fromkeys(SYMBOL_RE.findall(_BROKEN_SYMBOL.sub(mend, text))))
 DRAFT_WORDS = re.compile(r"draft resolution|amendment|draft decision|draft text", re.I)
 
 # "A vote was taken by show of hands." (Security Council), "A recorded vote was taken." (General Assembly)
@@ -183,7 +198,7 @@ def _drafts_before(chunks: list[Chunk], start: tuple[int, int], end: tuple[int, 
         for sentence in re.split(r"(?<=[.:;])\s+(?=[A-Z“\"])", text):
             if not DRAFT_WORDS.search(sentence):
                 continue
-            symbols = list(dict.fromkeys(SYMBOL_RE.findall(sentence)))
+            symbols = symbols_in(sentence)
             if symbols:
                 kind = DRAFT_WORDS.findall(sentence)[-1].lower()
                 found.append(("|".join(symbols), kind))
@@ -243,7 +258,7 @@ def votes_in(chunks: list[Chunk]) -> list[Vote]:
         drafts, kind = _drafts_before(chunks, prev, (lists_chunk, lists_at) if lists_chunk is not None else (ci, s))
         label = None
         if form == "adopted_by":
-            own = SYMBOL_RE.findall(m.group("label") or "")
+            own = symbols_in(m.group("label") or "")
             if own:
                 drafts = own
             elif (lab := re.sub(r",?\s*as\s+a\s+whole,?", "", m.group("label") or "").strip(" ,")) and \
