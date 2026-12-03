@@ -972,3 +972,62 @@ question's subject first and then the latest, over the whole record when the que
 vetoes is short and goes back to 1946; "ever" and "always" ask for all of it), and within its dates when it gives
 them. They come first among the votes, after a vote the question names by its symbol. `VoteFinder.vetoes` in
 `src/wcs/votes.py`, and `Pipeline.find`.
+
+## 41. After the UX audit of December 2026 (awaiting the owner's confirmation)
+
+Made 3 December 2026, after an outside review of the site's pages (a UX audit of the six sites of the family, read
+against the family's glossary), for the owner to confirm or change. Each change is what a reader sees; the record
+itself is not changed, and quotations stay as the UN's records have them.
+
+- **Reading the UN's PDFs** (`sources/pdftext.py`, `sources/verbatim.py`, parser version 4): pieces of two lines
+  that the PDF interleaves are read top to bottom; a hyphen at a line's end is kept or dropped by what the same
+  record writes elsewhere; no space is put inside a word whose letters are set a little apart, or before a closing
+  bracket ("S/2026/431 )"). Records read by the site's own parser are read again at the next update (VALIDATION.md,
+  "Words and lines").
+- **A group's statement** is the group the speaker speaks for, not one whose statement they align with (the Baltic
+  States, not the European Union) (`sources/speech.py`). The Security Council corpus's statements need
+  `wcs ingest-sc` again for this.
+- **Security Council drafts**: a symbol the record breaks across a line or misreads ("S/2014/9l6") is mended; a
+  draft not adopted says what it was about, on the lists and the country pages; two permanent members voting
+  against are "China and the Russian Federation".
+- **The checks**: a sentence saying what kind of text a source is ("The text is as prepared for delivery, not the
+  official record.") is not marked as having no source.
+- **The reading of a question** is never shown as an order ("Finding statements ..."), and a topic's page does not
+  show it.
+- **A saved briefing's page** (`/b/<id>`) shows the briefing first, under its title as the page's heading, then
+  the question box, as Where MPs Stand and Where Councils Stand do; a topic's briefing is labelled with its topic
+  and offers no question to Where MPs Stand, as on the topic's page (decision 27); its description is the site's
+  own words with the date, never the question (decision 7).
+- **Explanations of vote** give each country's own vote beside its name ("China (abstained)"); a group's
+  explanation has none.
+- **A speaker's country** follows a comma where the country's name has its own brackets ("Mr. Schoof, for
+  Netherlands (Kingdom of the)").
+- **Smaller changes**: no full stop after the banner's "Report a problem"; the If you're named page says country
+  pages show statements, and links the charity's corrections page; the General Debate corpus's byte order mark is
+  dropped (`wcs ingest-gd` again for texts already read); China's seat note sits with the latest votes it is about;
+  the home page's example asks about the 2025 General Debate, and says why the General Assembly's debates end about a
+  year earlier; the press page lists the same five sources as the home page and says "Mark (SVG)"; the privacy
+  notice's heading is "Legal basis", as the glossary has it; the accessibility statement claims 400% zoom, which
+  `scripts/a11y.mjs` now checks at 320 pixels; the corrections log shows the owner's notes with curly apostrophes;
+  the countries' index has a box to find a country, which also knows the other names in `data_static/aliases.csv`
+  ("Turkey", "North Korea"), shown by its script (`countries.js`) and hidden without one.
+
+Not changed, as the owner's decisions say otherwise or it is the owner's to decide:
+
+- Votes in the menu (decision 34: "The owner approved this site's menu: Ask, Topics, Countries, About").
+- The examples and topics above the checking panel on the home page (decision 33: the panel "now comes straight
+  after the box").
+- Three choices in a country's question box (decision 33: "Three choices there would need a script or a new kind of
+  address, which is for the owner to decide").
+- Addresses without `.html` (decisions 26, 29 and 30 make the `.html` address the one address and send the other
+  forms to it).
+- The same question on Where MPs Stand from a topic's page (decision 27).
+- The chip's hidden words ". Show the passage" (decision 25: an `aria-label` fails WCAG 2.5.3).
+- A question in a saved briefing's title or description (decision 7).
+- Collapsing or paging a country's full list of votes, a label "Briefing written by AI" above the check strip (the
+  reading line already says "written by AI"), colons for the AI's section labels (the briefing instructions' own
+  example has a dash, `rag/prompts.py`; a change there needs a live evaluation), and the test briefings in the
+  corrections log: for the owner.
+- "4.20am UTC": the family's own documents write times this way (OPERATIONS.md).
+- "and the and the" in the title of A/RES/79/135 is the UN Digital Library's voting record's own; the resolution's
+  catalogue record is right.

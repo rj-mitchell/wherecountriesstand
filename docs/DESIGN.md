@@ -340,7 +340,10 @@ with a pulsing dot beside it so that something always moves while the site is wo
 each stage once, and the counts once, in words, at the end; the moving numbers are hidden from screen readers. With
 reduced motion the stages are the same, without movement. No stage waits for an animation: each starts when its
 event arrives, and the cards still being dealt are laid down at once when the next event comes. A saved briefing
-(`/b/<id>`) opens finished, with no wait.
+(`/b/<id>`) opens finished, with no wait. On its own page it comes first, under the page's heading, which is its
+title ("Briefing from UN records, [date]"), and the question box follows it, as on Where MPs Stand and Where
+Councils Stand; a topic's briefing is labelled "Topic briefing, [the topic]:", linked to the topic's page, where a
+reader's is labelled "A reader asked:" (decision 41).
 
 ## The home page's proof
 
