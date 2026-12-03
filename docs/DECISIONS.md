@@ -1031,3 +1031,9 @@ Not changed, as the owner's decisions say otherwise or it is the owner's to deci
 - "4.20am UTC": the family's own documents write times this way (OPERATIONS.md).
 - "and the and the" in the title of A/RES/79/135 is the UN Digital Library's voting record's own; the resolution's
   catalogue record is right.
+
+## 42. Family kit 2.6.0
+
+Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
+shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
+Games). CI's kit job names 2.6.0.
