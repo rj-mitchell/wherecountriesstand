@@ -961,3 +961,16 @@ def test_the_home_page_keeps_its_own_words_if_the_record_cannot_be_read(indexed,
     home = api.get("/")
     assert home.status_code == 200
     assert "<dt>General Debate</dt><dd>from 1946</dd>" in home.text and "could not be loaded" not in home.text
+
+
+def test_each_example_question_asks_what_it_says():
+    """Each example on the home page links to the question it shows, and the General Debate it names is one the record
+    holds in full (the 2025 debate, after the UX audit of December 2026)."""
+    from urllib.parse import parse_qs, urlsplit
+
+    home = (SITE / "index.html").read_text()
+    examples = re.findall(r'<li><a href="(/\?q=[^"]+)">([^<]+)</a></li>', home[home.index('id="examples"'):])
+    assert len(examples) == 5
+    for href, text in examples:
+        assert parse_qs(urlsplit(href).query)["q"] == [text], text
+    assert "What did countries say about artificial intelligence in the 2025 General Debate?" in dict(examples).values()
