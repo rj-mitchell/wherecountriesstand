@@ -511,6 +511,20 @@ def without_the_stamp(value):
     return value
 
 
+def without_the_topic(saved):
+    """A saved briefing as the API gives it, with the key added after the UX audit of December 2026 (decision 41)
+    taken out: ``topic``, the topic a weekly briefing was written for, so its page can label it; null for a
+    reader's question, which every briefing recorded here is."""
+    if isinstance(saved, dict) and "events" in saved and "question" in saved:
+        assert saved.get("topic", "absent") is None
+        return {k: v for k, v in saved.items() if k != "topic"}
+    if isinstance(saved, dict):
+        return {k: without_the_topic(v) for k, v in saved.items()}
+    if isinstance(saved, list):
+        return [without_the_topic(v) for v in saved]
+    return saved
+
+
 def unstamped_events(body):
     return [without_the_stamp(e) for e in shared.events_of(body)]
 
@@ -639,7 +653,7 @@ def test_the_real_pipeline_sends_and_writes_what_it_did(name, small_index, tmp_p
         # every byte, once the stamp is taken out of the text as it was sent
         assert body.replace(f', "rules": {RULES_VERSION}}}', "}") == was_body
     assert unstamped_rows(now["rows"]) == unstamped_rows(before["rows"])
-    assert without_the_stamp(now["saved"]) == before["saved"] and now["search"] == before["search"]
+    assert without_the_topic(without_the_stamp(now["saved"])) == before["saved"] and now["search"] == before["search"]
     assert now["status"] == before["status"]
     written = sum(1 for _, body in now["sent"] for e in shared.events_of(body)
                   if isinstance(e, dict) and e.get("type") == "final" and (e.get("answer") or {}).get("quotes_total")
@@ -890,6 +904,8 @@ def test_reports_statements_and_the_owners_commands_answer_as_they_did(tmp_path,
                 assert step["og_title"] == [step["title"].replace("<title>", '<meta property="og:title" content="')
                                             .replace(" | Where Countries Stand</title>", '">')]
                 was = {**was, "title": step["title"], "og_title": step["og_title"]}
+            if isinstance(step.get("json"), dict) and "topic" in step["json"] and "topic" not in (was.get("json") or {}):
+                step = {**step, "json": without_the_topic(step["json"])}  # decision 41
             detail = (was.get("json") or {}).get("detail") if isinstance(was.get("json"), dict) else None
             if isinstance(detail, str) and detail in VOTE_PAGES_TOO:
                 was = {**was, "json": {**was["json"], "detail": VOTE_PAGES_TOO[detail]}}
