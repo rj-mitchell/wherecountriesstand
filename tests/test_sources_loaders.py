@@ -38,6 +38,25 @@ def test_group_statements():
     assert on_behalf_of("I have the honour to speak on behalf of the Group.") == "a group not named in this statement"
 
 
+def test_a_group_the_speaker_aligns_with_is_not_theirs():
+    """Found by an outside review on 3 December 2026: the Baltic States' statements were attributed to the European
+    Union, whose statement they aligned with (S/PV.9660, S/PV.9767, S/PV.9816)."""
+    assert on_behalf_of("I have the honour to speak behalf of the three Baltic States — Estonia, Latvia and my own "
+                        "country, Lithuania. We align ourselves with the statement made on behalf of the European "
+                        "Union.") == "Baltic States"
+    assert on_behalf_of("I am addressing the Security Council on behalf of the three Baltic States of Estonia, "
+                        "Lithuania and my own country, Latvia. We align ourselves with the statement to be delivered "
+                        "on behalf of the European Union.") == "Baltic States"
+    assert on_behalf_of("I have the honour to speak on behalf of the Baltic States, and we align ourselves with the "
+                        "statement to be delivered on behalf of the European Union.") == "Baltic States"
+    assert on_behalf_of("We align ourselves with the statement delivered on behalf of the European Union. I would "
+                        "like to add some remarks in my national capacity.") is None
+    assert on_behalf_of("My delegation supports the statement made on behalf of the Group of 77 and China.") is None
+    assert on_behalf_of("I make this statement on behalf of the Group of 77 and China.") == "Group of 77 and China"
+    assert on_behalf_of("I have the honour to speak on behalf of the Nordic-Baltic countries — Denmark, Finland, "
+                        "Iceland.") == "Nordic-Baltic countries"
+
+
 def test_national_capacity():
     assert in_national_capacity("I shall now make a statement in my capacity as the representative of the United "
                                 "Kingdom.")
