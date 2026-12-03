@@ -97,6 +97,18 @@ def test_a_topic_list_with_a_mistake_stops_the_site(tmp_path):
 # The page, written on the server
 
 
+def test_a_country_name_with_its_own_brackets_is_not_put_in_more():
+    """A source's speaker is "Mr. Kimani (Kenya)", as the record has it, but "Mr. Schoof, for Netherlands (Kingdom of
+    the)", not "Mr. Schoof (Netherlands (Kingdom of the))"; web/site/app.js writes the sources list the same way."""
+    base = {"n": 1, "kind": "speech", "body": "Security Council", "meeting": "10000th meeting", "date": "2026-03-12",
+            "symbol": "S/PV.10000", "speaker_name": "Mr. Kimani", "country_name": "Kenya", "text": "We agree."}
+    assert "<b>Mr. Kimani</b> (Kenya):" in B.to_html(B.source_card(base))
+    nl = B.to_html(B.source_card({**base, "speaker_name": "Mr. Schoof", "country_name": "Netherlands (Kingdom of the)"}))
+    assert "<b>Mr. Schoof</b>, for Netherlands (Kingdom of the):" in nl and "((" not in nl and "))" not in nl
+    script = (ROOT / "web" / "site" / "app.js").read_text()
+    assert 'who.push(s.country_name.includes("(") ? `, for ${s.country_name}` : ` (${s.country_name})`);' in script
+
+
 def test_the_server_writes_the_briefing_as_the_page_script_does():
     """What web/tests/briefing.test.js renders with the script and compares: the strip, the text and the check
     details, for kGfKBI3cRLw as shown and for the made-up briefing with every kind of mark."""

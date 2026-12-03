@@ -168,7 +168,8 @@ function sourceCard(s) {
     .map((line) => line.filter(Boolean).join(", ")).filter(Boolean)
     .flatMap((line, i) => (i ? [el("br"), line] : [line]));
   const who = [el("b", {}, s.speaker_name || "Speaker")];
-  if (s.country_name) who.push(` (${s.country_name})`);
+  // "Mr. Kimani (Kenya)", as the record has it; a name with its own brackets is not put in more
+  if (s.country_name) who.push(s.country_name.includes("(") ? `, for ${s.country_name}` : ` (${s.country_name})`);
   if (s.on_behalf_of) who.push(`, on behalf of the ${s.on_behalf_of}`);
   if (s.language) who.push(" ", el("i", {}, `(spoke in ${s.language})`));
   who.push(":");
