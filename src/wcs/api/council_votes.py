@@ -438,7 +438,10 @@ class CouncilVotePages:
                 if v.source == "veto list" else "")))
         if v.vetoed_by:
             facts.append(("Permanent members voting against" if len(v.vetoed_by) > 1 else
-                          "Permanent member voting against", self.vetoed_names(v, sentence=False)))
+                          "Permanent member voting against",
+                          # one name stands alone, as in the lists; two or more are a phrase: "China and the Russian
+                          # Federation"
+                          self.vetoed_names(v, sentence=len(v.vetoed_by) > 1)))
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{year_path}">{v.on.year}</a></p>',
                  f"<h1>{e(v.heading)}</h1>", f'<p class="wts-lede">{e(self.lede(v))}</p>',
                  '<div class="vote-layout"><div class="vote-main">',

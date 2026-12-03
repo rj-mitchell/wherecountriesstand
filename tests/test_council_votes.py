@@ -264,7 +264,7 @@ def test_a_vetoed_draft_has_a_page_with_the_records_words(site):
     text = words(page)
     assert "“The draft resolution received 11 votes in favour, 3 against and 1 abstention. The draft resolution was " \
            "not adopted, owing to the negative vote of a permanent member of the Council.” (the meeting record)" in text
-    assert "Permanent members voting against China and Russian Federation" in text
+    assert "Permanent members voting against China and the Russian Federation" in text
     assert "(China and the Russian Federation voted against)" in text and "commonly called a veto" in text
     assert "22 March 2024" in text and "9584th meeting" in text
     assert "The situation in the Middle East, including the Palestinian question" in text
