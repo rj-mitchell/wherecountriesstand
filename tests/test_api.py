@@ -670,7 +670,7 @@ def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     for page in ("/", "/about.html", "/corrections.html", "/privacy.html", "/accessibility.html", "/missing"):
         assert ('<strong class="wts-phase__tag">Alpha</strong> This site is new and still being tested. '
-                '<a href="/corrections.html#report">Report a problem</a>.') in " ".join(api.get(page).text.split()), page
+                '<a href="/corrections.html#report">Report a problem</a></p>') in " ".join(api.get(page).text.split()), page
     assert 'id="report"' in api.get("/corrections.html").text
     assert "<noscript>" in api.get("/").text
 
