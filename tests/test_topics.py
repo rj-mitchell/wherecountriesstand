@@ -142,6 +142,8 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     assert t.question in page
     assert f"Briefing of {long_date(b.created_at)}, written by AI from the sources below, from the UN’s records up " \
            "to 20 November 2026." in page
+    # not the model's reading of the question, which the topic's own dates and bodies are laid over
+    assert 'id="interpretation"' not in page
     # the strip, the chips, the record's quotations, the marks, the details and the sources, all in the HTML
     main = page[page.index("<main"):page.index("</main>")]
     assert '<h2 class="wts-check__title" id="check-title">Checked against the UN record</h2>' in main

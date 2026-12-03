@@ -222,8 +222,10 @@ class TopicPages:
             '<div class="result__head">',
             f'<h1 id="question">{e(t.title)}</h1>',
             f'<p class="topic__question">The question asked every week: {e(t.question)}</p>',
-            f'<p class="reading"><span id="today">{e(reading)}</span> '
-            f'<span id="interpretation">{e(plan.get("interpretation") or "")}</span></p>',
+            # not the model's reading of the question, which a reader's briefing shows: the topic's own dates and bodies
+            # are laid over it, so it can say other than the filters do, and the question is shown above. An outside
+            # review of 3 December 2026 read one ("Find statements by countries and groups on ...") as a leaked prompt.
+            f'<p class="reading"><span id="today">{e(reading)}</span></p>',
             "</div>",
             '<aside class="result__side wts-panel" aria-labelledby="filters-head">',
             '<h2 id="filters-head">Filters used</h2>',

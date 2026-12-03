@@ -267,6 +267,19 @@ def as_saved(blocks, quotation="it has failed"):
     return answer
 
 
+def test_the_reading_of_a_question_is_a_description_never_an_order():
+    """An outside review of 3 December 2026 read "Find statements by countries and groups on ..." as a leaked prompt."""
+    from wcs.rag.query_parse import described
+
+    assert described("Find statements by countries and groups on Israel, Gaza and the question of Palestine from "
+                     "2022 to today.") == ("Finding statements by countries and groups on Israel, Gaza and the "
+                                           "question of Palestine from 2022 to today.")
+    assert described("Look for votes on Gaza since 2023.") == "Looking for votes on Gaza since 2023."
+    for kept in ("Searching UN statements from 2022 onwards.", "Statements on climate finance since 2020.",
+                 "Findings of the Council since 2020.", ""):
+        assert described(kept) == kept
+
+
 def test_a_sentence_saying_what_kind_of_text_a_source_is_is_no_point_to_check():
     """An outside review of 3 December 2026: "The text is as prepared for delivery, not the official record." was
     marked as having no source, though it repeats what the source's own label says (decision 12)."""

@@ -376,6 +376,23 @@ Rules:
 - interpretation: one plain sentence describing the filters you chose, in British English."""
 
 
+# The reading is shown to the reader as the site's description of what it searched for, never as an instruction: the
+# model sometimes writes it as one ("Find statements by countries and groups on ...", seen on a topic page by an
+# outside review of 3 December 2026), which reads as a leaked prompt.
+_ORDERS = {"find": "Finding", "search": "Searching", "look": "Looking", "retrieve": "Retrieving", "show": "Showing",
+           "identify": "Identifying", "list": "Listing", "gather": "Gathering", "collect": "Collecting",
+           "compare": "Comparing", "summarise": "Summarising", "summarize": "Summarising", "get": "Getting"}
+
+
+def described(reading: str) -> str:
+    """The model's reading of a question as a description: an opening order ("Find ...") becomes what is being done
+    ("Finding ...")."""
+    m = re.match(r"\s*(\w+)\b", reading or "")
+    if not m or m.group(1).lower() not in _ORDERS or m.group(1)[:1].islower():
+        return reading
+    return _ORDERS[m.group(1).lower()] + reading[m.end():]
+
+
 def parse_model(settings) -> str:
     return settings.answer.get("query_parse_model") or settings.answer.get("model", "claude-sonnet-5-5")
 
@@ -404,7 +421,7 @@ def parse_with_model(client: ModelClient, settings, question: str, countries: Co
                         sources=sorted(set(p.sources)), countries=codes,
                         groups=[g for g in p.groups if g in GROUP_KEYS]),
         wants_votes=p.wants_votes,
-        interpretation=p.interpretation,
+        interpretation=described(p.interpretation),
         parser="model",
         group_by=p.group_by,
         unresolved_countries=unresolved,
