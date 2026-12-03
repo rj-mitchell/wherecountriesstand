@@ -316,5 +316,8 @@ def test_both_notices_say_what_the_code_does_after_the_privacy_audit():
                 "the question contains someone’s personal details, when the question is left out.") in page
         assert "processed in the public interest" not in page and "(UK GDPR Article 9(2)(e))" in page
         assert "<h2>Complaints</h2>" in html and html.count("ico.org.uk") == 1, path.name
+        # the family's heading (family/GLOSSARY.md, "The privacy page"), which "Your rights" refers to
+        assert "<h2>Legal basis</h2>" in html and "(see “Legal basis”)" in html, path.name
+        assert "Legal basis and how long it is kept" not in html, path.name
         assert "Information Commissioner" not in page and "Information Commission (the ICO)" in page
         assert "Hostkey, in a London data centre" in page and "by Backblaze, in Amsterdam" in page
