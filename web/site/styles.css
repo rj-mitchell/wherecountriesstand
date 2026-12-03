@@ -287,6 +287,9 @@ body { overflow-wrap: break-word; }
 .country-jump .session-index { display: block; columns: 14rem; column-gap: 2rem; }
 .country-list { margin: 0 0 1.5rem; padding: 0; list-style: none; columns: 15rem; column-gap: 2rem; }
 .country-list li { break-inside: avoid; padding-block: 0.2rem; border-block-end: 1px solid var(--rule-faint); }
+.country-filter { display: grid; gap: 0.4rem; max-width: 30rem; margin: 0 0 1.5rem; }  /* countries.js */
+.country-filter[hidden] { display: none; }
+.country-filter__hint { margin: 0; font-size: 0.9375rem; color: var(--ink-muted); }
 .country-list__status { color: var(--ink-muted); font-size: 1rem; }
 @media (max-width: 30rem) {
   .country-list { columns: 9rem; column-gap: 1.25rem; font-size: 1rem; }

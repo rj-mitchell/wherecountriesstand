@@ -82,6 +82,8 @@ class Countries:
         self._labels: dict[str, str] = {}
         self._memberships: dict[str, list[tuple[str, date, date]]] = {}
         self.group_labels: dict[str, str] = {}
+        # the other names aliases.csv gives each country ("Turkey", "North Korea"), as written there
+        self.also_known_as: dict[str, list[str]] = {}
         self._load()
 
     def _rows(self, name: str) -> list[dict[str, str]]:
@@ -123,6 +125,7 @@ class Countries:
                 self._labels.setdefault(norm(name), "DEU" if code == "GER" else code)
         for r in self._rows("aliases.csv"):
             self._labels[norm(r["label"])] = r["code"]
+            self.also_known_as.setdefault(r["code"], []).append(r["label"])
         for r in self._rows("memberships.csv"):
             self._memberships.setdefault(r["code"], []).append(
                 (r["group"], _date(r["valid_from"]) or date.min, _date(r["valid_to"]) or FAR_FUTURE))

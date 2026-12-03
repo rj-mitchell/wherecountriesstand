@@ -310,8 +310,8 @@ def test_the_index_lists_every_place_with_a_page(site):
     assert title_of(page) == "Countries in the record | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Countries in the record</h1>"]
     az = page[page.index('id="a-z"'):page.index('id="regions"')]
-    assert az.count("<li>") == 195
-    assert '<li><a href="/countries/pse.html">State of Palestine</a><span class="country-list__status">, non-member ' \
+    assert len(re.findall(r"<li[ >]", az)) == 195
+    assert '<li data-also="Palestine (State of)"><a href="/countries/pse.html">State of Palestine</a><span class="country-list__status">, non-member ' \
            "observer State</span></li>" in az  # the status in words, not by colour
     assert '<a href="/countries/sun.html">' not in az and '<a href="/countries/xkx.html">' not in az
     for region in ("africa", "americas", "asia", "europe", "oceania"):
@@ -319,9 +319,9 @@ def test_the_index_lists_every_place_with_a_page(site):
     europe = page[page.index('id="region-europe"'):page.index('id="region-oceania"')]
     assert '<a href="/countries/ita.html">Italy</a>' in europe and "/countries/ken.html" not in europe
     former = page[page.index('id="former"'):page.index('id="others"')]
-    assert former.count("<li>") == 8
-    assert ('<li><a href="/countries/sun.html">Union of Soviet Socialist Republics</a><span class="country-list__status">'
-            ", 1945 to 1991</span></li>") in former
+    assert len(re.findall(r"<li[ >]", former)) == 8
+    assert ('<li data-also="Soviet Union; USSR"><a href="/countries/sun.html">Union of Soviet Socialist Republics</a>'
+            '<span class="country-list__status">, 1945 to 1991</span></li>') in former
     assert page.index('id="former"') < page.index('id="others"') < page.index('id="no-page"')
     assert "implies no view on any place’s status" in page
     # in the menu, after Topics; the footer keeps the family's six links
@@ -330,6 +330,27 @@ def test_the_index_lists_every_place_with_a_page(site):
         "/", "/topics.html", "/countries.html", "/about.html"]
     assert '<a href="/countries.html" aria-current="page">Countries</a>' in page
     assert '<a href="/countries.html">Countries in the record</a>' in site.get("/").text
+
+
+def test_the_index_has_a_filter_box_that_knows_other_names(site):
+    """A box to find a country (the UX audit of December 2026), shown by its script, which narrows the A to Z list, the
+    former Member States and Kosovo to the places whose name, or another name the record uses for them
+    (data_static/aliases.csv), matches. Without a script it stays hidden and the lists are whole."""
+    page = site.get("/countries.html").text
+    az = page[page.index('id="a-z"'):page.index('id="regions"')]
+    assert '<div class="country-filter" id="country-filter" hidden>' in az
+    assert '<label class="wts-label" for="country-q">Find a country</label>' in az
+    assert 'role="status">Type a name, such as Turkey or North Korea' in az
+    assert '<li data-also="Turkey"><a href="/countries/tur.html">Türkiye</a></li>' in az
+    assert '<li data-also="North Korea"><a href="/countries/prk.html">' in az
+    # a name already in the UN's ("Russia" in "Russian Federation") and a bare code ("GER") are not repeated
+    assert '<li><a href="/countries/rus.html">Russian Federation</a></li>' in az
+    assert '<li><a href="/countries/deu.html">Germany</a></li>' in az
+    assert page.count("<ul class=\"country-list\" data-filtered>") == 3  # A to Z, former, others; not the regions
+    assert re.search(r'<script src="/countries\.js\?v=[0-9a-f]{12}" defer></script>', page)
+    script = (Path(__file__).parents[1] / "web" / "site" / "countries.js").read_text()
+    assert 'document.querySelectorAll("ul[data-filtered] > li")' in script and "box.hidden = false;" in script
+    assert "No place with a page matches. Places with no page of their own are listed at the end." in script
 
 
 def test_the_places_with_no_page_have_a_sentence_and_a_search(site):

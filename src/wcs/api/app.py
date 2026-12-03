@@ -1119,7 +1119,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     @app.api_route(COUNTRIES_INDEX, methods=["GET", "HEAD"], include_in_schema=False)
     def countries_index(request: Request):
-        return html_page(country_pages.index().replace(SITE_MARK, site_url(settings, request)))
+        # its filter box's script, added here, carries its hash as every page's scripts do
+        return html_page(versioned(country_pages.index(), versions).replace(SITE_MARK, site_url(settings, request)))
 
     def countries_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, COUNTRIES_INDEX)

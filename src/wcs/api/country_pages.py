@@ -55,7 +55,7 @@ from wcs.api.votes import (
     statements_html,
 )
 from wcs.rag.sources import VOTE_LABEL
-from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country
+from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country, norm
 
 INDEX_PATH = "/countries.html"
 INDEX_NAME = "Countries in the record"
@@ -471,7 +471,13 @@ class CountryPages:
             elif x.kind == "former_member_state" and x.country.valid_from and x.country.valid_to:
                 status = (f'<span class="country-list__status">, {x.country.valid_from.year} to '
                           f"{x.country.valid_to.year}</span>")
-            return f'<li><a href="{x.path}">{e(x.name)}</a>{status}</li>'
+            # the other names the record uses for it (data_static/aliases.csv), for the filter box (countries.js):
+            # "Turkey" finds Türkiye, "North Korea" the Democratic People's Republic of Korea
+            name = norm(x.name)
+            also = sorted({a for a in self.countries.also_known_as.get(x.code, [])
+                           if not re.fullmatch(r"[A-Z]{3}", a) and norm(a) not in name})  # not a code ("GER")
+            data = f' data-also="{e("; ".join(also))}"' if also else ""
+            return f'<li{data}><a href="{x.path}">{e(x.name)}</a>{status}</li>'
 
         regions = [(key, name) for name, key in REGIONS.items()]
         jumps = [("a-z", "A to Z"), *((f"region-{key.split(':')[1]}", name) for key, name in regions),
@@ -487,7 +493,15 @@ class CountryPages:
                  '<nav class="country-jump" aria-label="On this page"><ul>'
                  + "".join(f'<li><a href="#{anchor}">{e(name)}</a></li>' for anchor, name in jumps) + "</ul></nav>",
                  '<h2 id="a-z">Member States and observer States, A to Z</h2>',
-                 '<ul class="country-list">' + "".join(item(x) for x in current) + "</ul>"]
+                 # shown by its script (countries.js), which narrows the lists that have it to the places that match
+                 '<div class="country-filter" id="country-filter" hidden>'
+                 '<label class="wts-label" for="country-q">Find a country</label>'
+                 '<input class="wts-field" id="country-q" type="search" autocomplete="off" spellcheck="false" '
+                 'aria-describedby="country-filter-hint">'
+                 '<p class="country-filter__hint" id="country-filter-hint" role="status">Type a name, such as '
+                 "Turkey or North Korea: the UN’s names and the other names the record uses are both found.</p>"
+                 "</div>",
+                 '<ul class="country-list" data-filtered>' + "".join(item(x) for x in current) + "</ul>"]
         parts.append('<h2 id="regions">By region</h2>'
                      '<p>The same countries by their region in the UN’s M49 standard of country names and areas.</p>')
         for key, name in regions:
@@ -497,11 +511,11 @@ class CountryPages:
         parts.append('<h2 id="former">Former Member States</h2>'
                      "<p>States that were Member States of the United Nations, with the years of their membership "
                      "under that name. Each page gives its record up to its last day.</p>"
-                     '<ul class="country-list">' + "".join(item(x) for x in former) + "</ul>")
+                     '<ul class="country-list" data-filtered>' + "".join(item(x) for x in former) + "</ul>")
         parts.append('<h2 id="others">Others named in the records</h2>'
                      "<p>Kosovo is not a member of the United Nations. It has a page because it speaks in the "
                      "Security Council’s record.</p>"
-                     '<ul class="country-list">' + "".join(item(x) for x in others) + "</ul>")
+                     '<ul class="country-list" data-filtered>' + "".join(item(x) for x in others) + "</ul>")
         parts.append('<h2 id="no-page">Places with no page of their own</h2>'
                      "<p>These places have no page of their own, as the UN’s records do not treat them as "
                      "speakers. This follows the UN’s own lists and records, and implies no view on any place’s "
@@ -512,6 +526,7 @@ class CountryPages:
                          "(sources only, no AI)</p></li>" for slug, name, sentence in UNLISTED) + "</ul>")
         parts.append('<p class="vote-named">Named on these pages? See <a href="/named.html">If you’re named on this '
                      "site</a> to tell us something is wrong or unfair, or to add a statement in your own words.</p>")
+        parts.append('<script src="/countries.js" defer></script>')
         description = ("A page for each Member State and observer State of the United Nations, and the former "
                        "Member States: their groups, latest statements and recorded votes, from the UN’s records.")
         return self.page(title=f"{INDEX_NAME} | {SITE_NAME}", description=shorten(description, DESCRIPTION_MAX),
