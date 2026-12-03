@@ -710,11 +710,12 @@ class CountryPages:
                  + "</p>")
         period = PERIODS.get(x.code)
         latest = [(v, how) for v, how in cast if period is None or v.on >= period.until][:LATEST_VOTES]
-        if period:
-            intro += f"<p>{e(period.main_note)}</p>"
         which = "last" if x.last_day else "most recent"
+        # the note on China's seat is about the list of latest votes, so it goes with that, not between the line
+        # that introduces the counts and the counts (the UX audit of December 2026)
         return (head + intro + self._counts_table(cast, start, end)
                 + f'<h3 id="latest-votes">{e(its_latest(len(latest), which))}</h3>'
+                + (f"<p>{e(period.main_note)}</p>" if period else "")
                 + '<ul class="vote-index">'
                 + "".join(self._cast_line(v, how, self._recorded_as(x, v.on)) for v, how in latest) + "</ul>"
                 + f'<p class="record-more"><a href="{x.votes_path}">Every recorded vote of {e(in_a_sentence(x.name))}, '

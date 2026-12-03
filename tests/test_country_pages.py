@@ -276,6 +276,10 @@ def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
     assert "Recorded as China (Republic of China), to 25 October 1971." in period
     # the counts of the last 10 years are unaffected
     assert "<caption>Its recorded votes from 22 November 2016 to 22 November 2026</caption>" in main
+    # the note on the seat goes with the list of latest votes it is about, after the counts, not before them
+    votes = main[main.index('<h2 id="votes">'):]
+    assert votes.index("Over the last 10 years:</p><table") < votes.index('<h3 id="latest-votes">') \
+        < votes.index("<p>Listed from 26 October 1971.") < votes.index('<ul class="vote-index">')
     # the full list marks the votes before 25 October 1971
     full = site.get("/countries/chn/votes.html").text
     marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span class="vote-index__meta">([^<]*)'
