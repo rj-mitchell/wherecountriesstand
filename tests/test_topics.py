@@ -391,7 +391,10 @@ def test_a_briefing_written_by_the_refresh_is_shown_on_its_page(indexed):  # noq
     page = api.get(f"/topics/{slug}.html").text
     assert f'data-briefing="{bid}"' in page and "Briefing of 22 November 2026" in page
     assert '<li class="chip">2022 to today</li>' in page and ", Security Council, 1 March 2023</span>" in page
-    assert api.get(f"/api/briefings/{bid}").status_code == 200  # what the page's script opens
+    saved = api.get(f"/api/briefings/{bid}")  # what the page's script opens
+    assert saved.status_code == 200
+    # labelled on its own page (/b/<id>) as a topic briefing, linking the topic's page, never as a reader's question
+    assert saved.json()["topic"] == {"title": topic_of(indexed, slug).title, "path": f"/topics/{slug}.html"}
 
 
 # The timer, and the accessibility check's sample

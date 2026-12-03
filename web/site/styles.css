@@ -48,6 +48,7 @@ body { overflow-wrap: break-word; }
 .home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
 .home-top { display: grid; gap: 0.75rem; }
 .showing-result .home-top { margin-block-end: 2rem; }
+.saved-first .home-top { margin-block: 2.5rem 2rem; }  /* a saved briefing's page: the question box after the briefing */
 .showing-result :is(.wts-lede, #proof) { display: none; }
 
 /* a page's first paragraph is the kit's wts-lede, held to the reading measure */

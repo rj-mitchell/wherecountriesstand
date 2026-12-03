@@ -404,6 +404,11 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
                   flags=re.S)
     page = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{title}">',
                   page, count=1)
+    if when is not None:
+        # the description is the site's own words about the briefing, never the reader's question (decision 7)
+        said = html.escape(saved_description(when), quote=True)
+        page = re.sub(r'<meta (name="description"|property="og:description") content="[^"]*">',
+                      lambda m: f'<meta {m[1]} content="{said}">', page, count=2)
     if card_alt is not None:
         page = FAMILY_CARD.sub(lambda m: f"{m[1]}{SITE_MARK}{path}/card.png{m[2]}", page, count=1)
         page = FAMILY_CARD_ALT.sub(lambda m: f"{m[1]}{html.escape(card_alt, quote=True)}{m[2]}", page, count=1)
@@ -411,6 +416,13 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
     page = page.replace(f'content="{SITE_MARK}/"', f'content="{SITE_MARK}{here}"')
     page = page.replace(f'href="{SITE_MARK}/"', f'href="{SITE_MARK}{here}"')
     return page.replace("</head>", '  <meta name="robots" content="noindex">\n</head>', 1).replace(SITE_MARK, base)
+
+
+def saved_description(when: str) -> str:
+    """A saved briefing's description for search and link previews: what it is and when it was written, in the
+    site's words. The question is not in it: it is a reader's, and the page shows it as theirs (decision 7)."""
+    return (f"A briefing written by AI on {long_date(when)} from the United Nations’ own records, with each point "
+            "checked against its source.")
 
 
 def new_briefing_id(chance: Random) -> str:
@@ -670,7 +682,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         note = note_in_place(b.id, b.events, replies.all_hidden())
         if note is not None:
             raise HTTPException(423, note)
+        # a topic briefing (decision 27) is labelled with its topic, whose page it links to, never as a reader's
+        t = topics.topic(str((b.options or {}).get("topic") or ""))
         return {"id": b.id, "at": b.created_at, "question": b.question, "options": b.options,
+                "topic": None if t is None else {"title": t.title, "path": t.path},
                 "events": [without_counts(e) for e in shown(rechecked(b.events))]}
 
     @app.get("/api/corrections")

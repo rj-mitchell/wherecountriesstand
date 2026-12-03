@@ -372,6 +372,12 @@ def test_briefings_are_saved_shared_and_withdrawn(indexed, monkeypatch):  # noqa
     assert f"<title>Briefing from UN records, {written} | Where Countries Stand</title>" in page
     assert f'<meta property="og:title" content="Briefing from UN records, {written}">' in page
     assert QUESTION["question"] not in page
+    # its description is the site's own words about it, with the date, not the home page's (decision 7)
+    said = (f"A briefing written by AI on {written} from the United Nations’ own records, with each point checked "
+            "against its source.")
+    assert f'<meta name="description" content="{said}">' in page
+    assert f'<meta property="og:description" content="{said}">' in page
+    assert saved["topic"] is None  # a reader's question, not a topic's
     assert f'<link rel="canonical" href="https://countries.example/b/{bid}">' in page and "noindex" in page
     assert api.get("/b/nosuchbriefing").status_code == 404 and api.get("/api/briefings/nope99").status_code == 404
     assert api.get("/api/corrections").json() == []
@@ -775,6 +781,20 @@ def test_the_family_kit_copy_matches_its_version_file():
                        if p.is_file() and p.name != "VERSION"):
         digest.update(path.encode() + b"\0" + (family / path).read_bytes() + b"\0")
     assert digest.hexdigest() == lines["sha256"]
+
+
+def test_a_saved_briefing_comes_first_on_its_own_page():
+    """On /b/<id> the script moves the briefing above the question box, under the page's heading, which becomes the
+    briefing's title, as on Where MPs Stand and Where Councils Stand. A topic briefing is labelled with its topic.
+    scripts/a11y.mjs opens saved briefings in a browser."""
+    script = (SITE / "app.js").read_text()
+    assert 'if (shared) { savedFirst(); openSaved(shared[1]); return; }' in script
+    assert '$("lede").after($("result"));' in script
+    assert 'if (document.body.classList.contains("saved-first")) $("lede").textContent = ' \
+        '`Briefing from UN records, ${fmtDate(iso)}`;' in script
+    assert 'if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, ' \
+        'b.topic.title), ":");' in script
+    assert '$("asked").replaceChildren("A reader asked:");' in script  # put back for the next question
 
 
 def test_a_briefing_links_to_sister_sites(indexed):  # noqa: F811
