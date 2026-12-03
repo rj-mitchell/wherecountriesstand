@@ -267,6 +267,30 @@ def as_saved(blocks, quotation="it has failed"):
     return answer
 
 
+def test_a_sentence_saying_what_kind_of_text_a_source_is_is_no_point_to_check():
+    """An outside review of 3 December 2026: "The text is as prepared for delivery, not the official record." was
+    marked as having no source, though it repeats what the source's own label says (decision 12)."""
+    from wcs.rag.sources import Source
+
+    q = "Russia's permanent seat cannot place it above the Charter."
+    src = [Source(1, "record", "t", "u", [q])]
+
+    def statuses(note):
+        blocks = [{"text": "- On 24 September 2026 Mr. Jansa (Slovenia) said "},
+                  {"text": f'"{q}"', "citations": [{"search_result_index": 0, "cited_text": q}]},
+                  {"text": f" {note}\n"}]
+        return [x["status"] for x in VERIFIER.verify(blocks, src).to_dict()["segments"]]
+
+    for note in ("The text is as prepared for delivery, not the official record.",
+                 "Its text is an AI transcript, not yet the official record."):
+        assert statuses(note) == ["connective", "cited", "connective"], note
+    # a claim is still a claim, whatever it says of the record
+    for claim in ("Slovenia's statement is not yet the official record and it says Russia must withdraw.",
+                  "The text is as prepared for delivery, and Slovenia said Russia must withdraw at once.",
+                  "Russia's seat on the Council is not the official record of its votes since 1991."):
+        assert statuses(claim)[-1] == "unsupported", claim
+
+
 def test_a_short_claim_stays_a_point_to_check_when_a_saved_briefing_is_shown_again():
     # verify() splits a whole sentence off a lead-in and marks it as a claim, however short it is
     answer = as_saved(["Several delegations criticised the draft. France's representative said on 4 May that "])

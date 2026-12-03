@@ -10,7 +10,9 @@ voice are highlighted (never hidden, and never inside a quotation). What is this
   (docs/DECISIONS.md, 7): "regime" (say "government"), "rogue state", "puppet", and "the West" as a bloc, which is
   matched with its capital letter so "the west of the country" is not marked;
 * what counts as a note about the evidence, which is not a claim to check. This site has the wider of the family's
-  two forms, as it always has: a sentence saying something "was supplied" or "were retrieved" counts as one;
+  two forms, as it always has: a sentence saying something "was supplied" or "were retrieved" counts as one; and a
+  sentence that says only what kind of text a source is ("The text is as prepared for delivery, not the official
+  record.") counts as one too;
 * curly quotation marks: this site shows its briefings with them, put in last, once the checks have read the text
   as the model wrote it.
 
@@ -54,7 +56,18 @@ LOADED_WORDS = LoadedWords(re.compile(
     r"rogue state|rogue states|puppet government|puppet governments|puppet state|puppet states)\b"
     r"|\b(?-i:the West)\b(?!\s+(?-i:" + "|".join(WEST_PLACES) + r")\b)", re.IGNORECASE))
 
-VERIFIER = Verifier(no_records=NO_RECORDS, evidence_notes=EVIDENCE_NOTES_WIDE, honorifics=COMMON_HONORIFICS)
+# A sentence that says only what kind of text a source is, in the words its label gives the model (``rag/sources.py``,
+# decision 12: "as prepared for delivery; not yet the official record", "AI transcript"), is a note about the
+# evidence, as the wide rule's notes are. An outside review of 3 December 2026 found "The text is as prepared for
+# delivery, not the official record." marked as a point to check, after a quotation from a delegation's text. The
+# sentence must be about the text alone: one that names what anyone said is still a claim.
+SOURCE_STATUS_NOTE = (r"^\W*(?:the|this|that|its|these|those|both|their)\s+(?:\w+\s+){0,2}?(?:texts?|statements?|"
+                      r"speech(?:es)?|versions?|records?|sources?)\b[^.;:!?]{0,40}?\b(?:is|are|was|were)\b"
+                      r"[^.;:!?]{0,40}?\b(?:as prepared for delivery|not (?:yet )?(?:the|an|part of the) official record|"
+                      r"an? (?:AI )?transcript)\b[^.;:!?]{0,60}[.;]?\s*$")
+EVIDENCE_NOTES = re.compile(f"{SOURCE_STATUS_NOTE}|{EVIDENCE_NOTES_WIDE.pattern}", EVIDENCE_NOTES_WIDE.flags)
+
+VERIFIER = Verifier(no_records=NO_RECORDS, evidence_notes=EVIDENCE_NOTES, honorifics=COMMON_HONORIFICS)
 
 
 def checked(blocks: list[dict[str, Any]], sources: list[Any]) -> Answer:
