@@ -413,10 +413,30 @@ for (const scheme of ["light", "dark"]) {
     await ctx.close();
   }
 }
+{
+  // 320 pixels wide, which is 400% zoom on a 1280-pixel screen: no page scrolls sideways (WCAG 1.4.10, and the
+  // accessibility statement's claim)
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 800 } });
+  for (const [id, body] of Object.entries(saved)) {
+    await ctx.route(`**/api/briefings/${id}`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+  }
+  const page = await ctx.newPage();
+  for (const path of pages) {
+    await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => {});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) {
+      failures++;
+      console.log(`320px ${path}: the page scrolls sideways by ${overflow}px`);
+    }
+  }
+  await ctx.close();
+}
 await browser.close();
 console.log(failures ? `${failures} accessibility problem(s) found`
   : `No serious accessibility problems on ${pages.length} pages, the sample briefing's marks are all there in words ` +
     "(on its saved page and as a topic's, in the server's HTML too), only a written briefing offers the same " +
     "question on Where MPs Stand, the vote pages carry their table, the country pages their form, the header's " +
-    "menu is four links on one line, and the question box's three choices each send what they say");
+    "menu is four links on one line, the question box's three choices each send what they say, and no page " +
+    "scrolls sideways at 320 pixels");
 process.exit(failures ? 1 : 0);

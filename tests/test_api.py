@@ -984,3 +984,11 @@ def test_each_example_question_asks_what_it_says():
     for href, text in examples:
         assert parse_qs(urlsplit(href).query)["q"] == [text], text
     assert "What did countries say about artificial intelligence in the 2025 General Debate?" in dict(examples).values()
+
+
+def test_the_zoom_the_accessibility_statement_claims_is_checked():
+    """400% zoom, as the family's other sites claim, backed by scripts/a11y.mjs's check at 320 pixels wide."""
+    page = " ".join((SITE / "accessibility.html").read_text().split())
+    assert "Text can be enlarged to 400% without loss of content or sideways scrolling" in page and "200%" not in page
+    script = (SITE.parents[1] / "scripts" / "a11y.mjs").read_text()
+    assert "viewport: { width: 320, height: 800 }" in script and "`320px ${path}: the page scrolls sideways" in script
