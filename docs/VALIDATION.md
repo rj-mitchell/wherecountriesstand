@@ -145,6 +145,32 @@ explanations of vote counted:
 The explanations of vote placed on these records are in [DATA.md](DATA.md#the-general-assemblys-plenary-record). The
 tests read real record text of A/79/PV.46 and A/ES-11/PV.5 (`tests/fixtures/plenary/`).
 
+## Words and lines (parser version 4, 3 December 2026)
+
+An outside review of the live site on 3 December 2026 found sentences put out of order and words broken in
+statements read from the UN's records ("sovereignty, territorial integrity and political / Eritrea firmly believes
+that respect for the / independence of States", "attenti on", "UnderSecretary-General", "NordicBaltic"). Fourteen
+records were read again with the changes (A/49/PV.10, A/52/PV.20, A/76/PV.102, A/79/PV.12, A/ES-11/PV.5, S/PV.9018,
+S/PV.9546, S/PV.9578, S/PV.9660, S/PV.9767, S/PV.9816, S/PV.10110, S/PV.10162 and S/PV.10187), with the same speakers
+in the same order and 394 passages changed, all of them read:
+
+* Two justified lines whose pieces the PDF interleaves are read top to bottom. This had put the second line of a
+  paragraph before its first, in most statements of some records (a speech's opening paragraph most often).
+* A hyphen at the end of a line is kept. The records break lines at a hyphen far more than inside a word: of the
+  line-end hyphens before a small letter, 90 were words found with their hyphen elsewhere in the same record and 2
+  were found without it. The parser had dropped every one ("seventyseventh", "selfdefence", "longoverdue",
+  "SecretaryGeneral" where the next line began with a capital). A hyphen is dropped only where the record has the word
+  without it and never with it, or where neither piece is a word of its own in the record and the second is a word's
+  ending ("oppres-sion", "demon-strations"), the only two such words in the fourteen.
+* In records that print a space character between words (every record since about 2000), a space is added between
+  two letters only where the gap is a quarter of the font size or more. A letter set a point apart at the end of a
+  justified line had split its word ("attenti on", "t he", "conflict -related").
+
+The records keep their own errors: A/79/PV.12 prints a stray "f" before "From" with no space, and it reads "fFrom".
+The cached PDFs are parsed again on the next update ([OPERATIONS.md](OPERATIONS.md)), so the stored statements and
+the index follow. The Security Council corpus's text (1992 to 2023) is not this parser's and is unchanged.
+`tests/test_undocs.py` holds a case of each.
+
 ## Security Council votes and the list of vetoes
 
 The reading of votes from the Council's records (`wcs.sources.vote_result`,

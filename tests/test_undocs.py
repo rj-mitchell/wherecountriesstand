@@ -222,6 +222,79 @@ def test_paragraphs_carry_sentences_over_columns():
                                        "Second paragraph opens indented and it carries on in a new box after a column break."]
 
 
+def test_interleaved_pieces_of_two_lines_are_read_top_to_bottom():
+    """A/ES-11/PV.5: two justified lines came back as pieces, the second line's first, so a speech read "sovereignty,
+    territorial integrity and political / Eritrea firmly believes that respect for the / independence of States"."""
+    pieces = [ln(18, 640, "Mr. Giorgio (Eritrea): My delegation explains its vote.", x=78, box=1),
+              ln(18, 596, "integrity", x=183, box=2), ln(18, 596, "territorial", x=127, box=3),
+              ln(18, 608, "Eritrea firmly believes", x=78, box=4), ln(18, 608, "that respect for", x=199, box=5),
+              ln(18, 596, "and", x=235, box=5), ln(18, 608, "the", x=287, box=6),
+              ln(18, 596, "sovereignty,", x=60, box=6), ln(18, 596, "political", x=264, box=6),
+              ln(18, 584, "independence of States, as enshrined in the Charter.", x=60, box=6)]
+    pieces += [ln(18, 500 - 12 * i, "Another line of the column.", x=60, box=7) for i in range(3)]
+    assert [x.text for x in merge_fragments(pieces)][:4] == [
+        "Mr. Giorgio (Eritrea): My delegation explains its vote.",
+        "Eritrea firmly believes that respect for the",
+        "sovereignty, territorial integrity and political",
+        "independence of States, as enshrined in the Charter."]
+    # pieces of one line, side by side, are joined where they were
+    one = [ln(1, 700, "Ms. Koumby Missambo", x=60, box=1), ln(1, 700, "(Gabon) (spoke in French):", x=200, box=2),
+           ln(1, 688, "We welcome the briefing.", x=60, box=3), ln(1, 676, "And we thank you.", x=60, box=3)]
+    assert [x.text for x in merge_fragments(one)] == ["Ms. Koumby Missambo (Gabon) (spoke in French):",
+                                                      "We welcome the briefing.", "And we thank you."]
+
+
+def test_a_hyphen_ending_a_line_is_kept_unless_the_record_says_otherwise():
+    """The UN's records break lines at hyphens far more than inside words: "Under-Secretary-General", "long-overdue"
+    and "Nordic-Baltic" lost their hyphens ("UnderSecretary-General", "longoverdue", "NordicBaltic")."""
+    def text(*rows):
+        return paragraphs([ln(1, 700 - 12 * i, t, x=147 if i == 0 else 123, box=1)
+                           for i, t in enumerate(rows)])[0].text
+
+    assert text("I thank Under-", "Secretary-General DiCarlo.") == "I thank Under-Secretary-General DiCarlo."
+    assert text("We call for long-", "overdue reform.") == "We call for long-overdue reform."
+    assert text("On behalf of the Nordic-", "Baltic countries.") == "On behalf of the Nordic-Baltic countries."
+    assert text("a 10-year-", "old girl") == "a 10-year-old girl"
+    # a word broken inside it: the record has it whole elsewhere, or its pieces are no words of their own
+    assert text("Their oppres-", "sion goes on. Oppression is their way.") == \
+        "Their oppression goes on. Oppression is their way."
+    assert text("Their oppres-", "sion goes on.") == "Their oppression goes on."
+    assert text("The surge of demon-", "strations went on.") == "The surge of demonstrations went on."
+    # unless the record has the word with its hyphen
+    assert text("well-", "being and well-being") == "well-being and well-being"
+
+
+def test_no_space_inside_a_word_set_a_little_apart():
+    """S/PV.10187: a letter set a point apart at the end of a justified line split its word ("attenti on"), in PDFs
+    that print a space character between words. Records without space characters (the 1990s') keep pdfminer's."""
+    from pdfminer.layout import LTAnno, LTChar
+
+    from wcs.sources.pdftext import line_text
+
+    def chars(spec):
+        out, x = [], 100.0
+        for piece in spec:
+            if isinstance(piece, float):
+                x += piece
+            elif piece == "~":
+                out.append(LTAnno(" "))
+            else:
+                for letter in piece:
+                    c = object.__new__(LTChar)
+                    c._text, c.size, c.x0, c.x1 = letter, 10.0, x, x + 4.0
+                    out.append(c)
+                    x += 4.2
+        return out + [LTAnno("\n")]
+
+    assert line_text(chars(["divert attenti", "~", 1.1, "on"])) == "divert attention"
+    assert line_text(chars(["conflict", "~", 1.7, " ", "~", 1.1, "-related"])) == "conflict -related"
+    assert line_text(chars(["conflict", "~", 1.1, "-related", " ", "sexual"])) == "conflict-related sexual"
+    # a gap as wide as a space is a space
+    assert line_text(chars(["the", "~", 3.0, "Council", " ", "said"])) == "the Council said"
+    # no space characters at all: every space pdfminer finds is kept
+    assert line_text(chars(["Mr.", "~", 1.1, "ANSARI"])) == "Mr. ANSARI"
+
+
 def test_briefers_in_invitations():
     assert briefers_in("In accordance with rule 39 of the Council’s provisional rules of procedure, I invite Mr. Hans "
                        "Grundberg, Special Envoy of the Secretary-General for Yemen, to participate in this meeting.") \
