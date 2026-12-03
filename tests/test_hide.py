@@ -372,9 +372,9 @@ def test_the_corrections_page_lists_withdrawn_briefings_as_it_did_and_a_correcti
     rid = site.post("/api/report", json={"kind": "error", "page": f"/b/{bid}", "message": "A date is wrong.",
                                          "contact": "reader@example.org"}).json()["id"]
     run("reports", "close", str(rid), "--outcome", "resolved", "--note", "Checked with the record; reader told.",
-        "--public-note", "A date in one briefing was wrong; the briefing was written again.")
+        "--public-note", "A date in one briefing was wrong; the briefing's text was written again.")
     (entry,) = site.get("/api/corrections").json()
-    assert entry["kind"] == "error" and entry["note"] == "A date in one briefing was wrong; the briefing was " \
+    assert entry["kind"] == "error" and entry["note"] == "A date in one briefing was wrong; the briefing’s text was " \
                                                          "written again."
     assert "reader@example.org" not in json.dumps(entry) and "Checked with the record" not in json.dumps(entry)
     assert 'el("li", {}, `Corrected on ${fmtDate(c.date)}. `, c.note)' in script
@@ -392,12 +392,15 @@ def test_a_question_with_someones_personal_details_is_left_out_of_the_correction
     plain = parts.archive.save("What has Kenya said about climate finance?", {}, [{"type": "final"}], id="Plain001")
     assert run("withdraw", "--reason", "It named a private person.", "--hide-question", "--", private.id) \
         == "withdrawn\n"
-    assert run("withdraw", "--reason", "A date was wrong.", "--", plain.id) == "withdrawn\n"
+    assert run("withdraw", "--reason", "A date was wrong; it wasn't the reader's.", "--", plain.id) == "withdrawn\n"
     log = site.get("/api/corrections")
     by_id = {e["id"]: e for e in log.json()}
     assert by_id["Private01"]["question"] is None and by_id["Private01"]["reason"] == "It named a private person."
     assert by_id["Private01"]["kind"] == "withdrawn" and by_id["Private01"]["withdrawn_at"]
     assert by_id["Plain001"]["question"] == "What has Kenya said about climate finance?"
+    # the owner's note is shown with curly apostrophes, as the site's own text has them; it is kept as it was typed
+    assert by_id["Plain001"]["reason"] == by_id["Plain001"]["note"] == "A date was wrong; it wasn’t the reader’s."
+    assert parts.archive.get("Plain001").withdrawn_reason == "A date was wrong; it wasn't the reader's."
     for kept_back in ("Jane", "High Street"):
         assert kept_back not in log.text, kept_back
     assert parts.archive.get("Private01").question == "What did Jane Example of 12 High Street say?"

@@ -78,6 +78,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from wts_core.briefing import Ask, Hooks, TooManyRequests, desk_parts, sse
+from wts_core.checks import curl_quotes
 from wts_core.cli import backup_ages, check_route, last_day_figures, latest_week_figures
 from wts_core.dates import long_date
 from wts_core.events import Event
@@ -418,6 +419,12 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
     return page.replace("</head>", '  <meta name="robots" content="noindex">\n</head>', 1).replace(SITE_MARK, base)
 
 
+def shown_note(note: str | None) -> str | None:
+    """The owner's public note in the corrections log as it is shown: with the curly apostrophes and quotation marks
+    of the site's own text ("a reader's question" -> "a reader’s question"). It is stored as it was typed."""
+    return curl_quotes(note) if note else note
+
+
 def saved_description(when: str) -> str:
     """A saved briefing's description for search and link previews: what it is and when it was written, in the
     site's words. The question is not in it: it is a reader's, and the page shows it as theirs (decision 7)."""
@@ -695,15 +702,20 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null."""
         def build() -> list[dict[str, Any]]:
             hidden = hidden_questions(db)
+            # the owner's notes are shown with the curly apostrophes and quotation marks of the site's own text, as
+            # Where Councils Stand shows them (the UX audit of December 2026); they are stored as they were typed. A
+            # reader's question is theirs, and is shown as they typed it.
             withdrawn = [{"date": w.withdrawn_at, "briefing_id": w.id,
                           "question": None if w.id in hidden else w.question,
-                          "note": w.withdrawn_reason,
+                          "note": shown_note(w.withdrawn_reason),
                           # under the names the corrections page has always read
-                          "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at, "reason": w.withdrawn_reason}
+                          "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at,
+                          "reason": shown_note(w.withdrawn_reason)}
                          for w in parts.archive.withdrawn()]
             # A report's entry is its date, its kind and the owner's public note, and nothing else: nothing the
             # reporter typed and not the briefing it was about. With no limit given, the package returns the whole log.
-            return replies.corrections(withdrawn=withdrawn)
+            return [{**c, "note": shown_note(c.get("note"))} if c.get("kind") != "withdrawn" else c
+                    for c in replies.corrections(withdrawn=withdrawn)]
         return remembered("corrections", build, ttl=60)
 
     @app.post("/api/report")
