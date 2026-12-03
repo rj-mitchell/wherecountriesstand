@@ -979,6 +979,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         q = request.query_params.get("q", "") if name == "index" else ""
         if name == "index":
             text = coverage_list(text, home_coverage()).replace(TOPICS_HERE, home_topics(), 1)
+        elif name == "press":  # the site in brief: the same list as the home page's
+            text = coverage_list(text, home_coverage())
         if len(q.strip()) >= 3:
             return html_page(question_page(text, base, request.url.query))
         return html_page(text.replace(SITE_MARK, base))

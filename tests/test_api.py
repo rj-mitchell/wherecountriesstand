@@ -922,7 +922,17 @@ def test_the_press_page(indexed):  # noqa: F811
     main = " ".join(text[text.index("<main"):text.index("</main>")].split())
     assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE_IN_FULL.replace("'", "’") in main
     assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY-NC 4.0" in text
-    assert 'id="coverage"' in text and "from 1992" in text  # filled in from /api/meta, readable without it
+    # what the record covers, written in by the server as on the home page, so it reads without a script; the
+    # page's own words ("from 1992") where the record can't be read
+    assert 'id="coverage"' in text and "<dt>Security Council debates</dt><dd>2023 to 1 March 2023</dd>" in text
+    assert "from 1992" in (SITE / "press.html").read_text()
+    # the same five sources as the home page's list, in its order, and the mark called a mark
+    listed = lambda page: re.findall(r"<dt>([^<]+)</dt>", page[page.index('id="coverage"'):])[:5]  # noqa: E731
+    assert listed(text) == listed(api.get("/").text) == ["General Debate", "General Assembly debates",
+                                                         "Security Council debates", "General Assembly votes",
+                                                         "Security Council votes"]
+    assert '<a href="/icon.svg">Mark (SVG)</a>' in main and "Logo (SVG)" not in main
+    assert "[c.gd, c.ga, c.sc, c.votes, c.council_votes]" in (SITE / "press.js").read_text()
     files = re.findall(r'href="(/(?:family/)?[\w-]+\.(?:svg|png))"', main)
     assert {"/icon.svg", "/family/icon.svg", "/family/icon-512.png", "/family/card.png"} <= set(files)
     for f in files:
