@@ -984,6 +984,9 @@ def test_each_example_question_asks_what_it_says():
     for href, text in examples:
         assert parse_qs(urlsplit(href).query)["q"] == [text], text
     assert "What did countries say about artificial intelligence in the 2025 General Debate?" in dict(examples).values()
+    # and why the General Assembly's debates end about a year before the rest of the record
+    assert "The General Assembly’s verbatim records are published about a year after each meeting" in " ".join(
+        home.split())
 
 
 def test_the_zoom_the_accessibility_statement_claims_is_checked():

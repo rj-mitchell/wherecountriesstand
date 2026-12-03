@@ -91,6 +91,7 @@ body { overflow-wrap: break-word; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }
 .record-more { margin: 0.75rem 0 0; font-size: 1rem; }
+.record-note { margin: 0.5rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }  /* why a source ends earlier */
 .wts-panel .facts > div { border-color: var(--rule); }
 .prose .facts { margin-block-end: 1rem; }
 
