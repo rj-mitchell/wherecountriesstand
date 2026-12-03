@@ -726,7 +726,8 @@ function handle(ev, st) {
       if (ev.answer) renderAnswer(ev.answer, st.sources, { id: ev.briefing_id || st.id || null });
       else if (st.drafting) st.drafting.remove();
     }
-    if (ev.answer && !ev.answer.no_records) sisters($("question").textContent, st.countries);
+    // not for a topic's briefing, whose question is about the United Nations (decision 27)
+    if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);
     if (ev.note) note(ev.note);
     if (ev.cached && !st.saved) note("This briefing was written earlier for the same question and the same data.");
     if (ev.briefing_id) { saved(ev.briefing_id, st); showStatements(ev.briefing_id); }
@@ -810,7 +811,7 @@ async function openSaved(id) {
   const mode = b.options && b.options.mode === "comprehensive" ? "comprehensive" : "summary";
   setKind(mode, !!(b.options && b.options.sources_only));
   written(b.at.slice(0, 10));
-  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id };
+  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null };
   for (const ev of b.events) handle(ev, st);
 }
 

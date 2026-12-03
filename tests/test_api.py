@@ -816,7 +816,10 @@ def test_a_briefing_links_to_sister_sites(indexed):  # noqa: F811
         '"Ask the same question on Where MPs Stand")' in script
     assert 'document.querySelector(`.wts-shelf .wts-cloth--${site}`)' in script
     # shown on a written briefing only, never on "No records found", and cleared for each new question
-    assert 'if (ev.answer && !ev.answer.no_records) sisters($("question").textContent, st.countries);' in script
+    assert 'if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);' \
+        in script
+    # nor for a topic's briefing opened at its own address, as on the topic's page (decision 27)
+    assert "const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null };" in script
     assert script.count("sisters(") == 3 and 'sisters("");' in script
 
 
