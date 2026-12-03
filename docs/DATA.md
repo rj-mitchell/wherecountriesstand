@@ -31,8 +31,9 @@ https://doi.org/10.7910/DVN/0TJX8Y into `data/raw/ungd/` (on the server, `docker
 The site uses the corpus to the 78th session (2023). Its 2024 texts are the delegations' own, as prepared, and its
 2025 texts are AI transcripts of the interpretation (its README says so), so those sessions come from the UN's
 records instead. The corpus drops "(spoke in French)"; languages are filled in from the UN's records of the same
-statements, which are read for the rights of reply from 1993. Printed paragraph numbers are removed. Every country
-code in the real download is recognised.
+statements, which are read for the rights of reply from 1993. Printed paragraph numbers are removed, and so is the
+byte order mark some files start with (China's of 1961 was shown with it; `wcs ingest-gd` again to drop it from texts
+read before 3 December 2026). Every country code in the real download is recognised.
 
 ## What the data showed
 

@@ -66,8 +66,10 @@ def untie(text: str) -> str:
 
 def normalise_text(text: str) -> str:
     """Paragraphs separated by one blank line, each on one line: the corpora keep the printed records' line wraps
-    (and Windows line endings), which break sentences and names in two. Ligatures are written as their letters."""
-    text = untie(text).replace("\r\n", "\n").replace("\r", "\n")
+    (and Windows line endings), which break sentences and names in two. Ligatures are written as their letters. The
+    byte order mark some of the General Debate corpus's files start with (U+FEFF, which prints as nothing) is
+    dropped: it is not part of what was said."""
+    text = untie(text).replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
     paras = []
     for para in re.split(r"\n[ \t]*\n", text):
         lines = [ln.strip() for ln in para.split("\n") if ln.strip()]

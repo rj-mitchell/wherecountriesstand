@@ -115,7 +115,9 @@ def test_general_debate_loader(settings):
     _tar(d / "UNGDC_1946-2025.tar.gz", {
         "TXT/Session 78 - 2023/GBR_78_2023.txt": "Climate finance must reach those most at risk.",
         "TXT/Session 78 - 2023/EU_78_2023.txt": "The European Union stands ready.",
-        "TXT/Session 20 - 1965/CHN_20_1965.txt": "We speak for China.",
+        # some of the corpus's files start with a byte order mark (China's of 1961, found in the UX audit of
+        # December 2026, where it was shown as part of the statement)
+        "TXT/Session 20 - 1965/CHN_20_1965.txt": "\ufeffWe speak for China.",
         "TXT/Session 20 - 1965/RUS_20_1965.txt": "The Soviet Union proposes general and complete disarmament.",
         "TXT/Session 78 - 2023/RUS_78_2023.txt": "The Russian Federation speaks.",
         "TXT/readme.txt": "not a statement",
@@ -132,6 +134,7 @@ def test_general_debate_loader(settings):
     assert gbr["meeting"] == "General Debate, 78th session" and gbr["body"] == "General Assembly"
     assert recs["gd:78:EU"]["entity_kind"] == "organisation" and recs["gd:78:EU"]["country_code"] is None
     assert recs["gd:20:CHN"]["country_label"] == "China (Republic of China)" and recs["gd:20:CHN"]["ocr"]
+    assert recs["gd:20:CHN"]["text"] == "We speak for China."
     only = list(ungd.iter_records(settings, countries(), years={1965}))
     assert sorted(r["record_id"] for r in only) == ["gd:20:CHN", "gd:20:RUS"]
 
