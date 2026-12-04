@@ -250,7 +250,7 @@ at once.
 
 `web/site/family/` is a copy of the Where They Stand family kit: the head (icons, web manifest, font preloads and
 link-preview tags), the publisher block for search engines, the endorsement, the footer shelf and footer, the
-favicon and link card, the family stylesheet and the briefing's (`briefing.css`), and the Source Serif 4 and Source
+favicon and link card, the family stylesheet (`kit.css`, with the briefing's parts in it), and the Source Serif 4 and Source
 Sans 3 fonts. The pages include the kit's partials as `<!--#include family/head-->` and so on; the site's own
 notices go into the kit's footer from `web/partials/notices.html`, in place of its `<!-- wts:notices -->`. Don't
 edit the copy. It is copied from

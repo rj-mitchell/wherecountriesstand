@@ -1106,3 +1106,13 @@ Games). CI's kit job names 2.6.0.
 After a check of how soon each family site shows its first words on a slow phone connection, the owner asked for
 the fixes. Kit 2.6.1 makes Source Serif 4 its 20pt cut, the font at one optical size, so the file every page preloads
 is 49 KB, not 122 KB, and headings no longer wait for it. CI's kit job names 2.6.1.
+
+## 44. Family kit 2.7.0 (the owner, 4 December 2026)
+
+After Google's PageSpeed Insights found the home page's Speed Index late (3.6 seconds, when its first words showed at
+0.9), the owner asked for the fix. The page first showed in the reader's own sans-serif, which sets text wider than
+the kit's Source Sans 3, so when the kit's font arrived the opening paragraph went from four lines to three and
+everything under it moved up 28 pixels. Kit 2.7.0 gives each font stand-ins sized to it, so the page keeps its lines
+when the fonts arrive. It also puts the kit's three stylesheets into one, `/family/kit.css`, which every page links
+(the kit's head does), so the home page and the record pages no longer link `briefing.css` themselves. CI's kit job
+names 2.7.0.
