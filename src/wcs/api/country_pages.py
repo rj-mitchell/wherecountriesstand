@@ -474,8 +474,10 @@ class CountryPages:
             # the other names the record uses for it (data_static/aliases.csv), for the filter box (countries.js):
             # "Turkey" finds Türkiye, "North Korea" the Democratic People's Republic of Korea
             name = norm(x.name)
+            # a bare code ("GER") is left out, but not an abbreviation readers use ("USA", marked "as written")
             also = sorted({a for a in self.countries.also_known_as.get(x.code, [])
-                           if not re.fullmatch(r"[A-Z]{3}", a) and norm(a) not in name})  # not a code ("GER")
+                           if (a in self.countries.as_written or not re.fullmatch(r"[A-Z]{3}", a))
+                           and norm(a) not in name})
             data = f' data-also="{e("; ".join(also))}"' if also else ""
             return f'<li{data}><a href="{x.path}">{e(x.name)}</a>{status}</li>'
 

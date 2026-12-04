@@ -8,7 +8,9 @@ Sources, all in data_static/:
 * ``un_members.csv``: every code in the UN's General Assembly voting data, with its first and last recorded vote
   (``scripts/build_members.py``). A code with a vote in the latest year is a current member;
 * ``states.csv``: former member States, observer States and others, with dates and successors;
-* ``aliases.csv``: other labels the records use for a country ("Cote D'ivoire", "Slovak Republic");
+* ``aliases.csv``: other labels the records use for a country ("Cote D'ivoire", "Slovak Republic"), and everyday
+  names ("Turkey", "North Korea"). One marked ``as written`` in its ``match`` column is an abbreviation ("US",
+  "UK") found only as it is written there, in capitals: never "us" in "what did they tell us";
 * ``memberships.csv``: dated membership of the permanent five, the European Union and NATO.
 
 Names follow the UN's own usage (docs/DECISIONS.md, 6). China's seat was held by the Republic of China until
@@ -84,6 +86,9 @@ class Countries:
         self.group_labels: dict[str, str] = {}
         # the other names aliases.csv gives each country ("Turkey", "North Korea"), as written there
         self.also_known_as: dict[str, list[str]] = {}
+        # the abbreviations aliases.csv marks "as written" ("US", "UK", "UAE"), found only as written there
+        self.as_written: dict[str, str] = {}
+        self._as_written_re: re.Pattern[str] | None = None
         self._load()
 
     def _rows(self, name: str) -> list[dict[str, str]]:
@@ -124,8 +129,15 @@ class Countries:
             for name in m["recorded_names"].split("|"):
                 self._labels.setdefault(norm(name), "DEU" if code == "GER" else code)
         for r in self._rows("aliases.csv"):
-            self._labels[norm(r["label"])] = r["code"]
+            if (r.get("match") or "").strip() == "as written":
+                # never among the labels matched in lower case: "US" would otherwise be "us", an everyday word
+                self.as_written[r["label"]] = r["code"]
+            else:
+                self._labels[norm(r["label"])] = r["code"]
             self.also_known_as.setdefault(r["code"], []).append(r["label"])
+        if self.as_written:
+            words = "|".join(re.escape(a) for a in sorted(self.as_written, key=len, reverse=True))
+            self._as_written_re = re.compile(rf"(?<![\w.])({words})(?![\w])")
         for r in self._rows("memberships.csv"):
             self._memberships.setdefault(r["code"], []).append(
                 (r["group"], _date(r["valid_from"]) or date.min, _date(r["valid_to"]) or FAR_FUTURE))
@@ -139,7 +151,17 @@ class Countries:
             return None
         if label in self.by_code:
             return label
+        if label.strip() in self.as_written:  # "US", but never "us" or "Us"
+            return self.as_written[label.strip()]
         return self._labels.get(norm(label))
+
+    def written_in(self, text: str) -> list[tuple[int, str]]:
+        """Where a text has one of the abbreviations aliases.csv marks "as written", in capitals as written there and
+        as a word of its own: (where it starts, code). "What has the US said" has the United States; "what did they
+        tell us" does not."""
+        if self._as_written_re is None:
+            return []
+        return [(m.start(), self.as_written[m.group(1)]) for m in self._as_written_re.finditer(text)]
 
     def get(self, code: str | None) -> Country | None:
         return self.by_code.get(code or "")

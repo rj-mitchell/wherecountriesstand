@@ -352,6 +352,17 @@ def test_the_states_a_question_names_are_found_and_groups_are_not_expanded():
     assert countries_named("How have countries responded to Russia's invasion of Ukraine?", c) == ["RUS", "UKR"]
     assert countries_named("What has the US said about the UK and America?", c) == ["USA", "GBR"]
     assert countries_named("What have Latin America and the Americas said to us about Cuba?", c) == ["CUB"]
+    # "us" and "Us" are words, never the United States (the owner's answer of 4 December 2026, which added "US", "UK"
+    # and "USA" to data_static/aliases.csv as written); "US", "USA" and "U.S." are
+    for q in ("What did they tell us about Iran?", "Us and them: what has Iran said?", "Let us see what Iran said.",
+              "Tell us what Iran said about sanctions."):
+        assert "USA" not in countries_named(q, c), q
+        plan = parse_offline(q, c, TODAY)
+        assert "USA" not in plan.filters.countries and "USA" not in plan.named_countries, q
+    for q in ("What has the US said about Iran?", "How did the USA vote on Iran?", "What has the U.S. said on Iran?",
+              "Has the US-led coalition been discussed with Iran?"):
+        assert countries_named(q, c) == ["USA", "IRN"], q
+    assert countries_named("What did the UK tell us about the UAE and the DRC?", c) == ["GBR", "ARE", "COD"]
     for q in ("What has the EU said about NATO enlargement?", "What have the permanent members said about Gaza?",
               "How do African States see the Group of 77?"):
         assert countries_named(q, c) == [], q

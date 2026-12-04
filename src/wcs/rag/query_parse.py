@@ -205,12 +205,12 @@ def countries_in(question: str, countries: Countries) -> list[tuple[str, str]]:
     return found
 
 
-# Short forms the country names leave out, matched only as written here: "US" (never "us"), "UK", "America" (not
-# "Latin America", "the Americas").
-SHORT_FORMS = re.compile(r"(?<![\w.])(U\.S\.A\.|U\.S\.|USA|US|U\.K\.|UK)(?![\w])|"
+# Short forms the country names leave out, matched only as written here: "U.S.", "U.K.", "America" (not "Latin
+# America", "the Americas"). "US", "UK" and the other abbreviations are in data_static/aliases.csv, marked "as
+# written", and found the same way (``Countries.written_in``): "US", never "us".
+SHORT_FORMS = re.compile(r"(?<![\w.])(U\.S\.A\.|U\.S\.|U\.K\.)(?![\w])|"
                          r"(?<!Latin )(?<!South )(?<!Central )(?<!North )\bAmerica\b(?!s)")
-SHORT_CODES = {"U.S.A.": "USA", "U.S.": "USA", "USA": "USA", "US": "USA", "U.K.": "GBR", "UK": "GBR",
-               "America": "USA"}
+SHORT_CODES = {"U.S.A.": "USA", "U.S.": "USA", "U.K.": "GBR", "America": "USA"}
 
 
 def countries_named(question: str, countries: Countries) -> list[str]:
@@ -220,8 +220,9 @@ def countries_named(question: str, countries: Countries) -> list[str]:
     members. "Russia's" is read as "Russia"."""
     plain = re.sub(r"(?<=\w)['\u2019]s\b", "", question)
     found = [(i, code) for i, code, _, _ in _mentions(plain, countries)]
-    for m in SHORT_FORMS.finditer(plain):  # placed by the number of words before it, as the names are
-        found.append((len(norm(plain[:m.start()]).split()), SHORT_CODES[m.group(0)]))
+    short = [(m.start(), SHORT_CODES[m.group(0)]) for m in SHORT_FORMS.finditer(plain)]
+    for at, code in short + countries.written_in(plain):  # placed by the number of words before it, as names are
+        found.append((len(norm(plain[:at]).split()), code))
     out: list[str] = []
     for _, code in sorted(found):
         if countries.kind(code) not in ("territory", "organisation") and code not in out:

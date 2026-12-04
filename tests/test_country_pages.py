@@ -343,6 +343,10 @@ def test_the_index_has_a_filter_box_that_knows_other_names(site):
     assert 'role="status">Type a name, such as Turkey or North Korea' in az
     assert '<li data-also="Turkey"><a href="/countries/tur.html">Türkiye</a></li>' in az
     assert '<li data-also="North Korea"><a href="/countries/prk.html">' in az
+    # the abbreviations readers use (the owner's answer of 4 December 2026), "USA" with them, though it is a code
+    assert '<li data-also="US; USA"><a href="/countries/usa.html">United States of America</a></li>' in az
+    assert '<li data-also="UK"><a href="/countries/gbr.html">' in az
+    assert '<li data-also="UAE"><a href="/countries/are.html">' in az
     # a name already in the UN's ("Russia" in "Russian Federation") and a bare code ("GER") are not repeated
     assert '<li><a href="/countries/rus.html">Russian Federation</a></li>' in az
     assert '<li><a href="/countries/deu.html">Germany</a></li>' in az

@@ -45,7 +45,10 @@ read before 3 December 2026). Every country code in the real download is recogni
 * Who spoke. The speaker table gives a name, a country or organisation (630 different labels) and whether the
   speaker was presiding ("The President"), a member ("Mentioned") or invited ("Guest"). 190 labels match M49 names
   directly; `data_static/aliases.csv` covers the rest of the countries ("Cote D'ivoire", "Slovak Republic"), and
-  everything else is an organisation or UN office. Of the speeches, 56,000 are by countries, 38,000 by the presiding
+  everything else is an organisation or UN office. The same file holds the everyday names readers use, for the
+  question reader and the countries' filter ("Turkey", "Bosnia"); an abbreviation there marked `as written` in its
+  `match` column ("US", "UK", "USA", "UAE", "DRC") is found only as written, in capitals, so "us" in a question is
+  never the United States. Of the speeches, 56,000 are by countries, 38,000 by the presiding
   chair, 4,400 by UN officials and 2,300 by other organisations.
 * Text. The speeches keep the printed records' line wraps, which break sentences and names across lines; loading
   joins the lines back into paragraphs. Records from 1992 to 1994 are text recognised from scans, with recognition
