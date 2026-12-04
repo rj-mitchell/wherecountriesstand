@@ -1100,3 +1100,9 @@ are given as the brief's, and how each was carried out is the maintainer's choic
 Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
 shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
 Games). CI's kit job names 2.6.0.
+
+## 43. Family kit 2.6.1 (the owner, 4 December 2026)
+
+After a check of how soon each family site shows its first words on a slow phone connection, the owner asked for
+the fixes. Kit 2.6.1 makes Source Serif 4 its 20pt cut, the font at one optical size, so the file every page preloads
+is 49 KB, not 122 KB, and headings no longer wait for it. CI's kit job names 2.6.1.
