@@ -9,7 +9,11 @@ report):
 
     uv run python scripts/validate_undocs.py --year 2023 --sample 25
 
-The results below are from 24 October 2026, parser version 2.
+The results below are from 4 December 2026, parser version 4 (the first run, on 24 October 2026, was of parser
+version 2). The same 50 meetings were also read with parser version 3, the one before: version 4 scored the same or
+better on every meeting and worse on none. It now finds the speaker version 3 missed in S/PV.9384 (order 0.97 to
+1.00), reads S/PV.9451's briefer as the corpus does (0.97 to 1.00), and matches the corpus's wording more closely
+in 13 meetings (text up by 0.01 or 0.02), from the line and hyphen changes below ("Words and lines").
 
 ## Summary
 
@@ -28,7 +32,7 @@ corpus's) and the same speakers in the same order (median 1.00), with near-ident
 
 ## 2023
 
-The UN-record parser (`wcs.sources.undocs`, parser version 2) compared with the Security Council corpus on 25 meetings of 2023, chosen evenly through the year.
+The UN-record parser (`wcs.sources.undocs`, parser version 4) compared with the Security Council corpus on 25 meetings of 2023, chosen evenly through the year.
 
 * Speakers: speeches after merging consecutive speeches by the same speaker, ours / the corpus's.
 * Order: how closely the sequence of speakers matches (1.00 = identical).
@@ -39,7 +43,7 @@ Parsed: 25 of 25. Median order 1.00, median text 0.98, median words 1.00.
 
 | Meeting | Speakers | Order | Text | Words | Notes |
 |---|---|---|---|---|---|
-| S/PV.9235 | 21 / 21 | 1.00 | 0.89 | 0.99 |  |
+| S/PV.9235 | 21 / 21 | 1.00 | 0.90 | 0.99 |  |
 | S/PV.9247 | 22 / 22 | 1.00 | 0.92 | 1.00 |  |
 | S/PV.9260 | 37 / 38 | 0.93 | 0.95 | 1.00 | first differences: organisation≠un, organisation≠un, KOR≠chair, chair≠KOR |
 | S/PV.9271 | 4 / 4 | 0.75 | 0.99 | 0.98 | first differences: organisation≠un |
@@ -49,16 +53,16 @@ Parsed: 25 of 25. Median order 1.00, median text 0.98, median words 1.00.
 | S/PV.9315 | 36 / 33 | 0.96 | 0.98 | 1.00 | labels that look like countries but matched none: Vice-President |
 | S/PV.9325 | 19 / 19 | 0.95 | 0.95 | 1.00 | first differences: GAB≠JPN, JPN≠GAB |
 | S/PV.9338 | 19 / 20 | 0.97 | 0.93 | 1.00 | first differences: USA≠ALB, MLT≠USA, CHN≠MLT, BRA≠CHN |
-| S/PV.9350 | 17 / 17 | 1.00 | 0.98 | 1.00 |  |
+| S/PV.9350 | 17 / 17 | 1.00 | 0.99 | 1.00 |  |
 | S/PV.9361 | 24 / 24 | 1.00 | 0.92 | 1.00 |  |
 | S/PV.9373 | 21 / 21 | 1.00 | 1.00 | 1.00 |  |
-| S/PV.9384 | 17 / 18 | 0.97 | 0.98 | 1.00 | first differences: RUS≠FRA, BRA≠RUS, chair≠BRA |
+| S/PV.9384 | 18 / 18 | 1.00 | 0.98 | 1.00 |  |
 | S/PV.9393 | 21 / 21 | 1.00 | 0.98 | 1.00 |  |
 | S/PV.9406 | 31 / 31 | 1.00 | 0.99 | 1.00 |  |
-| S/PV.9417 | 20 / 20 | 1.00 | 0.97 | 1.00 |  |
-| S/PV.9425 | 18 / 18 | 1.00 | 0.98 | 1.00 |  |
-| S/PV.9438 | 20 / 20 | 0.95 | 0.98 | 1.00 | 13 members listed (expected 14 besides the President) |
-| S/PV.9451 | 32 / 32 | 0.97 | 0.97 | 1.12 | first differences: organisation≠un |
+| S/PV.9417 | 20 / 20 | 1.00 | 0.98 | 1.00 |  |
+| S/PV.9425 | 18 / 18 | 1.00 | 0.99 | 1.00 |  |
+| S/PV.9438 | 20 / 20 | 0.95 | 0.99 | 1.00 | 13 members listed (expected 14 besides the President) |
+| S/PV.9451 | 32 / 32 | 1.00 | 0.98 | 1.12 |  |
 | S/PV.9462 | 35 / 35 | 0.91 | 0.99 | 1.00 | 13 members listed (expected 14 besides the President) |
 | S/PV.9475 | 36 / 36 | 1.00 | 0.95 | 1.00 |  |
 | S/PV.9485 | 30 / 30 | 1.00 | 0.96 | 1.00 |  |
@@ -67,27 +71,42 @@ Parsed: 25 of 25. Median order 1.00, median text 0.98, median words 1.00.
 
 ## 2016
 
-The UN-record parser (`wcs.sources.undocs`, parser version 2) compared with the Security Council corpus on 10 meetings of 2016, chosen evenly through the year.
+The UN-record parser (`wcs.sources.undocs`, parser version 4) compared with the Security Council corpus on 25 meetings of 2016, chosen evenly through the year.
 
 * Speakers: speeches after merging consecutive speeches by the same speaker, ours / the corpus's.
 * Order: how closely the sequence of speakers matches (1.00 = identical).
 * Text: average word-for-word similarity of the first 400 words of each matched speech.
 * Words: total words, ours as a share of the corpus's.
 
-Parsed: 10 of 10. Median order 1.00, median text 0.96, median words 1.00.
+Parsed: 25 of 25. Median order 1.00, median text 0.96, median words 1.00.
 
 | Meeting | Speakers | Order | Text | Words | Notes |
 |---|---|---|---|---|---|
 | S/PV.7600 | 5 / 5 | 1.00 | 0.92 | 0.99 |  |
-| S/PV.7625 | 5 / 5 | 1.00 | 0.94 | 1.00 |  |
-| S/PV.7651 | 39 / 39 | 1.00 | 0.99 | 1.00 |  |
-| S/PV.7678 | 5 / 5 | 1.00 | 0.95 | 1.00 |  |
-| S/PV.7703 | 16 / 16 | 1.00 | 0.97 | 1.00 |  |
-| S/PV.7731 | 4 / 4 | 1.00 | 0.98 | 0.98 |  |
-| S/PV.7758 | 113 / 114 | 0.97 | 0.94 | 1.00 | first differences: un≠organisation, organisation≠KOR, KOR≠CUB, CUB≠ZAF |
+| S/PV.7610 | 86 / 87 | 0.99 | 0.96 | 1.00 | first differences: un≠chair, chair≠un, PSE≠chair, chair≠PSE |
+| S/PV.7620 | 30 / 31 | 0.98 | 0.94 | 1.00 | first differences: SDN≠chair, chair≠SDN, ERI≠chair, chair≠ERI |
+| S/PV.7629 | 105 / 103 | 0.95 | 0.98 | 1.00 | first differences: organisation≠un, organisation≠un, organisation≠un, VAT≠CHE |
+| S/PV.7638 | 17 / 17 | 1.00 | 0.97 | 1.00 |  |
+| S/PV.7649 | 9 / 9 | 1.00 | 0.98 | 1.00 |  |
+| S/PV.7664 | 12 / 12 | 1.00 | 0.98 | 1.00 |  |
+| S/PV.7672 | 6 / 6 | 1.00 | 1.00 | 1.00 |  |
+| S/PV.7683 | 47 / 48 | 0.99 | 0.97 | 1.00 | no meeting date on the first page |
+| S/PV.7690 | 146 / 145 | 0.98 | 0.93 | 1.00 | first differences: un≠organisation, VAT≠IRQ, IRQ≠ISR, ISR≠COL |
+| S/PV.7701 | 11 / 11 | 1.00 | 0.96 | 1.00 |  |
+| S/PV.7708 | 5 / 5 | 1.00 | 0.96 | 1.00 |  |
+| S/PV.7719 | 5 / 5 | 1.00 | 0.97 | 1.00 |  |
+| S/PV.7732 | 5 / 5 | 1.00 | 0.96 | 1.00 |  |
+| S/PV.7743 | 8 / 7 | 0.80 | 0.77 | 1.00 | first differences: EGY≠GBR, chair≠EGY, GBR≠RUS, RUS≠USA |
+| S/PV.7753 | 131 / 131 | 0.98 | 0.95 | 1.00 | first differences: LUX≠AGO, un≠organisation |
+| S/PV.7765 | 5 / 5 | 1.00 | 0.97 | 1.00 |  |
+| S/PV.7774 | 38 / 38 | 0.95 | 0.97 | 1.00 | first differences: organisation≠UKR, organisation≠SEN |
 | S/PV.7781 | 7 / 7 | 1.00 | 0.96 | 0.99 |  |
-| S/PV.7806 | 19 / 19 | 0.95 | 0.99 | 1.00 | first differences: organisation≠un |
-| S/PV.7827 | 9 / 9 | 1.00 | 0.96 | 1.00 |  |
+| S/PV.7791 | 5 / 5 | 1.00 | 0.90 | 1.00 |  |
+| S/PV.7800 | 5 / 5 | 1.00 | 0.95 | 1.00 |  |
+| S/PV.7810 | 4 / 4 | 1.00 | 0.97 | 0.99 |  |
+| S/PV.7818 | 125 / 125 | 0.98 | 0.99 | 1.00 | first differences: organisation≠un, organisation≠VAT, un≠organisation |
+| S/PV.7826 | 22 / 22 | 1.00 | 0.90 | 1.00 |  |
+| S/PV.7834 | 21 / 21 | 1.00 | 0.95 | 1.00 |  |
 
 ## The General Debate (General Assembly records)
 
