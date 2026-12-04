@@ -201,9 +201,45 @@ def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
     assert full.status_code == 200
     assert title_of(full.text) == ("United Kingdom of Great Britain and Northern Ireland: recorded votes in the "
                                    "General Assembly | Where Countries Stand")
-    assert '<h2 id="session-79">79th session</h2>' in full.text and \
-           '<h2 id="session-es-11">11th emergency special session</h2>' in full.text
+    # under its decade, each session in a disclosure, the newest three open (here there are only two: nothing is
+    # folded, so there is no list of sessions at the top)
+    assert ('<h2 id="decade-2020s">2020s</h2><details class="vote-group" id="session-79" open><summary>79th session, '
+            '1 vote</summary><ul class="vote-index full-list">') in full.text
+    assert ('<details class="vote-group" id="session-es-11" open><summary>11th emergency special session, 1 vote'
+            "</summary>") in full.text
     assert full.text.index("session-79") < full.text.index("session-es-11")
+    assert 'id="jump-head"' not in full.text and "<details" in full.text and "<script" not in main_of(full.text)
+
+
+def test_a_long_list_of_votes_shows_the_newest_sessions_and_folds_the_rest():
+    """The owner's answer of 4 December 2026: China's full list was over 1 MB on one page. It keeps its one address
+    (decision 29); the newest three sessions (or years) are open, each earlier one is folded in a disclosure that
+    opens without a script, under a heading for its decade, with a list of them by decade at the top. Links to a
+    session (#session-80) still go to it."""
+    from wcs.api.country_pages import OPEN_GROUPS, Group, disclosed
+
+    groups = [Group(f"session-{n}", f"{n}th session", year, n, f"<li>vote {n}</li>")
+              for n, year in ((50, 2021), (49, 2020), (48, 2019), (47, 2018), (46, 2009))]
+    page = disclosed(groups, "Sessions by decade", "session")
+    assert OPEN_GROUPS == 3
+    assert page.startswith("<p>The three most recent sessions are shown in full, and each earlier one opens from its "
+                           "line. The list below goes to any of them.</p>"
+                           '<nav class="country-jump decade-jump" aria-labelledby="jump-head">'
+                           '<h2 id="jump-head">Sessions by decade</h2>')
+    assert ('<div><dt><a href="#decade-2020s">2020s</a></dt><dd><a href="#session-50">50th session</a>, '
+            '<a href="#session-49">49th session</a></dd></div><div><dt><a href="#decade-2010s">2010s</a></dt><dd>'
+            '<a href="#session-48">48th session</a>, <a href="#session-47">47th session</a></dd></div>') in page
+    assert re.findall(r'<details class="vote-group" id="([^"]+)"( open)?>', page) == [
+        ("session-50", " open"), ("session-49", " open"), ("session-48", " open"), ("session-47", ""),
+        ("session-46", "")]
+    assert re.findall(r'<h2 id="(decade-[^"]+)">', page) == ["decade-2020s", "decade-2010s", "decade-2000s"]
+    assert '<summary>47th session, 47 votes</summary><ul class="vote-index full-list"><li>vote 47</li></ul>' in page
+    # the anchors are each there once, and the list at the top links every one of them
+    for g in groups:
+        assert page.count(f'id="{g.anchor}"') == 1 and f'<a href="#{g.anchor}">' in page
+    # with no more than three there is nothing folded, and no list at the top
+    assert "<nav" not in disclosed(groups[:3], "Sessions by decade", "session")
+    assert "<details" in disclosed(groups[:1], "Years by decade", "year") and " open>" in disclosed(groups[:1], "x", "y")
 
 
 NO_COMPARISON = re.compile(r"%|per ?cent|voted with|voted as|same way as|agreement (?:score|rate)|alignment|"
@@ -318,8 +354,7 @@ def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
         < votes.index("<p>Listed from 26 October 1971.") < votes.index('<ul class="vote-index">')
     # the full list marks the votes before 25 October 1971
     full = site.get("/countries/chn/votes.html").text
-    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span class="vote-index__meta">([^<]*)'
-                        r"</span>", full)
+    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span>([^<]*)</span>', full)
     before = {slug for slug, meta in marked if "Recorded as China (Republic of China), to 25 October 1971" in meta}
     assert before == {"a-res-2500-xxiv"}
     # no page for Taiwan or the Republic of China, and neither is called a former Member State

@@ -72,6 +72,13 @@ LIST_TITLE_MAX = 60  # and in its full list of votes
 ASK_KINDS = (("summary", "Executive summary", "(AI)"), ("comprehensive", "Detailed briefing", "(AI, longer)"),
              ("sources", "Sources only", "(no AI)"))
 
+# A country's full lists of votes (the owner's answer of 4 December 2026): the newest few sessions (or years) open,
+# each earlier one folded in a disclosure that opens without a script, under a heading for its decade, with a list of
+# them by decade at the top. One address, as before (decision 29).
+OPEN_GROUPS = 3
+FOLDED_NOTE = ("The three most recent {ones} are shown in full, and each earlier one opens from its line. The list "
+               "below goes to any of them.")
+
 DESCRIPTION_MAX = 160
 KEEP = 400  # countries whose statements and votes are kept once read (there are 204 pages)
 KINDS = COUNTRY_PAGE_KINDS
@@ -147,6 +154,47 @@ def its_latest(n: int, which: str) -> str:
 
 def and_list(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+@dataclass
+class Group:
+    """A session's (or a year's) votes in a country's full list: its anchor, its name, the year of its newest vote
+    (which decade it is listed under), how many votes it holds and their lines."""
+    anchor: str
+    label: str
+    year: int
+    count: int
+    lines: str
+
+
+def disclosed(groups: list[Group], jump_heading: str, one: str) -> str:
+    """A country's full list of votes as a reader can find their way in it: a list of the groups by decade, then
+    each decade's heading and its groups, newest first, the first ``OPEN_GROUPS`` open and the rest folded in
+    ``<details>``, which opens without a script (and, in most browsers, when the page is searched). Each group's anchor
+    is on its disclosure, so that a link to it (``#session-80``, ``#year-2024``) still goes to it. With no more
+    groups than are shown open, there is nothing to find a way to, and no list at the top. ``one``: what a group is
+    ("session")."""
+    decades: dict[str, list[Group]] = {}
+    for g in groups:
+        decades.setdefault(f"{g.year // 10 * 10}s", []).append(g)
+    folded = len(groups) > OPEN_GROUPS
+    jump = (f"<p>{FOLDED_NOTE.format(ones=one + 's')}</p>"
+            '<nav class="country-jump decade-jump" aria-labelledby="jump-head">'
+            f'<h2 id="jump-head">{e(jump_heading)}</h2><dl class="decade-index">'
+            + "".join(f'<div><dt><a href="#decade-{d}">{d}</a></dt><dd>'
+                      + ", ".join(f'<a href="#{g.anchor}">{e(g.label)}</a>' for g in gs) + "</dd></div>"
+                      for d, gs in decades.items())
+            + "</dl></nav>") if folded else ""
+    out, shown = [jump], 0
+    for d, gs in decades.items():
+        out.append(f'<h2 id="decade-{d}">{d}</h2>')
+        for g in gs:
+            opened = " open" if shown < OPEN_GROUPS else ""
+            shown += 1
+            out.append(f'<details class="vote-group" id="{g.anchor}"{opened}><summary>{e(g.label)}, '
+                       f'{_plural(g.count, "vote", "votes")}</summary><ul class="vote-index full-list">{g.lines}</ul>'
+                       "</details>")
+    return "".join(out)
 
 
 def years_before(day: date, years: int) -> date:
@@ -679,10 +727,11 @@ class CountryPages:
     @staticmethod
     def _list_line(v: Vote, how: str, recorded_as: str | None = None) -> str:
         """A vote in a country's full list, kept short (a Member State since 1946 is listed in over 5,000): the vote,
-        its date and how the country voted. The result is on the vote's own page."""
+        its date and how the country voted. The result is on the vote's own page. The date and the vote are styled by
+        the list (``vote-list``), not by a class on each line."""
         as_name = f" {e(recorded_as)}." if recorded_as else ""
         return (f'<li><a href="{v.path}">{e(v.name)}: {e(shorten(v.title, LIST_TITLE_MAX))}</a> '
-                f'<span class="vote-index__meta">{e(long_date(v.on))}: {VOTE_LABEL[how]}.{as_name}</span></li>')
+                f"<span>{e(long_date(v.on))}: {VOTE_LABEL[how]}.{as_name}</span></li>")
 
     def _recorded_as(self, x: Entity, on: date) -> str | None:
         """How the record names it on a day, where that is not today's name: "Recorded as China (Republic of
@@ -862,19 +911,13 @@ class CountryPages:
                  "<p>Each vote’s page gives how every member voted on it.</p>",
                  *([f"<p>Votes to {e(long_date(ROC_LAST_DAY))} are the Republic of China’s, which held China’s seat "
                     f"until then, and are marked “Recorded as China (Republic of China), to "
-                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else []),
-                 '<nav class="country-jump" aria-label="Years"><ul class="session-index">'
-                 + "".join(f'<li><a href="#year-{y}">{y}</a>, <span class="session-index__meta">'
-                           f"{_plural(len(rows), 'vote', 'votes')}</span></li>" for y, rows in by_year.items())
-                 + "</ul></nav>"]
-        for y, rows in by_year.items():
-            parts.append(f'<h2 id="year-{y}">{y}</h2><ul class="vote-index">' + "".join(
-                f'<li><a href="{v.path}">{e(shorten(v.heading, LIST_TITLE_MAX + 12))}</a> <span class="vote-index__meta">'
-                f"{e(long_date(v.on))}: {COUNCIL_LABEL[how]}."
-                + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "")
-                + (f" {e(_ends(shorten(v.subject, LIST_TITLE_MAX)))}" if not v.adopted and v.subject else "")
-                + "</span></li>" for v, how in rows)
-                + "</ul>")
+                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else [])]
+        parts.append(disclosed([Group(f"year-{y}", str(y), y, len(rows), "".join(
+            f'<li><a href="{v.path}">{e(shorten(v.heading, LIST_TITLE_MAX + 12))}</a> <span>'
+            f"{e(long_date(v.on))}: {COUNCIL_LABEL[how]}."
+            + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "")
+            + (f" {e(_ends(shorten(v.subject, LIST_TITLE_MAX)))}" if not v.adopted and v.subject else "")
+            + "</span></li>" for v, how in rows)) for y, rows in by_year.items()], "Years by decade", "year"))
         parts.append(self.council._source())
         description = shorten(f"How {in_a_sentence(x.name)} voted in each of the Security Council’s {len(cast):,} "
                               "votes that list it, by year, from the UN’s voting data and meeting records.",
@@ -1060,14 +1103,10 @@ class CountryPages:
                  "<p>Each vote’s page gives how every Member State voted on it.</p>",
                  *([f"<p>Votes to {e(long_date(ROC_LAST_DAY))} are the Republic of China’s, which held "
                     "China’s seat until then, and are marked “Recorded as China (Republic of China), to "
-                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else []),
-                 '<nav class="country-jump" aria-label="Sessions"><ul class="session-index">'
-                 + "".join(f'<li><a href="#session-{key}">{e(labels[key])}</a>, '
-                           f'<span class="session-index__meta">{_plural(len(rows), "vote", "votes")}</span></li>'
-                           for key, rows in sessions.items()) + "</ul></nav>"]
-        for key, rows in sessions.items():
-            parts.append(f'<h2 id="session-{key}">{e(labels[key])}</h2><ul class="vote-index">'
-                         + "".join(self._list_line(v, how, self._recorded_as(x, v.on)) for v, how in rows) + "</ul>")
+                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else [])]
+        parts.append(disclosed([Group(f"session-{key}", labels[key], rows[0][0].on.year, len(rows), "".join(
+            self._list_line(v, how, self._recorded_as(x, v.on)) for v, how in rows))
+            for key, rows in sessions.items()], "Sessions by decade", "session"))
         parts.append('<p class="vote-source">From the <a href="' + e(self.votes.record) + f'"{OPENED}>General Assembly '
                      "voting data</a> of the UN Dag Hammarskjöld Library, © United Nations, used for non-commercial "
                      "purposes with attribution.</p>")

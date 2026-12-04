@@ -251,7 +251,18 @@ script.
   about 15rem wide (two narrower columns on a phone), an observer State marked "non-member observer State" in words;
   the same countries by M49 region; the former Member States with their years; Kosovo; and the places with no page,
   each with its sentence and a link to a search of the records, sources only.
-- A country's full list of votes starts with links to each session, then each session's votes, newest first.
+- A country's full lists of votes, the Assembly's by session and the Council's by year, stay one page each, at one
+  address (the owner, 4 December 2026). The newest three sessions (or years) are open; each earlier one is a native
+  `<details>` disclosure, which opens without a script, its line ("44th session, 61 votes") in the link colour and
+  bold, with a hairline under it. They are grouped under a heading for each decade (by the year of the session's
+  newest vote), and the page starts with a line saying so and a list of every session (or year) by decade, a decade
+  to a row, which links each disclosure: the anchor (`#session-80`, `#year-2024`) is on the disclosure itself, so it
+  is shown, closed, at the top of the window, in every browser. Most browsers also open a disclosure when the page is
+  searched for words in it. A list of three or fewer has no list at the top. Each vote is a line with its date and
+  how the country voted under it in muted text, styled by the list (`full-list`), not by a class on each of the
+  thousands of lines. China's list of Assembly votes, rebuilt from the live page of 4 December 2026, went from
+  1,068,255 bytes (100,738 gzipped) to 927,031 (97,298), and its Council list from 555,271 (60,649) to 485,914
+  (59,976); a browser lays out only the open part.
 
 Screenshots of the index, Italy, China, the State of Palestine, the Holy See, the USSR, Kosovo and two lists of votes
 at 360, 390, 768, 1,024, 1,280 and 1,536 pixels wide (and 390 and 1,280 dark) were looked at on 22 November 2026, with

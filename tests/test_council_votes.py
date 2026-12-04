@@ -447,7 +447,7 @@ def test_country_pages_have_their_council_votes(site):
     full = site.get("/countries/dza/security-council-votes.html")
     assert full.status_code == 200
     assert title_of(full.text) == "Algeria: votes in the Security Council | Where Countries Stand"
-    assert '<h2 id="year-2024">2024</h2>' in full.text and "22 March 2024: Against. The situation in the Middle East, " \
+    assert '<details class="vote-group" id="year-2024" open><summary>2024, ' in full.text and "22 March 2024: Against. The situation in the Middle East, " \
         "including the… Adopted" in words(full.text)
     assert "22 March 2024. The situation in the Middle East, including the Palestinian question. Its vote: Against." \
         in words(page)

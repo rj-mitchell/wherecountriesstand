@@ -290,6 +290,24 @@ body { overflow-wrap: break-word; }
 .country-jump ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; font-size: 1rem; }
 .country-jump a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
 .country-jump .session-index { display: block; columns: 14rem; column-gap: 2rem; }
+/* A country's full lists of votes (the owner, 4 December 2026): the sessions or years by decade at the top, then each
+   decade's, the newest three open and the rest folded. The date and vote of each line are styled by the list, not by
+   a class on each of its thousands of lines. */
+.decade-jump h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.decade-index { margin: 0 0 1.5rem; font-size: 1rem; }
+.decade-index > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0 1rem; padding-block: 0.35rem; border-block-end: 1px solid var(--rule-faint); }
+.decade-index dt { font-weight: 600; }
+.decade-index dd { margin: 0; }
+.decade-index a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+.vote-group { border-block-end: 1px solid var(--rule); }
+.vote-group > summary {
+  padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
+  color: var(--wts-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+.vote-group[open] > summary { margin-block-end: 0.25rem; }
+.full-list li > span { display: block; color: var(--ink-muted); font-size: 1rem; }
 .country-list { margin: 0 0 1.5rem; padding: 0; list-style: none; columns: 15rem; column-gap: 2rem; }
 .country-list li { break-inside: avoid; padding-block: 0.2rem; border-block-end: 1px solid var(--rule-faint); }
 .country-filter { display: grid; gap: 0.4rem; max-width: 30rem; margin: 0 0 1.5rem; }  /* countries.js */
