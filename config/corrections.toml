@@ -1,0 +1,19 @@
+# The corrections log: the end of /corrections.html, written from /api/corrections (docs/DECISIONS.md, 16 and 41).
+#
+# Withdrawn briefings left off the log, each with the reason it is left off. A briefing listed here stays withdrawn,
+# and its address (/b/<id>) still says it was withdrawn, with its reason; it is only not listed in the log. Read when
+# the site starts, so a change here takes effect when the site is deployed, with nothing to do on the server.
+#
+#   briefing_id  the briefing's id, as in its address (/b/<id>)
+#   reason       why it is left off, for the maintainer: it is never shown
+
+# The owner's answer of 4 December 2026: the two briefings written as tests during the check before launch are not
+# corrections. Both were withdrawn on 18 November 2026 with the reason "Written as a test during a pre-launch
+# check; not a reader's question."
+[[left_off]]
+briefing_id = "Oui21_f1K64"
+reason = "Written as a test during the pre-launch check of 18 November 2026; not a reader's question."
+
+[[left_off]]
+briefing_id = "LyXDCGtb-9Y"
+reason = "Written as a test during the pre-launch check of 18 November 2026; not a reader's question."

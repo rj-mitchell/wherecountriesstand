@@ -57,6 +57,7 @@ import logging
 import mimetypes
 import os
 import re
+import tomllib
 from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 from typing import Any, Literal
@@ -425,6 +426,27 @@ def shown_note(note: str | None) -> str | None:
     return curl_quotes(note) if note else note
 
 
+CORRECTIONS_FILE = "corrections.toml"  # beside the settings file: config/corrections.toml
+
+
+def left_off_log(settings: Settings) -> dict[str, str]:
+    """The withdrawn briefings left off the corrections log (config/corrections.toml): each id, with the reason it
+    is left off. Each stays withdrawn, and its address still says so. An entry without an id or a reason stops the
+    site starting, so that nothing is left off the log by mistake or without saying why."""
+    path = settings.config_path.parent / CORRECTIONS_FILE
+    if not path.is_file():
+        return {}
+    with path.open("rb") as fh:
+        entries = tomllib.load(fh).get("left_off") or []
+    out: dict[str, str] = {}
+    for entry in entries:
+        bid, reason = str(entry.get("briefing_id") or "").strip(), str(entry.get("reason") or "").strip()
+        if not bid or not reason:
+            raise ValueError(f"{path}: each [[left_off]] needs a briefing_id and a reason: {entry!r}")
+        out[bid] = reason
+    return out
+
+
 def saved_description(when: str) -> str:
     """A saved briefing's description for search and link previews: what it is and when it was written, in the
     site's words. The question is not in it: it is a reader's, and the page shows it as theirs (decision 7)."""
@@ -695,11 +717,14 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                 "topic": None if t is None else {"title": t.title, "path": t.path},
                 "events": [without_counts(e) for e in shown(rechecked(b.events))]}
 
+    left_off = left_off_log(settings)
+
     @app.get("/api/corrections")
     def corrections():
         """The public log of what has been put right, newest first: briefings withdrawn, with the reason (the
         question, not the briefing), and what the owner chose to say publicly when closing a report. A question
-        that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null."""
+        that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null.
+        A withdrawn briefing listed in config/corrections.toml (``left_off_log``) is not in the log at all."""
         def build() -> list[dict[str, Any]]:
             hidden = hidden_questions(db)
             # the owner's notes are shown with the curly apostrophes and quotation marks of the site's own text, as
@@ -711,7 +736,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                           # under the names the corrections page has always read
                           "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at,
                           "reason": shown_note(w.withdrawn_reason)}
-                         for w in parts.archive.withdrawn()]
+                         for w in parts.archive.withdrawn() if w.id not in left_off]
             # A report's entry is its date, its kind and the owner's public note, and nothing else: nothing the
             # reporter typed and not the briefing it was about. With no limit given, the package returns the whole log.
             return [{**c, "note": shown_note(c.get("note"))} if c.get("kind") != "withdrawn" else c

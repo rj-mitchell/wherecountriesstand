@@ -410,6 +410,49 @@ def test_a_question_with_someones_personal_details_is_left_out_of_the_correction
     assert hidden_questions(site.app.state.db) == {"Private01"}
 
 
+def test_the_briefings_written_as_tests_before_launch_are_left_off_the_corrections_log(site):
+    """The owner's answer of 4 December 2026: the two briefings written as tests in the check before launch, withdrawn
+    on 18 November 2026, come off the log, by config/corrections.toml, so it takes effect when the site is deployed
+    with nothing to do on the server. Each is still withdrawn, and its address still says so with its reason."""
+    from wcs.api.app import left_off_log
+    from wcs.config import load_settings
+
+    test_reason = "Written as a test during a pre-launch check; not a reader's question."
+    listed = left_off_log(load_settings())  # the real config/corrections.toml, as the site reads it
+    assert set(listed) == {"Oui21_f1K64", "LyXDCGtb-9Y"} and all(listed.values())  # each with its reason
+    parts = site.app.state.parts
+    for bid in ("Oui21_f1K64", "LyXDCGtb-9Y", "Reader001"):
+        parts.archive.save(f"Question {bid}?", {}, [{"type": "final", "answer": None}], id=bid)
+        reason = "A date was wrong." if bid == "Reader001" else test_reason
+        assert run("withdraw", "--reason", reason, "--", bid) == "withdrawn\n"
+    log = site.get("/api/corrections")
+    assert [e["briefing_id"] for e in log.json()] == ["Reader001"]
+    for bid in ("Oui21_f1K64", "LyXDCGtb-9Y"):
+        assert bid not in log.text
+        gone = site.get(f"/api/briefings/{bid}")
+        assert gone.status_code == 410
+        assert gone.json() == {"detail": f"This briefing has been withdrawn: {test_reason}"}
+        assert parts.archive.get(bid).withdrawn_at
+
+
+def test_an_entry_left_off_the_corrections_log_needs_an_id_and_a_reason(settings, tmp_path):
+    import shutil
+
+    from wcs.api.app import left_off_log
+    from wcs.config import load_settings
+
+    config = tmp_path / "config"
+    config.mkdir()
+    shutil.copy(settings.config_path, config / "settings.toml")
+    here = load_settings(config / "settings.toml")
+    assert left_off_log(here) == {}  # no file: nothing is left off
+    (config / "corrections.toml").write_text('[[left_off]]\nbriefing_id = "Abc"\n')
+    with pytest.raises(ValueError, match="needs a briefing_id and a reason"):
+        left_off_log(here)
+    (config / "corrections.toml").write_text('[[left_off]]\nbriefing_id = "Abc"\nreason = "A test."\n')
+    assert left_off_log(here) == {"Abc": "A test."}
+
+
 def test_a_reports_entry_in_the_corrections_log_is_its_date_its_kind_and_the_public_note_and_nothing_else(site):
     """The review found the log published what a reporter typed in the "page" box (one could type a name, a
     telephone number and an address there) and the id of the briefing a report was about, though saved briefings
