@@ -97,6 +97,18 @@ def test_a_topic_list_with_a_mistake_stops_the_site(tmp_path):
 # The page, written on the server
 
 
+def test_a_country_name_with_its_own_brackets_is_not_put_in_more():
+    """A source's speaker is "Mr. Kimani (Kenya)", as the record has it, but "Mr. Schoof, for Netherlands (Kingdom of
+    the)", not "Mr. Schoof (Netherlands (Kingdom of the))"; web/site/app.js writes the sources list the same way."""
+    base = {"n": 1, "kind": "speech", "body": "Security Council", "meeting": "10000th meeting", "date": "2026-03-12",
+            "symbol": "S/PV.10000", "speaker_name": "Mr. Kimani", "country_name": "Kenya", "text": "We agree."}
+    assert "<b>Mr. Kimani</b> (Kenya):" in B.to_html(B.source_card(base))
+    nl = B.to_html(B.source_card({**base, "speaker_name": "Mr. Schoof", "country_name": "Netherlands (Kingdom of the)"}))
+    assert "<b>Mr. Schoof</b>, for Netherlands (Kingdom of the):" in nl and "((" not in nl and "))" not in nl
+    script = (ROOT / "web" / "site" / "app.js").read_text()
+    assert 'who.push(s.country_name.includes("(") ? `, for ${s.country_name}` : ` (${s.country_name})`);' in script
+
+
 def test_the_server_writes_the_briefing_as_the_page_script_does():
     """What web/tests/briefing.test.js renders with the script and compares: the strip, the text and the check
     details, for kGfKBI3cRLw as shown and for the made-up briefing with every kind of mark."""
@@ -142,6 +154,8 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     assert t.question in page
     assert f"Briefing of {long_date(b.created_at)}, written by AI from the sources below, from the UN’s records up " \
            "to 20 November 2026." in page
+    # not the model's reading of the question, which the topic's own dates and bodies are laid over
+    assert 'id="interpretation"' not in page
     # the strip, the chips, the record's quotations, the marks, the details and the sources, all in the HTML
     main = page[page.index("<main"):page.index("</main>")]
     assert '<h2 class="wts-check__title" id="check-title">Checked against the UN record</h2>' in main
@@ -389,7 +403,10 @@ def test_a_briefing_written_by_the_refresh_is_shown_on_its_page(indexed):  # noq
     page = api.get(f"/topics/{slug}.html").text
     assert f'data-briefing="{bid}"' in page and "Briefing of 22 November 2026" in page
     assert '<li class="chip">2022 to today</li>' in page and ", Security Council, 1 March 2023</span>" in page
-    assert api.get(f"/api/briefings/{bid}").status_code == 200  # what the page's script opens
+    saved = api.get(f"/api/briefings/{bid}")  # what the page's script opens
+    assert saved.status_code == 200
+    # labelled on its own page (/b/<id>) as a topic briefing, linking the topic's page, never as a reader's question
+    assert saved.json()["topic"] == {"title": topic_of(indexed, slug).title, "path": f"/topics/{slug}.html"}
 
 
 # The timer, and the accessibility check's sample

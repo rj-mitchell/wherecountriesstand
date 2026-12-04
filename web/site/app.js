@@ -168,7 +168,8 @@ function sourceCard(s) {
     .map((line) => line.filter(Boolean).join(", ")).filter(Boolean)
     .flatMap((line, i) => (i ? [el("br"), line] : [line]));
   const who = [el("b", {}, s.speaker_name || "Speaker")];
-  if (s.country_name) who.push(` (${s.country_name})`);
+  // "Mr. Kimani (Kenya)", as the record has it; a name with its own brackets is not put in more
+  if (s.country_name) who.push(s.country_name.includes("(") ? `, for ${s.country_name}` : ` (${s.country_name})`);
   if (s.on_behalf_of) who.push(`, on behalf of the ${s.on_behalf_of}`);
   if (s.language) who.push(" ", el("i", {}, `(spoke in ${s.language})`));
   who.push(":");
@@ -725,7 +726,8 @@ function handle(ev, st) {
       if (ev.answer) renderAnswer(ev.answer, st.sources, { id: ev.briefing_id || st.id || null });
       else if (st.drafting) st.drafting.remove();
     }
-    if (ev.answer && !ev.answer.no_records) sisters($("question").textContent, st.countries);
+    // not for a topic's briefing, whose question is about the United Nations (decision 27)
+    if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);
     if (ev.note) note(ev.note);
     if (ev.cached && !st.saved) note("This briefing was written earlier for the same question and the same data.");
     if (ev.briefing_id) { saved(ev.briefing_id, st); showStatements(ev.briefing_id); }
@@ -752,6 +754,7 @@ function saved(id, st) {
 function written(iso) {
   $("today").textContent = `Briefing of ${fmtDate(iso)}, written by AI from the sources below.`;
   document.title = `Briefing from UN records, ${fmtDate(iso)} | Where Countries Stand`;
+  if (document.body.classList.contains("saved-first")) $("lede").textContent = `Briefing from UN records, ${fmtDate(iso)}`;
 }
 
 function reset(question) {
@@ -761,6 +764,7 @@ function reset(question) {
   document.body.classList.add("showing-result");
   $("result").hidden = false;
   $("question").textContent = question;
+  $("asked").replaceChildren("A reader asked:");
   $("asked").hidden = !question;
   $("interpretation").textContent = "";
   written(new Date().toISOString().slice(0, 10));
@@ -774,6 +778,15 @@ function reset(question) {
   $("sources-section").hidden = true;
   announce("");
   sisters("");
+}
+
+// A saved briefing's own page (/b/<id>) shows the briefing first, under the page's heading, which is its title
+// (decision 7), and the question box after it, as Where MPs Stand and Where Councils Stand do. Without a script the
+// page is the home page, as it was.
+function savedFirst() {
+  document.body.classList.add("saved-first");
+  $("lede").textContent = "Briefing from UN records";
+  $("lede").after($("result"));
 }
 
 async function openSaved(id) {
@@ -791,12 +804,14 @@ async function openSaved(id) {
   }
   const b = await res.json();
   reset(b.question);
+  // a topic briefing, prepared every week (decision 27), is the site's, not a reader's: it is labelled with its topic
+  if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, b.topic.title), ":");
   $("q").value = b.question;
   hint(false);
   const mode = b.options && b.options.mode === "comprehensive" ? "comprehensive" : "summary";
   setKind(mode, !!(b.options && b.options.sources_only));
   written(b.at.slice(0, 10));
-  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id };
+  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null };
   for (const ev of b.events) handle(ev, st);
 }
 
@@ -845,7 +860,7 @@ async function ask(question, mode, sourcesOnly) {
 
 function fromUrl() {
   const shared = location.pathname.match(/^\/b\/([A-Za-z0-9_-]+)$/);
-  if (shared) { openSaved(shared[1]); return; }
+  if (shared) { savedFirst(); openSaved(shared[1]); return; }
   const params = new URLSearchParams(location.search);
   const q = params.get("q");
   if (!q) {

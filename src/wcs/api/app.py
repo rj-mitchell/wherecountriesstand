@@ -57,10 +57,11 @@ import logging
 import mimetypes
 import os
 import re
+import tomllib
 from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
@@ -78,6 +79,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from wts_core.briefing import Ask, Hooks, TooManyRequests, desk_parts, sse
+from wts_core.checks import curl_quotes
 from wts_core.cli import backup_ages, check_route, last_day_figures, latest_week_figures
 from wts_core.dates import long_date
 from wts_core.events import Event
@@ -404,6 +406,11 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
                   flags=re.S)
     page = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{title}">',
                   page, count=1)
+    if when is not None:
+        # the description is the site's own words about the briefing, never the reader's question (decision 7)
+        said = html.escape(saved_description(when), quote=True)
+        page = re.sub(r'<meta (name="description"|property="og:description") content="[^"]*">',
+                      lambda m: f'<meta {m[1]} content="{said}">', page, count=2)
     if card_alt is not None:
         page = FAMILY_CARD.sub(lambda m: f"{m[1]}{SITE_MARK}{path}/card.png{m[2]}", page, count=1)
         page = FAMILY_CARD_ALT.sub(lambda m: f"{m[1]}{html.escape(card_alt, quote=True)}{m[2]}", page, count=1)
@@ -411,6 +418,60 @@ def question_page(page: str, base: str, query: str, path: str = "/", when: str |
     page = page.replace(f'content="{SITE_MARK}/"', f'content="{SITE_MARK}{here}"')
     page = page.replace(f'href="{SITE_MARK}/"', f'href="{SITE_MARK}{here}"')
     return page.replace("</head>", '  <meta name="robots" content="noindex">\n</head>', 1).replace(SITE_MARK, base)
+
+
+def shown_note(note: str | None) -> str | None:
+    """The owner's public note in the corrections log as it is shown: with the curly apostrophes and quotation marks
+    of the site's own text ("a reader's question" -> "a reader’s question"). It is stored as it was typed."""
+    return curl_quotes(note) if note else note
+
+
+# A question asked from a country's page (its form sends the home page's three choices as ``kind``, having no
+# script; wcs.api.country_pages, the owner's answer of 4 December 2026), as the home page's own address has it: the
+# choice's parameters after the others, as the home page's script writes them
+ASKED_AS = {"summary": (), "comprehensive": (("mode", "comprehensive"),), "sources": (("sources", "1"),)}
+
+
+def asked_address(query: str) -> str | None:
+    """The home page's own address for a question sent with ``kind`` (``/?q=…&kind=sources`` is ``/?q=…&sources=1``,
+    ``kind=comprehensive`` is ``mode=comprehensive``, and ``kind=summary`` is the question alone), so that a briefing
+    has one address however it was asked for. None when there is no ``kind``: the address is the home page's own."""
+    params = parse_qsl(query, keep_blank_values=True)
+    kinds = [v for k, v in params if k == "kind"]
+    if not kinds:
+        return None
+    rest = [(k, v) for k, v in params if k not in ("kind", "mode", "sources")]
+    rest.sort(key=lambda kv: kv[0] != "q")  # the question first, as the home page writes it
+    query = urlencode(rest + list(ASKED_AS.get(kinds[-1], ())))
+    return "/?" + query if query else "/"
+
+
+CORRECTIONS_FILE = "corrections.toml"  # beside the settings file: config/corrections.toml
+
+
+def left_off_log(settings: Settings) -> dict[str, str]:
+    """The withdrawn briefings left off the corrections log (config/corrections.toml): each id, with the reason it
+    is left off. Each stays withdrawn, and its address still says so. An entry without an id or a reason stops the
+    site starting, so that nothing is left off the log by mistake or without saying why."""
+    path = settings.config_path.parent / CORRECTIONS_FILE
+    if not path.is_file():
+        return {}
+    with path.open("rb") as fh:
+        entries = tomllib.load(fh).get("left_off") or []
+    out: dict[str, str] = {}
+    for entry in entries:
+        bid, reason = str(entry.get("briefing_id") or "").strip(), str(entry.get("reason") or "").strip()
+        if not bid or not reason:
+            raise ValueError(f"{path}: each [[left_off]] needs a briefing_id and a reason: {entry!r}")
+        out[bid] = reason
+    return out
+
+
+def saved_description(when: str) -> str:
+    """A saved briefing's description for search and link previews: what it is and when it was written, in the
+    site's words. The question is not in it: it is a reader's, and the page shows it as theirs (decision 7)."""
+    return (f"A briefing written by AI on {long_date(when)} from the United Nations’ own records, with each point "
+            "checked against its source.")
 
 
 def new_briefing_id(chance: Random) -> str:
@@ -670,25 +731,36 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         note = note_in_place(b.id, b.events, replies.all_hidden())
         if note is not None:
             raise HTTPException(423, note)
+        # a topic briefing (decision 27) is labelled with its topic, whose page it links to, never as a reader's
+        t = topics.topic(str((b.options or {}).get("topic") or ""))
         return {"id": b.id, "at": b.created_at, "question": b.question, "options": b.options,
+                "topic": None if t is None else {"title": t.title, "path": t.path},
                 "events": [without_counts(e) for e in shown(rechecked(b.events))]}
+
+    left_off = left_off_log(settings)
 
     @app.get("/api/corrections")
     def corrections():
         """The public log of what has been put right, newest first: briefings withdrawn, with the reason (the
         question, not the briefing), and what the owner chose to say publicly when closing a report. A question
-        that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null."""
+        that holds someone's personal details (`wcs withdraw --hide-question`) is not given: ``question`` is null.
+        A withdrawn briefing listed in config/corrections.toml (``left_off_log``) is not in the log at all."""
         def build() -> list[dict[str, Any]]:
             hidden = hidden_questions(db)
+            # the owner's notes are shown with the curly apostrophes and quotation marks of the site's own text, as
+            # Where Councils Stand shows them (the UX audit of December 2026); they are stored as they were typed. A
+            # reader's question is theirs, and is shown as they typed it.
             withdrawn = [{"date": w.withdrawn_at, "briefing_id": w.id,
                           "question": None if w.id in hidden else w.question,
-                          "note": w.withdrawn_reason,
+                          "note": shown_note(w.withdrawn_reason),
                           # under the names the corrections page has always read
-                          "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at, "reason": w.withdrawn_reason}
-                         for w in parts.archive.withdrawn()]
+                          "id": w.id, "at": w.created_at, "withdrawn_at": w.withdrawn_at,
+                          "reason": shown_note(w.withdrawn_reason)}
+                         for w in parts.archive.withdrawn() if w.id not in left_off]
             # A report's entry is its date, its kind and the owner's public note, and nothing else: nothing the
             # reporter typed and not the briefing it was about. With no limit given, the package returns the whole log.
-            return replies.corrections(withdrawn=withdrawn)
+            return [{**c, "note": shown_note(c.get("note"))} if c.get("kind") != "withdrawn" else c
+                    for c in replies.corrections(withdrawn=withdrawn)]
         return remembered("corrections", build, ttl=60)
 
     @app.post("/api/report")
@@ -864,10 +936,13 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # and footer as every other page
     frame = partials / "record-page.html"
     if site.exists() and frame.is_file():
-        votes.frame = versioned(with_measurement(expand_includes(frame.read_text(encoding="utf-8"), site, partials),
-                                                 tag), versions)
-        topics.frame = mark_current(votes.frame, TOPICS_INDEX)
-        country_pages.frame = mark_current(votes.frame, COUNTRIES_INDEX)
+        base = versioned(with_measurement(expand_includes(frame.read_text(encoding="utf-8"), site, partials), tag),
+                         versions)
+        # each under its own link in the menu, as the pages the menu links are: the Assembly's and the Council's
+        # votes under "Votes" (the owner, 4 December 2026)
+        votes.frame = mark_current(base, VOTES_INDEX)
+        topics.frame = mark_current(base, TOPICS_INDEX)
+        country_pages.frame = mark_current(base, COUNTRIES_INDEX)
 
     def html_page(text: str, status_code: int = 200) -> HTMLResponse:
         return HTMLResponse(text, status_code=status_code, headers={"Cache-Control": ALWAYS_CHECK})
@@ -964,6 +1039,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         q = request.query_params.get("q", "") if name == "index" else ""
         if name == "index":
             text = coverage_list(text, home_coverage()).replace(TOPICS_HERE, home_topics(), 1)
+        elif name == "press":  # the site in brief: the same list as the home page's
+            text = coverage_list(text, home_coverage())
         if len(q.strip()) >= 3:
             return html_page(question_page(text, base, request.url.query))
         return html_page(text.replace(SITE_MARK, base))
@@ -971,6 +1048,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # GET and HEAD: with GET alone, a HEAD for the home page fell through to the files and was answered 404
     @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def home(request: Request):
+        # a question from a country's page, sent to the home page's own address for it (asked_address); 303, as the
+        # form's address is a step on the way, not an address of the site's
+        to = asked_address(request.url.query)
+        if to is not None:
+            return RedirectResponse(to, status_code=303)
         return page(request, "index")
 
     def page_moved(request: Request) -> RedirectResponse:
@@ -1102,7 +1184,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     @app.api_route(COUNTRIES_INDEX, methods=["GET", "HEAD"], include_in_schema=False)
     def countries_index(request: Request):
-        return html_page(country_pages.index().replace(SITE_MARK, site_url(settings, request)))
+        # its filter box's script, added here, carries its hash as every page's scripts do
+        return html_page(versioned(country_pages.index(), versions).replace(SITE_MARK, site_url(settings, request)))
 
     def countries_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, COUNTRIES_INDEX)

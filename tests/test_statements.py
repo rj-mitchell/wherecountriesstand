@@ -428,6 +428,10 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     assert "https://countries.example/named.html</loc>" in api.get("/sitemap-pages.xml").text
     for route in ("Errors", "Unfair descriptions", "Statements in your own words"):   # the family's headings
         assert f"<h3>{route}</h3>" in text, route
+    # the country pages show the statements that speak for a country (decision 29), and the family's words
+    assert "no page for each country" not in text
+    assert "A statement that speaks for a country is shown on that country’s page" in " ".join(text.split())
+    assert "right of reply</a>" not in text
     for kind in ("error", "unfair", "statement", "takedown"):
         assert f'href="/corrections.html?kind={kind}#report"' in text, kind
     times = "We reply within 5 working days, and decide within 20 working days."

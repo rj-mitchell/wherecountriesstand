@@ -31,8 +31,9 @@ https://doi.org/10.7910/DVN/0TJX8Y into `data/raw/ungd/` (on the server, `docker
 The site uses the corpus to the 78th session (2023). Its 2024 texts are the delegations' own, as prepared, and its
 2025 texts are AI transcripts of the interpretation (its README says so), so those sessions come from the UN's
 records instead. The corpus drops "(spoke in French)"; languages are filled in from the UN's records of the same
-statements, which are read for the rights of reply from 1993. Printed paragraph numbers are removed. Every country
-code in the real download is recognised.
+statements, which are read for the rights of reply from 1993. Printed paragraph numbers are removed, and so is the
+byte order mark some files start with (China's of 1961 was shown with it; `wcs ingest-gd` again to drop it from texts
+read before 3 December 2026). Every country code in the real download is recognised.
 
 ## What the data showed
 
@@ -44,7 +45,10 @@ code in the real download is recognised.
 * Who spoke. The speaker table gives a name, a country or organisation (630 different labels) and whether the
   speaker was presiding ("The President"), a member ("Mentioned") or invited ("Guest"). 190 labels match M49 names
   directly; `data_static/aliases.csv` covers the rest of the countries ("Cote D'ivoire", "Slovak Republic"), and
-  everything else is an organisation or UN office. Of the speeches, 56,000 are by countries, 38,000 by the presiding
+  everything else is an organisation or UN office. The same file holds the everyday names readers use, for the
+  question reader and the countries' filter ("Turkey", "Bosnia"); an abbreviation there marked `as written` in its
+  `match` column ("US", "UK", "USA", "UAE", "DRC") is found only as written, in capitals, so "us" in a question is
+  never the United States. Of the speeches, 56,000 are by countries, 38,000 by the presiding
   chair, 4,400 by UN officials and 2,300 by other organisations.
 * Text. The speeches keep the printed records' line wraps, which break sentences and names across lines; loading
   joins the lines back into paragraphs. Records from 1992 to 1994 are text recognised from scans, with recognition
@@ -112,6 +116,10 @@ Looked at on 22 November 2026 (version 7 of the voting data, 16 October 2026):
   in brackets only the members against or abstaining; each member's vote is in the letter's annexes, which are not
   read. Read from the UN's PDFs, a few lists lose lines at the foot of a page (S/PV.9786, where the names in favour
   are carried into the next speech), and the 1993 and 1994 records are scans.
+* The corpus's text breaks a draft's symbol over a line ("S/2017/" and "172") or after its slash ("S/2002/ 1385"),
+  and its scans give letters for digits ("S/2014/9l6", "S/20lS/562"). Until 3 December 2026 these were read as drafts
+  of their own ("S/2017", "S/2002", "S/562"), beside the draft the list of vetoes names; they are now mended before
+  they are read (`wcs.sources.vote_result.symbols_in`).
 * Checked here against the UN's own PDFs of the meetings from 25 February 2022 to 30 October 2026 that the list
   names (23 lines, 24 vetoes, the oral amendment of 2023 among them): every one found, with the same permanent
   members against; one list incomplete (S/PV.9786, above). Twelve drafts and amendments that failed for want of

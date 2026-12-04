@@ -267,6 +267,43 @@ def as_saved(blocks, quotation="it has failed"):
     return answer
 
 
+def test_the_reading_of_a_question_is_a_description_never_an_order():
+    """An outside review of 3 December 2026 read "Find statements by countries and groups on ..." as a leaked prompt."""
+    from wcs.rag.query_parse import described
+
+    assert described("Find statements by countries and groups on Israel, Gaza and the question of Palestine from "
+                     "2022 to today.") == ("Finding statements by countries and groups on Israel, Gaza and the "
+                                           "question of Palestine from 2022 to today.")
+    assert described("Look for votes on Gaza since 2023.") == "Looking for votes on Gaza since 2023."
+    for kept in ("Searching UN statements from 2022 onwards.", "Statements on climate finance since 2020.",
+                 "Findings of the Council since 2020.", ""):
+        assert described(kept) == kept
+
+
+def test_a_sentence_saying_what_kind_of_text_a_source_is_is_no_point_to_check():
+    """An outside review of 3 December 2026: "The text is as prepared for delivery, not the official record." was
+    marked as having no source, though it repeats what the source's own label says (decision 12)."""
+    from wcs.rag.sources import Source
+
+    q = "Russia's permanent seat cannot place it above the Charter."
+    src = [Source(1, "record", "t", "u", [q])]
+
+    def statuses(note):
+        blocks = [{"text": "- On 24 September 2026 Mr. Jansa (Slovenia) said "},
+                  {"text": f'"{q}"', "citations": [{"search_result_index": 0, "cited_text": q}]},
+                  {"text": f" {note}\n"}]
+        return [x["status"] for x in VERIFIER.verify(blocks, src).to_dict()["segments"]]
+
+    for note in ("The text is as prepared for delivery, not the official record.",
+                 "Its text is an AI transcript, not yet the official record."):
+        assert statuses(note) == ["connective", "cited", "connective"], note
+    # a claim is still a claim, whatever it says of the record
+    for claim in ("Slovenia's statement is not yet the official record and it says Russia must withdraw.",
+                  "The text is as prepared for delivery, and Slovenia said Russia must withdraw at once.",
+                  "Russia's seat on the Council is not the official record of its votes since 1991."):
+        assert statuses(claim)[-1] == "unsupported", claim
+
+
 def test_a_short_claim_stays_a_point_to_check_when_a_saved_briefing_is_shown_again():
     # verify() splits a whole sentence off a lead-in and marks it as a claim, however short it is
     answer = as_saved(["Several delegations criticised the draft. France's representative said on 4 May that "])
@@ -315,6 +352,17 @@ def test_the_states_a_question_names_are_found_and_groups_are_not_expanded():
     assert countries_named("How have countries responded to Russia's invasion of Ukraine?", c) == ["RUS", "UKR"]
     assert countries_named("What has the US said about the UK and America?", c) == ["USA", "GBR"]
     assert countries_named("What have Latin America and the Americas said to us about Cuba?", c) == ["CUB"]
+    # "us" and "Us" are words, never the United States (the owner's answer of 4 December 2026, which added "US", "UK"
+    # and "USA" to data_static/aliases.csv as written); "US", "USA" and "U.S." are
+    for q in ("What did they tell us about Iran?", "Us and them: what has Iran said?", "Let us see what Iran said.",
+              "Tell us what Iran said about sanctions."):
+        assert "USA" not in countries_named(q, c), q
+        plan = parse_offline(q, c, TODAY)
+        assert "USA" not in plan.filters.countries and "USA" not in plan.named_countries, q
+    for q in ("What has the US said about Iran?", "How did the USA vote on Iran?", "What has the U.S. said on Iran?",
+              "Has the US-led coalition been discussed with Iran?"):
+        assert countries_named(q, c) == ["USA", "IRN"], q
+    assert countries_named("What did the UK tell us about the UAE and the DRC?", c) == ["GBR", "ARE", "COD"]
     for q in ("What has the EU said about NATO enlargement?", "What have the permanent members said about Gaza?",
               "How do African States see the Group of 77?"):
         assert countries_named(q, c) == [], q

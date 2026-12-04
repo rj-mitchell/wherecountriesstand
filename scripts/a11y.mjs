@@ -21,7 +21,8 @@ const base = process.argv[2] ?? "http://localhost:8000";
 // It offers the same question on Where MPs Stand, with that site's spine; a saved "No records found" and a saved
 // briefing that failed offer nothing (decision 24). The same briefing is checked again as a topic's (below).
 // Last, the home page's question box is checked with briefings on (decision 33): its three choices, at 360px too,
-// and with it the header's menu (decision 34): four links on one line.
+// and with it the header's menu (decision 34): five links on one line, Votes added by the owner on 4 December 2026 on
+// condition that it fits on one line at 360px.
 const SAMPLE = "a11ysample";
 const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
@@ -295,6 +296,11 @@ for (const scheme of ["light", "dark"]) {
           h1: document.querySelectorAll("h1").length,
           form: document.querySelector("form.country-ask")?.getAttribute("action"),
           question: document.querySelector("form.country-ask textarea[name=q]")?.value,
+          // the home page's three choices, shown when the site writes briefings (the owner, 4 December 2026)
+          kinds: [...document.querySelectorAll("form.country-ask input[name=kind]")].map((i) => i.value),
+          legend: document.querySelector("form.country-ask fieldset legend")?.textContent,
+          controls: [...document.querySelectorAll("form.country-ask label.wts-choice, form.country-ask button, form.country-ask textarea")]
+            .map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height }; }),
           data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent))
             .map((d) => d["@type"] || (d["@graph"] ? "publisher" : null)),
         }));
@@ -302,6 +308,10 @@ for (const scheme of ["light", "dark"]) {
           country.h1 !== 1 && "the country's page does not have one heading of the first rank",
           country.form !== "/" && "the country's question is not a form to the home page",
           !(country.question || "").includes("Kenya") && "the country's question does not name it",
+          country.kinds.length && (country.kinds.join() !== "summary,comprehensive,sources" || country.legend !== "What to show")
+            && `the country's question offers "${country.kinds.join()}", not the home page's three choices`,
+          country.controls.some((c) => c.w < 24 || c.h < 24) && "a control of the country's question is smaller than 24 by 24 pixels",
+          country.controls.some((c) => c.l < 0 || c.r > width + 0.5) && "a control of the country's question runs off the side",
           country.data.join() !== "publisher,BreadcrumbList" && "the country's page carries structured data other than the kit's publisher block and its breadcrumbs",
         ].filter(Boolean);
         for (const m of problems) {
@@ -370,14 +380,14 @@ for (const scheme of ["light", "dark"]) {
         box.rects.some((a, i) => box.rects.some((b, j) => i < j && overlap(a, b))) && "two controls overlap",
         box.sideways > 1 && `the page scrolls sideways by ${box.sideways}px`,
       ].filter(Boolean).forEach(fail);
-      // the header's menu (decision 34): the four links, on one line at every width, none smaller than 24 by 24
-      // pixels or off the side of the screen
+      // the header's menu (decision 34): the five links, on one line at every width, none smaller than 24 by 24
+      // pixels or off the side of the screen (Votes was added on condition that it fits at 360px)
       const menu = await page.evaluate(() => [...document.querySelectorAll("header nav.wts-nav a")].map((a) => {
         const r = a.getBoundingClientRect();
         return { text: a.textContent.trim(), l: r.left, t: r.top, r: r.right, w: r.width, h: r.height };
       }));
       [
-        menu.map((m) => m.text).join(" | ") !== "Ask | Topics | Countries | About"
+        menu.map((m) => m.text).join(" | ") !== "Ask | Topics | Countries | Votes | About"
           && `the menu reads "${menu.map((m) => m.text).join(" | ")}"`,
         new Set(menu.map((m) => Math.round(m.t))).size !== 1 && "the menu is not on one line",
         menu.some((m) => m.w < 24 || m.h < 24) && "a link in the menu is smaller than 24 by 24 pixels",
@@ -413,10 +423,30 @@ for (const scheme of ["light", "dark"]) {
     await ctx.close();
   }
 }
+{
+  // 320 pixels wide, which is 400% zoom on a 1280-pixel screen: no page scrolls sideways (WCAG 1.4.10, and the
+  // accessibility statement's claim)
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 800 } });
+  for (const [id, body] of Object.entries(saved)) {
+    await ctx.route(`**/api/briefings/${id}`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+  }
+  const page = await ctx.newPage();
+  for (const path of pages) {
+    await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => {});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) {
+      failures++;
+      console.log(`320px ${path}: the page scrolls sideways by ${overflow}px`);
+    }
+  }
+  await ctx.close();
+}
 await browser.close();
 console.log(failures ? `${failures} accessibility problem(s) found`
   : `No serious accessibility problems on ${pages.length} pages, the sample briefing's marks are all there in words ` +
     "(on its saved page and as a topic's, in the server's HTML too), only a written briefing offers the same " +
     "question on Where MPs Stand, the vote pages carry their table, the country pages their form, the header's " +
-    "menu is four links on one line, and the question box's three choices each send what they say");
+    "menu is five links on one line, the question box's three choices each send what they say, and no page " +
+    "scrolls sideways at 320 pixels");
 process.exit(failures ? 1 : 0);

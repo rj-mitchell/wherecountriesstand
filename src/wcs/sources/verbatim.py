@@ -28,7 +28,9 @@ from wcs.sources.pdftext import Line, two_column_order
 
 # 3: an agenda item or heading wrapped onto a line that starts with a capital ("...Representative of Sierra" /
 #    "Leone to the United Nations ...") is kept whole: its lines share a text box
-PARSER_VERSION = 3
+# 4: lines whose pieces the PDF interleaves are read top to bottom; a hyphen ending a line is kept unless the record
+#    has the word without it; no space inside a word whose letters are set a little apart (wcs.sources.pdftext)
+PARSER_VERSION = 4
 
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
                                       "September", "October", "November", "December"], 1)}
@@ -164,13 +166,18 @@ def join_agenda(lines: list[tuple[str, bool]]) -> list[str]:
 @dataclass
 class Para:
     lines: list[Line]
+    # the words of the whole record, for telling a word broken at a line's end from a hyphenated one
+    words: Words | None = None
 
     @property
     def text(self) -> str:
         out = ""
         for ln in self.lines:
             t = ln.text
-            out = (out[:-1] + t) if out.endswith("-") and not out.endswith(" -") else (f"{out} {t}" if out else t)
+            if out.endswith("-") and not out.endswith(" -"):
+                out = out + t if (self.words or Words()).hyphenated(out, t) else out[:-1] + t
+            else:
+                out = f"{out} {t}" if out else t
         return out
 
     @property
@@ -187,6 +194,48 @@ class Para:
     def bold(self) -> bool:
         """Set in bold throughout (a "(continued)" may be in italics)."""
         return all(ln.bold > 0.9 or (ln.bold >= 0.5 and ln.bold + ln.italic >= 0.9) for ln in self.lines)
+
+
+_WORD_EDGE = ".,;:!?()[]“”‘’\"'"
+# the end of a word broken after its first syllables ("oppres-sion", "demon-strations")
+_WORD_END = re.compile(r"[a-z]{0,4}(?:tions?|sions?|ments?|ness|ity|ities|ences?|ances?|isms?|ous|ive|ible|able|"
+                       r"ally|ings?)")
+
+
+class Words:
+    """The words of a record, to read a hyphen at the end of a line.
+
+    The UN's records break a line at a hyphen far more often than inside a word: in 14 records of 1994 to 2026, 90
+    words broken at a line's end were found hyphenated elsewhere in the same record ("so-called", "long-overdue",
+    "Under-Secretary-General") and 2 unbroken ("oppression"). So the hyphen is kept, unless the word is found without
+    it elsewhere in the record and never with it, or the two pieces are the start and end of a word ("oppres-sion",
+    "demon-strations"), neither found as a word of its own in the record."""
+
+    def __init__(self, lines: list[Line] | None = None):
+        from collections import Counter
+
+        self.count: Counter[str] = Counter()
+        broken = False
+        for ln in lines or []:
+            # not the pieces of a word broken at the end of a line
+            words = ln.text.split()[1 if broken else 0:]
+            broken = ln.text.endswith("-")
+            if broken:
+                words = words[:-1]
+            self.count.update(w.strip(_WORD_EDGE).lower() for w in words)
+
+    def hyphenated(self, before: str, after: str) -> bool:
+        """Whether the hyphen ending ``before`` (a line) belongs to the word it breaks, continued by ``after``."""
+        head = before.split()[-1][:-1].strip(_WORD_EDGE)
+        tail = after.split()[0].strip(_WORD_EDGE) if after.split() else ""
+        if not head or not tail:
+            return True
+        joined, kept = (head + tail).lower(), f"{head}-{tail}".lower()
+        if self.count[kept]:
+            return True
+        if self.count[joined]:
+            return False
+        return not (_WORD_END.fullmatch(tail) and not self.count[tail.lower()] and not self.count[head.lower()])
 
 
 def body_lines(lines: list[Line]) -> list[Line]:
@@ -215,6 +264,7 @@ def paragraphs(lines: list[Line]) -> list[Para]:
         lefts = [e for e in edges[ln.page] if e <= ln.x0 + 1]
         return bool(lefts) and ln.x0 > lefts[-1] + 6 or (not lefts)
 
+    words = Words(lines)
     paras: list[Para] = []
     prev: Line | None = None
     for ln in lines:
@@ -228,7 +278,7 @@ def paragraphs(lines: list[Line]) -> list[Para]:
         carried = carried or (prev is not None and prev.bold > 0.9 and ":" not in prev.text and
                               ln.text.startswith(("(", ":")))
         if new and not carried:
-            paras.append(Para([ln]))
+            paras.append(Para([ln], words))
         else:
             paras[-1].lines.append(ln)
         prev = ln

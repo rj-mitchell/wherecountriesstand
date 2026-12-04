@@ -744,7 +744,8 @@ page, and above a briefing:
   briefings need JavaScript, in the same place under the box.
 - A country's page keeps its own question box as it was (decision 29): a plain form to the home page that works
   without a script, with the two buttons "Prepare briefing" and "Sources only (no AI)". Three choices there would
-  need a script or a new kind of address, which is for the owner to decide.
+  need a script or a new kind of address, which is for the owner to decide. (On 4 December 2026 the owner decided
+  that it has the three choices too: decision 41.)
 - `scripts/a11y.mjs` checks the box with the choices shown, at 1280, 390 and 360 pixels, light and dark: axe, the
   size of each control (at least 24 by 24 pixels; each choice is 44 pixels tall), that nothing overlaps or runs off
   the side, the hint, and that each choice sends the request above.
@@ -776,6 +777,16 @@ Corrections in the footer or on the About page.
   that the menu is these four links on one line, each at least 24 by 24 pixels, none off the side.
 - The site's name in the header is now the link itself, not a paragraph holding a link; the mark beside it is
   still decoration, not a link.
+- **Votes in the menu** (the owner, 4 December 2026, answering the UX audit of decision 41): "add it if it fits on
+  one line at 360px". It fits, so the menu is Ask, Topics, Countries, Votes, About, the owner's own change to the
+  menu approved above. Measured with Playwright in Chromium, light and dark, at the kit's sizes (16px on a phone): at
+  360 pixels the five links end 72 pixels short of the column's right edge (the menu's last link ends at 257 of 329
+  pixels, with the browser's 15-pixel scroll bar taken), and at 390 pixels 86 short; each link is at least 24 by 44
+  pixels. The rest of the choices here are the maintainer's: "Votes" links `/votes.html`, the General Assembly's
+  index, which keeps its address and title, so that no address changes; that index and the Security Council's
+  (`/security-council-votes.html`) each open with a line of two links between them, the page's own marked; and every
+  vote page of either body marks "Votes" in the menu, as a country's page marks "Countries". `scripts/a11y.mjs` now
+  expects the five links on one line at 1280, 390 and 360 pixels.
 
 ## 35. The family's words
 
@@ -972,3 +983,120 @@ question's subject first and then the latest, over the whole record when the que
 vetoes is short and goes back to 1946; "ever" and "always" ask for all of it), and within its dates when it gives
 them. They come first among the votes, after a vote the question names by its symbol. `VoteFinder.vetoes` in
 `src/wcs/votes.py`, and `Pipeline.find`.
+
+## 41. After the UX audit of December 2026
+
+Made 3 December 2026, after an outside review of the site's pages (a UX audit of the six sites of the family, read
+against the family's glossary). Each change is what a reader sees; the record itself is not changed, and quotations
+stay as the UN's records have them. The changes in this first list were the maintainer's, and await the owner's
+confirmation. The owner answered the questions the audit left open on 4 December 2026 ("The owner's answers", below).
+
+- **Reading the UN's PDFs** (`sources/pdftext.py`, `sources/verbatim.py`, parser version 4): pieces of two lines
+  that the PDF interleaves are read top to bottom; a hyphen at a line's end is kept or dropped by what the same
+  record writes elsewhere; no space is put inside a word whose letters are set a little apart, or before a closing
+  bracket ("S/2026/431 )"). Records read by the site's own parser are read again at the next update (VALIDATION.md,
+  "Words and lines").
+- **A group's statement** is the group the speaker speaks for, not one whose statement they align with (the Baltic
+  States, not the European Union) (`sources/speech.py`). The Security Council corpus's statements need
+  `wcs ingest-sc` again for this.
+- **Security Council drafts**: a symbol the record breaks across a line or misreads ("S/2014/9l6") is mended; a
+  draft not adopted says what it was about, on the lists and the country pages; two permanent members voting
+  against are "China and the Russian Federation".
+- **The checks**: a sentence saying what kind of text a source is ("The text is as prepared for delivery, not the
+  official record.") is not marked as having no source.
+- **The reading of a question** is never shown as an order ("Finding statements ..."), and a topic's page does not
+  show it.
+- **A saved briefing's page** (`/b/<id>`) shows the briefing first, under its title as the page's heading, then
+  the question box, as Where MPs Stand and Where Councils Stand do; a topic's briefing is labelled with its topic
+  and offers no question to Where MPs Stand, as on the topic's page (decision 27); its description is the site's
+  own words with the date, never the question (decision 7).
+- **Explanations of vote** give each country's own vote beside its name ("China (abstained)"); a group's
+  explanation has none.
+- **A speaker's country** follows a comma where the country's name has its own brackets ("Mr. Schoof, for
+  Netherlands (Kingdom of the)").
+- **Smaller changes**: no full stop after the banner's "Report a problem"; the If you're named page says country
+  pages show statements, and links the charity's corrections page; the General Debate corpus's byte order mark is
+  dropped (`wcs ingest-gd` again for texts already read); China's seat note sits with the latest votes it is about;
+  the home page's example asks about the 2025 General Debate, and says why the General Assembly's debates end about a
+  year earlier; the press page lists the same five sources as the home page and says "Mark (SVG)"; the privacy
+  notice's heading is "Legal basis", as the glossary has it; the accessibility statement claims 400% zoom, which
+  `scripts/a11y.mjs` now checks at 320 pixels; the corrections log shows the owner's notes with curly apostrophes;
+  the countries' index has a box to find a country, which also knows the other names in `data_static/aliases.csv`
+  ("Turkey", "North Korea"), shown by its script (`countries.js`) and hidden without one.
+
+Not changed, as the owner's decisions say otherwise or it was the owner's to decide (the items the owner answered on
+4 December 2026 are under "The owner's answers", below):
+
+- The examples and topics above the checking panel on the home page (decision 33: the panel "now comes straight
+  after the box").
+- The chip's hidden words ". Show the passage" (decision 25: an `aria-label` fails WCAG 2.5.3).
+- A question in a saved briefing's title or description (decision 7).
+- "4.20am UTC": the family's own documents write times this way (OPERATIONS.md).
+- "and the and the" in the title of A/RES/79/135 is the UN Digital Library's voting record's own; the resolution's
+  catalogue record is right.
+
+### The owner's answers (4 December 2026)
+
+What the owner decided is set down here as the owner said it. Where the brief for the work added conditions, they
+are given as the brief's, and how each was carried out is the maintainer's choice, and says so.
+
+- **A country's full lists of votes made easier to use.** The owner: a country's full vote lists should be made easier
+  to use. The brief: China's `/countries/chn/votes.html` and each `/countries/<code>/security-council-votes.html` keep
+  one canonical address (decision 29's reasons for one address still hold), with the newest few sessions or years
+  open, the earlier ones in native `<details>` disclosures that work without scripts, and a list of sessions or
+  decades at the top; paging by decade only if clearly better. The maintainer's choices: the newest three are open;
+  the earlier ones are grouped under a heading for each decade, by the year of their newest vote; the list at the top
+  gives every session (or year) by decade and links each disclosure, which carries the anchor the old headings had
+  (`#session-80`, `#year-2024`), so links made before still work; a list of three or fewer has no list at the top; and
+  each line no longer carries a class of its own, the list styling them. Measured on China's lists rebuilt from the
+  live pages of 4 December 2026 (the live pages were 1,076,819 and 561,924 bytes, served gzipped as about 101 and 61
+  KB): the Assembly's went from 1,068,255 bytes (100,738 gzipped) to 927,031 (97,298), and the Council's from 555,271
+  (60,649) to 485,914 (59,976). Paging by decade would make each page smaller still, but it would give each list about
+  nine addresses, each to be titled, put in the sitemap and kept, and a reader could no longer search the whole list
+  on one page; what a reader waits for is the gzipped size, under 100 KB, and a browser lays out only the open part.
+  So the disclosures were used. `src/wcs/api/country_pages.py` (`disclosed`), DESIGN.md, "Country pages".
+- **The three choices in a country's question box.** The owner: country pages get the three-choice question box,
+  "Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources only (no AI)", as the home page has it (the
+  family glossary's words). This answers decision 33's open point ("Three choices there would need a script or a new
+  kind of address"). The maintainer's choice of how: the form stays a plain GET form to `/` with no script, as before,
+  the choices being the home page's radio buttons (`kind`); the server sends such a request on at once (303) to the
+  address the home page's own box gives the same question (`?q=…`, with `&mode=comprehensive` or `&sources=1`), so
+  that a briefing still has one address however it was asked for, and the home page's script reads it as it reads a
+  shared address. The home page itself needs its script to show a briefing, as it always has. The button says "Ask"
+  whichever is chosen, having no script to change it; with no model configured the form keeps its one "Find sources"
+  button, as the home page shows no choices then. `asked_address` in `src/wcs/api/app.py`.
+- **"UK", "USA" and "US" as other names.** The owner: add "UK", "USA" and "US" as aliases. The brief: in
+  `data_static/aliases.csv`, with other everyday names the filter misses that are obviously safe, and with care that
+  "US" never matches "us" in a reader's question, as the question reader uses the same list. The maintainer's choices:
+  the file has a third column, `match`, and an abbreviation marked `as written` ("UK", "USA", "US", and also "UAE" and
+  "DRC") is found only as written, in capitals, as a word of its own: never "us" or "Us", whatever else the question
+  says. It is never among the labels matched in lower case, which is how every other name is matched, so the parsers
+  of the records cannot take "us" for the United States either. "DR Congo", "Bosnia" and "East Timor" are added as
+  ordinary names. "United States", "Britain" and "Great Britain" were there already. "America" stays the question
+  reader's own rule (not "Latin America" or "the Americas") and is not in the filter. Tests show "us" in a question
+  picks out no country and "US" the United States. `Countries.written_in` in `src/wcs/reference/countries.py`.
+- **The test briefings in the corrections log.** The owner: remove the two pre-launch test entries from the
+  corrections log (`Oui21_f1K64` and `LyXDCGtb-9Y`, withdrawn on 18 November 2026 with the reason "Written as a test
+  during a pre-launch check; not a reader's question."). The brief: in a way that takes effect on deploy, with no step
+  on the server, their addresses still saying they were withdrawn. The maintainer's choice: a list of withdrawn
+  briefings left off the log, each with its reason, in `config/corrections.toml`, which `/api/corrections` (from which
+  the corrections page writes its log) reads when the site starts. `wcs withdraw --hide-question`
+  (`withdrawn_questions_hidden`) was not used: it hides only a briefing's question, not its entry, and is set on the
+  server.
+- **Not done, as the owner declined them:** colons in place of dashes in the AI briefings' section labels, and a
+  separate label "Briefing written by AI" above the check strip.
+- **Votes in the menu.** The owner chose "add it if it fits on one line at 360px". It fits, and the menu is Ask,
+  Topics, Countries, Votes, About; the measurements and the maintainer's choices are in decision 34.
+- **Addresses keep `.html`.** The owner decided, after the advantages and drawbacks were put to them, that there is no
+  move to addresses without `.html`: the `.html` addresses stay the canonical ones, and the other forms are still sent
+  to them. The `.html` addresses of decisions 26, 29 and 30 had followed the site's original layout, and were not the
+  owner's choice until now.
+- **No question to Where MPs Stand from a topic.** The owner decided, after the advantages and drawbacks were put to
+  them, that topic pages and topic briefings carry no "Ask the same question on Where MPs Stand" link, as decision 27
+  has it.
+
+## 42. Family kit 2.6.0
+
+Kit 2.6.0 (3 December 2026) gives the footer's shelf a third group, "Games", holding Understudy: Lumaya, which the
+shelf had drawn under "International"; the family glossary names three shelves (United Kingdom; International;
+Games). CI's kit job names 2.6.0.

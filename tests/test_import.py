@@ -270,6 +270,7 @@ def test_saved_briefings_still_open_at_their_addresses(site):
 
             assert r.status_code == 200
             assert r.json() == {**{k: was[k] for k in ("id", "at", "question", "options")},
+                                "topic": None,  # none of these was a topic's (decision 41)
                                 "events": rechecked(was["events"])}
             assert site.get(f"/b/{bid}").status_code == 200
     log = site.get("/api/corrections").json()

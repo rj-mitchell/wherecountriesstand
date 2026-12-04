@@ -55,6 +55,8 @@ LATEST = 20  # votes listed first on the index
 TITLE_SUBJECT_MAX = 70  # characters of a resolution's title in a page's <title>
 DESCRIPTION_MAX = 160
 VOTES_IN_ORDER = ("Y", "N", "A", "X")
+# how a country voted, beside its explanation of the vote
+HOW_IT_VOTED = {"Y": "voted in favour", "N": "voted against", "A": "abstained", "X": "did not vote"}
 UNDOCS = "https://undocs.org/en/"
 # the family kit's mark for a source opened, on each link to the record (decision 28)
 OPENED = ' data-wts-conversion="source_opened"'
@@ -297,6 +299,20 @@ def _vote_line(v: Vote) -> str:
             f"{e(result_words(v.counts))}</span></li>")
 
 
+# The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
+# 2026), and each index opens with this choice between them, its own marked
+COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME = "/security-council-votes.html", "Votes in the Security Council"
+
+
+def bodies_nav(here: str) -> str:
+    """The choice between the General Assembly's recorded votes and the Security Council's votes, at the top of each
+    index, with the page it is on marked as the current one."""
+    current = ' aria-current="page"'
+    items = "".join(f'<li><a href="{path}"{current if path == here else ""}>{name}</a></li>'
+                    for path, name in ((INDEX_PATH, INDEX_NAME), (COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME)))
+    return f'<nav class="vote-bodies" aria-label="Votes by body"><ul>{items}</ul></nav>'
+
+
 def _named_aside(path: str | None) -> str:
     """The family's words for people and bodies a page names (GLOSSARY, "Corrections and the right of reply")."""
     if path is None:
@@ -440,7 +456,7 @@ class VotePages:
         cat = self.catalog()
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH)]
         votes = cat.newest_first
-        parts = [f"<h1>{INDEX_NAME}</h1>"]
+        parts = [f"<h1>{INDEX_NAME}</h1>", bodies_nav(INDEX_PATH)]
         if not votes:
             parts.append('<p class="wts-lede">No recorded votes have been read in yet.</p>')
         else:
@@ -452,7 +468,7 @@ class VotePages:
                          "UN’s voting data, so they are not listed here. Each vote’s page links to the UN’s own "
                          "record of it.</p>")
             parts.append('<p>The Security Council’s votes, with the drafts it did not adopt, are in <a '
-                         'href="/security-council-votes.html">Votes in the Security Council</a>.</p>')
+                         f'href="{COUNCIL_INDEX_PATH}">{COUNCIL_INDEX_NAME}</a>.</p>')
             parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
                          + "".join(_vote_line(v) for v in votes[:LATEST]) + "</ul>")
             for kind, heading in (("regular", "Regular sessions"), ("emergency", "Emergency special sessions"),
@@ -595,7 +611,7 @@ class VotePages:
             parts.append(f'<h3 id="{anchor}">{VOTE_LABEL[k]} ({len(names):,})</h3>'
                          f'<ul class="vote-list" aria-labelledby="{anchor}">'
                          + "".join(self._country(name, code) for name, code in names) + "</ul>")
-        parts.append(self._explanations_html(v))
+        parts.append(self._explanations_html(v, members))
         parts.append('<p class="vote-source">Each country is given the UN’s short name, as everywhere on this site; '
                      "China’s seat to 25 October 1971 is the Republic of China’s, and Germany before 3 October "
                      "1990 is the Federal Republic of Germany. The voting data itself gives each Member State’s "
@@ -629,10 +645,14 @@ class VotePages:
                             "kind": kind, "behalf": behalf, "eov": eov, "text": text or "", "url": url or ""})
         return out
 
-    def _explanations_html(self, v: Vote) -> str:
+    def _explanations_html(self, v: Vote, members: dict[str, list[tuple[str, str]]] | None = None) -> str:
+        """The explanations, each a card with who gave it and, for a country speaking for itself, how it voted
+        (``members``, the page's lists), so a reader need not look back up the page. A group's explanation has no
+        vote beside it: its members may have voted differently (decision 7)."""
         found = self.explanations(v)
         if not found:
             return ""
+        voted = {code: how for how, names in (members or {}).items() for _, code in names if code}
         items = []
         for i, x in enumerate(found, 1):
             if x["behalf"]:
@@ -643,6 +663,8 @@ class VotePages:
                        f"{e(curl_quotes(self.countries.name_on(x['code'], v.on)))}</a>")
             else:
                 who = e(curl_quotes(x["label"] or "A speaker"))
+            if not x["behalf"] and x["code"] in voted:
+                who += f" ({HOW_IT_VOTED[voted[x['code']]]})"
             words = x["text"].split()
             first = curl_quotes(" ".join(words[:40])) + (" …" if len(words) > 40 else "")
             when = "Before the vote" if x["eov"] == "before" else "After the vote"
@@ -656,8 +678,8 @@ class VotePages:
                          f"{e(x['symbol'])}</a></p></li>")
         return ('<h2 id="explanations">Explanations of vote</h2>'
                 f"<p>What delegations said in explanation of this vote at the meeting, before or after it, in the "
-                f"record’s order: {_plural(len(found), 'statement', 'statements')}. A statement made on behalf of a "
-                "group is the group’s. Only explanations the record ties to this vote are listed: those that name it "
+                f"record’s order: {_plural(len(found), 'statement', 'statements')}, with how each country that "
+                "spoke for itself voted. A statement made on behalf of a group is the group’s. Only explanations the record ties to this vote are listed: those that name it "
                 "or its draft, or were given in a round of voting on it alone.</p>"
                 f'<ol class="country-statements">{"".join(items)}</ol>')
 

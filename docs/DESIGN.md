@@ -1,7 +1,7 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.5.2): white pages, light grey panels, a band in the site's cloth colour
+Where They Stand family design (family kit 2.6.0): white pages, light grey panels, a band in the site's cloth colour
 across the top of every page, Source Serif 4 for headings and Source Sans 3 for everything else. The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
 wheretheystand-charity); this document records what is particular to this site.
@@ -83,10 +83,10 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
 - The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
   [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
   band in the site's cloth (`--wts-band`) holding the site's tile mark (a link home), the site's name, the family
-  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, About. On
-  a computer the menu is on the right; on a phone it is one line under the name. The kit sets the sizes, the gaps,
-  the mark of the current page and the phone layout; `styles.css` keeps only a smallest width for a link in the
-  menu.
+  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes,
+  About. On a computer the menu is on the right; on a phone it is one line under the name, at 360 pixels too. The kit
+  sets the sizes, the gaps, the mark of the current page and the phone layout; `styles.css` keeps only a smallest
+  width for a link in the menu.
 - Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
 - On the home page, the question box comes first, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
@@ -146,6 +146,10 @@ into `web/partials/record-page.html`, which carries the same head, header and fo
 - Statements beside a vote use the same dashed box as beside a briefing, after the table.
 - Lists of votes give the vote's heading as the link and its date and result under it in muted text; the sessions
   are listed in columns, each with its number of votes and its dates.
+- "Votes" in the menu (the owner, 4 December 2026) leads to this index. Under its heading, and under the Security
+  Council index's, a line of two links gives the choice between the two bodies, "Recorded votes in the General
+  Assembly" and "Votes in the Security Council", the page it is on in bold with a thicker underline, as the menu marks
+  its current page. Every vote page, the Assembly's and the Council's, marks "Votes" in the menu.
 
 Screenshots of a vote's page, a session's list and the index at 390 and 1,280 pixels wide were looked at on
 21 November 2026.
@@ -225,9 +229,14 @@ script.
   status line as the lede, then the main column with the "If you're named" panel beside it on screens 64rem wide and
   over (after it on narrower ones). The groups are facts, a label beside each value. The question about the country
   is a question box in a grey panel, prefilled with the start of a question that names it ("What has Italy said
-  about "), with two buttons ("Prepare briefing" and "Sources only (no AI)", as the home page had before decision
-  33); it is a plain GET form to `/`, the second button sending `sources=1`, which the home page's script reads as
-  it reads a shared address.
+  about "), with "Ask" beside it and the home page's three choices under it ("Executive summary (AI)", "Detailed
+  briefing (AI, longer)" and "Sources only (no AI)"; the owner, 4 December 2026), in the home page's markup. It is a
+  plain GET form to `/` that needs no script: the choice is sent as `kind`, and the server sends the request on
+  (303) to the address the home page's own box gives the same question (`?q=…`, `&mode=comprehensive` or
+  `&sources=1`; `asked_address` in `wcs.api.app`), which the home page's script reads as it reads a shared address.
+  The button says "Ask" whichever is chosen, having no script to change it. With no model configured there are no
+  choices and the one button says "Find sources", as on the home page. The box gives up its line a little later than
+  the home page's (10rem), so that "Ask" stays beside it inside the panel at 360 pixels.
 - Each statement is a row between hairlines: the date (the year for a General Debate statement whose record gives
   only the session), the body, the meeting and the document symbol, linked to the document, in bold; the agenda item
   in muted text; the first 40 words in the serif, as a quotation from the record; the notes the source cards give
@@ -242,7 +251,18 @@ script.
   about 15rem wide (two narrower columns on a phone), an observer State marked "non-member observer State" in words;
   the same countries by M49 region; the former Member States with their years; Kosovo; and the places with no page,
   each with its sentence and a link to a search of the records, sources only.
-- A country's full list of votes starts with links to each session, then each session's votes, newest first.
+- A country's full lists of votes, the Assembly's by session and the Council's by year, stay one page each, at one
+  address (the owner, 4 December 2026). The newest three sessions (or years) are open; each earlier one is a native
+  `<details>` disclosure, which opens without a script, its line ("44th session, 61 votes") in the link colour and
+  bold, with a hairline under it. They are grouped under a heading for each decade (by the year of the session's
+  newest vote), and the page starts with a line saying so and a list of every session (or year) by decade, a decade
+  to a row, which links each disclosure: the anchor (`#session-80`, `#year-2024`) is on the disclosure itself, so it
+  is shown, closed, at the top of the window, in every browser. Most browsers also open a disclosure when the page is
+  searched for words in it. A list of three or fewer has no list at the top. Each vote is a line with its date and
+  how the country voted under it in muted text, styled by the list (`full-list`), not by a class on each of the
+  thousands of lines. China's list of Assembly votes, rebuilt from the live page of 4 December 2026, went from
+  1,068,255 bytes (100,738 gzipped) to 927,031 (97,298), and its Council list from 555,271 (60,649) to 485,914
+  (59,976); a browser lays out only the open part.
 
 Screenshots of the index, Italy, China, the State of Palestine, the Holy See, the USSR, Kosovo and two lists of votes
 at 360, 390, 768, 1,024, 1,280 and 1,536 pixels wide (and 390 and 1,280 dark) were looked at on 22 November 2026, with
@@ -340,7 +360,10 @@ with a pulsing dot beside it so that something always moves while the site is wo
 each stage once, and the counts once, in words, at the end; the moving numbers are hidden from screen readers. With
 reduced motion the stages are the same, without movement. No stage waits for an animation: each starts when its
 event arrives, and the cards still being dealt are laid down at once when the next event comes. A saved briefing
-(`/b/<id>`) opens finished, with no wait.
+(`/b/<id>`) opens finished, with no wait. On its own page it comes first, under the page's heading, which is its
+title ("Briefing from UN records, [date]"), and the question box follows it, as on Where MPs Stand and Where
+Councils Stand; a topic's briefing is labelled "Topic briefing, [the topic]:", linked to the topic's page, where a
+reader's is labelled "A reader asked:" (decision 41).
 
 ## The home page's proof
 

@@ -38,6 +38,25 @@ def test_group_statements():
     assert on_behalf_of("I have the honour to speak on behalf of the Group.") == "a group not named in this statement"
 
 
+def test_a_group_the_speaker_aligns_with_is_not_theirs():
+    """Found by an outside review on 3 December 2026: the Baltic States' statements were attributed to the European
+    Union, whose statement they aligned with (S/PV.9660, S/PV.9767, S/PV.9816)."""
+    assert on_behalf_of("I have the honour to speak behalf of the three Baltic States — Estonia, Latvia and my own "
+                        "country, Lithuania. We align ourselves with the statement made on behalf of the European "
+                        "Union.") == "Baltic States"
+    assert on_behalf_of("I am addressing the Security Council on behalf of the three Baltic States of Estonia, "
+                        "Lithuania and my own country, Latvia. We align ourselves with the statement to be delivered "
+                        "on behalf of the European Union.") == "Baltic States"
+    assert on_behalf_of("I have the honour to speak on behalf of the Baltic States, and we align ourselves with the "
+                        "statement to be delivered on behalf of the European Union.") == "Baltic States"
+    assert on_behalf_of("We align ourselves with the statement delivered on behalf of the European Union. I would "
+                        "like to add some remarks in my national capacity.") is None
+    assert on_behalf_of("My delegation supports the statement made on behalf of the Group of 77 and China.") is None
+    assert on_behalf_of("I make this statement on behalf of the Group of 77 and China.") == "Group of 77 and China"
+    assert on_behalf_of("I have the honour to speak on behalf of the Nordic-Baltic countries — Denmark, Finland, "
+                        "Iceland.") == "Nordic-Baltic countries"
+
+
 def test_national_capacity():
     assert in_national_capacity("I shall now make a statement in my capacity as the representative of the United "
                                 "Kingdom.")
@@ -96,7 +115,9 @@ def test_general_debate_loader(settings):
     _tar(d / "UNGDC_1946-2025.tar.gz", {
         "TXT/Session 78 - 2023/GBR_78_2023.txt": "Climate finance must reach those most at risk.",
         "TXT/Session 78 - 2023/EU_78_2023.txt": "The European Union stands ready.",
-        "TXT/Session 20 - 1965/CHN_20_1965.txt": "We speak for China.",
+        # some of the corpus's files start with a byte order mark (China's of 1961, found in the UX audit of
+        # December 2026, where it was shown as part of the statement)
+        "TXT/Session 20 - 1965/CHN_20_1965.txt": "\ufeffWe speak for China.",
         "TXT/Session 20 - 1965/RUS_20_1965.txt": "The Soviet Union proposes general and complete disarmament.",
         "TXT/Session 78 - 2023/RUS_78_2023.txt": "The Russian Federation speaks.",
         "TXT/readme.txt": "not a statement",
@@ -113,6 +134,7 @@ def test_general_debate_loader(settings):
     assert gbr["meeting"] == "General Debate, 78th session" and gbr["body"] == "General Assembly"
     assert recs["gd:78:EU"]["entity_kind"] == "organisation" and recs["gd:78:EU"]["country_code"] is None
     assert recs["gd:20:CHN"]["country_label"] == "China (Republic of China)" and recs["gd:20:CHN"]["ocr"]
+    assert recs["gd:20:CHN"]["text"] == "We speak for China."
     only = list(ungd.iter_records(settings, countries(), years={1965}))
     assert sorted(r["record_id"] for r in only) == ["gd:20:CHN", "gd:20:RUS"]
 

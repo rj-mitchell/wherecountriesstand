@@ -498,7 +498,9 @@ def source_card(s: Mapping[str, Any]) -> Node:
         meta += [h("br"), row] if k else [row]
     who: list[Any] = [h("b", {}, s.get("speaker_name") or "Speaker")]
     if s.get("country_name"):
-        who.append(f" ({s['country_name']})")
+        # "Mr. Kimani (Kenya)", as the record has it; a name with its own brackets is not put in more (app.js)
+        name = s["country_name"]
+        who.append(f", for {name}" if "(" in name else f" ({name})")
     if s.get("on_behalf_of"):
         who.append(f", on behalf of the {s['on_behalf_of']}")
     if s.get("language"):

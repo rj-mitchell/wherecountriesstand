@@ -372,6 +372,12 @@ def test_briefings_are_saved_shared_and_withdrawn(indexed, monkeypatch):  # noqa
     assert f"<title>Briefing from UN records, {written} | Where Countries Stand</title>" in page
     assert f'<meta property="og:title" content="Briefing from UN records, {written}">' in page
     assert QUESTION["question"] not in page
+    # its description is the site's own words about it, with the date, not the home page's (decision 7)
+    said = (f"A briefing written by AI on {written} from the United Nations’ own records, with each point checked "
+            "against its source.")
+    assert f'<meta name="description" content="{said}">' in page
+    assert f'<meta property="og:description" content="{said}">' in page
+    assert saved["topic"] is None  # a reader's question, not a topic's
     assert f'<link rel="canonical" href="https://countries.example/b/{bid}">' in page and "noindex" in page
     assert api.get("/b/nosuchbriefing").status_code == 404 and api.get("/api/briefings/nope99").status_code == 404
     assert api.get("/api/corrections").json() == []
@@ -670,7 +676,7 @@ def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     for page in ("/", "/about.html", "/corrections.html", "/privacy.html", "/accessibility.html", "/missing"):
         assert ('<strong class="wts-phase__tag">Alpha</strong> This site is new and still being tested. '
-                '<a href="/corrections.html#report">Report a problem</a>.') in " ".join(api.get(page).text.split()), page
+                '<a href="/corrections.html#report">Report a problem</a></p>') in " ".join(api.get(page).text.split()), page
     assert 'id="report"' in api.get("/corrections.html").text
     assert "<noscript>" in api.get("/").text
 
@@ -716,7 +722,7 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert '<header class="wts-masthead">' in text and '<aside class="wts-phase"' in text, page
         sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
-            ["/", "/topics.html", "/countries.html", "/about.html"], page
+            ["/", "/topics.html", "/countries.html", "/votes.html", "/about.html"], page
         assert footer.index('<nav class="wts-shelf"') < footer.index('<nav aria-label="About this site">'), page
         assert " · " not in text and " — " not in text, page
 
@@ -777,6 +783,20 @@ def test_the_family_kit_copy_matches_its_version_file():
     assert digest.hexdigest() == lines["sha256"]
 
 
+def test_a_saved_briefing_comes_first_on_its_own_page():
+    """On /b/<id> the script moves the briefing above the question box, under the page's heading, which becomes the
+    briefing's title, as on Where MPs Stand and Where Councils Stand. A topic briefing is labelled with its topic.
+    scripts/a11y.mjs opens saved briefings in a browser."""
+    script = (SITE / "app.js").read_text()
+    assert 'if (shared) { savedFirst(); openSaved(shared[1]); return; }' in script
+    assert '$("lede").after($("result"));' in script
+    assert 'if (document.body.classList.contains("saved-first")) $("lede").textContent = ' \
+        '`Briefing from UN records, ${fmtDate(iso)}`;' in script
+    assert 'if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, ' \
+        'b.topic.title), ":");' in script
+    assert '$("asked").replaceChildren("A reader asked:");' in script  # put back for the next question
+
+
 def test_a_briefing_links_to_sister_sites(indexed):  # noqa: F811
     """After a briefing, with its address and report link, the same question is offered on Where MPs Stand, with
     that site's spine copied from the family shelf; only once a briefing is written (decision 24). scripts/a11y.mjs
@@ -796,7 +816,10 @@ def test_a_briefing_links_to_sister_sites(indexed):  # noqa: F811
         '"Ask the same question on Where MPs Stand")' in script
     assert 'document.querySelector(`.wts-shelf .wts-cloth--${site}`)' in script
     # shown on a written briefing only, never on "No records found", and cleared for each new question
-    assert 'if (ev.answer && !ev.answer.no_records) sisters($("question").textContent, st.countries);' in script
+    assert 'if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);' \
+        in script
+    # nor for a topic's briefing opened at its own address, as on the topic's page (decision 27)
+    assert "const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null };" in script
     assert script.count("sisters(") == 3 and 'sisters("");' in script
 
 
@@ -902,7 +925,17 @@ def test_the_press_page(indexed):  # noqa: F811
     main = " ".join(text[text.index("<main"):text.index("</main>")].split())
     assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE_IN_FULL.replace("'", "’") in main
     assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY-NC 4.0" in text
-    assert 'id="coverage"' in text and "from 1992" in text  # filled in from /api/meta, readable without it
+    # what the record covers, written in by the server as on the home page, so it reads without a script; the
+    # page's own words ("from 1992") where the record can't be read
+    assert 'id="coverage"' in text and "<dt>Security Council debates</dt><dd>2023 to 1 March 2023</dd>" in text
+    assert "from 1992" in (SITE / "press.html").read_text()
+    # the same five sources as the home page's list, in its order, and the mark called a mark
+    listed = lambda page: re.findall(r"<dt>([^<]+)</dt>", page[page.index('id="coverage"'):])[:5]  # noqa: E731
+    assert listed(text) == listed(api.get("/").text) == ["General Debate", "General Assembly debates",
+                                                         "Security Council debates", "General Assembly votes",
+                                                         "Security Council votes"]
+    assert '<a href="/icon.svg">Mark (SVG)</a>' in main and "Logo (SVG)" not in main
+    assert "[c.gd, c.ga, c.sc, c.votes, c.council_votes]" in (SITE / "press.js").read_text()
     files = re.findall(r'href="(/(?:family/)?[\w-]+\.(?:svg|png))"', main)
     assert {"/icon.svg", "/family/icon.svg", "/family/icon-512.png", "/family/card.png"} <= set(files)
     for f in files:
@@ -941,3 +974,27 @@ def test_the_home_page_keeps_its_own_words_if_the_record_cannot_be_read(indexed,
     home = api.get("/")
     assert home.status_code == 200
     assert "<dt>General Debate</dt><dd>from 1946</dd>" in home.text and "could not be loaded" not in home.text
+
+
+def test_each_example_question_asks_what_it_says():
+    """Each example on the home page links to the question it shows, and the General Debate it names is one the record
+    holds in full (the 2025 debate, after the UX audit of December 2026)."""
+    from urllib.parse import parse_qs, urlsplit
+
+    home = (SITE / "index.html").read_text()
+    examples = re.findall(r'<li><a href="(/\?q=[^"]+)">([^<]+)</a></li>', home[home.index('id="examples"'):])
+    assert len(examples) == 5
+    for href, text in examples:
+        assert parse_qs(urlsplit(href).query)["q"] == [text], text
+    assert "What did countries say about artificial intelligence in the 2025 General Debate?" in dict(examples).values()
+    # and why the General Assembly's debates end about a year before the rest of the record
+    assert "The General Assembly’s verbatim records are published about a year after each meeting" in " ".join(
+        home.split())
+
+
+def test_the_zoom_the_accessibility_statement_claims_is_checked():
+    """400% zoom, as the family's other sites claim, backed by scripts/a11y.mjs's check at 320 pixels wide."""
+    page = " ".join((SITE / "accessibility.html").read_text().split())
+    assert "Text can be enlarged to 400% without loss of content or sideways scrolling" in page and "200%" not in page
+    script = (SITE.parents[1] / "scripts" / "a11y.mjs").read_text()
+    assert "viewport: { width: 320, height: 800 }" in script and "`320px ${path}: the page scrolls sideways" in script

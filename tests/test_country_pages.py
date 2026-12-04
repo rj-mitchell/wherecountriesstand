@@ -118,15 +118,51 @@ def test_the_ask_form_works_without_a_script_and_names_the_country(site):
     assert 'action="/" method="get"' in form
     # the family kit's question box (kit 2.5.0)
     assert '<div class="wts-ask"><textarea class="wts-field wts-ask__box" id="q" name="q"' in form and ">What has Italy said about </textarea>" in form
-    # its own two buttons (the home page's choices are radio buttons, which need its script: decision 33), the
-    # second sending what the home page reads as sources only
-    assert '<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>' in form
-    assert ('<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" value="1">'
-            'Sources only (no AI)</button>') in form
+    # the home page's three choices under the box (the owner's answer of 4 December 2026), in the same markup, sent as
+    # "kind" with no script; the first is chosen
+    assert '<button type="submit" class="wts-button wts-ask__go">Ask</button>' in form
+    assert ('<div class="wts-ask__under"><fieldset class="wts-ask__kind"><legend class="wts-visually-hidden">What to '
+            'show</legend><label class="wts-choice"><input type="radio" name="kind" value="summary" checked> Executive '
+            'summary <span class="wts-ask__note">(AI)</span></label><label class="wts-choice"><input type="radio" '
+            'name="kind" value="comprehensive"> Detailed briefing <span class="wts-ask__note">(AI, longer)</span>'
+            '</label><label class="wts-choice"><input type="radio" name="kind" value="sources"> Sources only <span '
+            'class="wts-ask__note">(no AI)</span></label></fieldset></div>') in form
+    home = (Path(__file__).parents[1] / "web" / "site" / "index.html").read_text()
+    for choice in re.findall(r'<label class="wts-choice">.*?</label>', form):
+        assert choice.replace(" checked", "") in home.replace(" checked", ""), choice  # word for word the home page's
+    assert "Prepare briefing" not in form and 'name="sources"' not in form
     assert "<script" not in form
     assert ">What has the Russian Federation said about </textarea>" in site.get("/countries/rus.html").text
     assert in_a_sentence("Holy See") == "the Holy See" and in_a_sentence("Niger") == "the Niger"
     assert in_a_sentence("Nigeria") == "Nigeria" and in_a_sentence("Democratic Yemen") == "Democratic Yemen"
+
+
+def test_with_no_model_the_country_form_finds_sources_as_the_home_page_does(site):
+    site.app.state.countries.briefings = lambda: False
+    form = site.get("/countries/ita.html").text
+    form = form[form.index('<form class="wts-panel country-ask"'):form.index("</form>")]
+    assert ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources</button>'
+            in form)
+    assert 'name="kind"' not in form
+
+
+def test_a_question_from_a_country_page_goes_to_the_home_pages_own_address_for_it(site):
+    """The form sends the choice as "kind"; the home page sends that on, before anything is shown, to the address its
+    own box gives the same question (decision 33), so a briefing has one address however it was asked for."""
+    q = "What has Italy said about Libya?"
+    for kind, address in (("summary", "/?q=What+has+Italy+said+about+Libya%3F"),
+                          ("comprehensive", "/?q=What+has+Italy+said+about+Libya%3F&mode=comprehensive"),
+                          ("sources", "/?q=What+has+Italy+said+about+Libya%3F&sources=1")):
+        sent = site.get("/", params={"q": q, "kind": kind}, follow_redirects=False)
+        assert sent.status_code == 303 and sent.headers["location"] == address, kind
+        assert site.get(address).status_code == 200
+    # the choice wins over an address's own parameters; one the form does not know is the default
+    sent = site.get("/?kind=sources&mode=comprehensive&q=Libya%3F", follow_redirects=False)
+    assert sent.headers["location"] == "/?q=Libya%3F&sources=1"
+    assert site.get("/?q=Libya%3F&kind=other", follow_redirects=False).headers["location"] == "/?q=Libya%3F"
+    # the home page's own addresses are served as they always were
+    for address in ("/", "/?q=Libya%3F", "/?q=Libya%3F&mode=comprehensive&sources=1"):
+        assert site.get(address, follow_redirects=False).status_code == 200, address
 
 
 def test_its_latest_statements_are_its_own_newest_first(site):
@@ -165,9 +201,45 @@ def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
     assert full.status_code == 200
     assert title_of(full.text) == ("United Kingdom of Great Britain and Northern Ireland: recorded votes in the "
                                    "General Assembly | Where Countries Stand")
-    assert '<h2 id="session-79">79th session</h2>' in full.text and \
-           '<h2 id="session-es-11">11th emergency special session</h2>' in full.text
+    # under its decade, each session in a disclosure, the newest three open (here there are only two: nothing is
+    # folded, so there is no list of sessions at the top)
+    assert ('<h2 id="decade-2020s">2020s</h2><details class="vote-group" id="session-79" open><summary>79th session, '
+            '1 vote</summary><ul class="vote-index full-list">') in full.text
+    assert ('<details class="vote-group" id="session-es-11" open><summary>11th emergency special session, 1 vote'
+            "</summary>") in full.text
     assert full.text.index("session-79") < full.text.index("session-es-11")
+    assert 'id="jump-head"' not in full.text and "<details" in full.text and "<script" not in main_of(full.text)
+
+
+def test_a_long_list_of_votes_shows_the_newest_sessions_and_folds_the_rest():
+    """The owner's answer of 4 December 2026: China's full list was over 1 MB on one page. It keeps its one address
+    (decision 29); the newest three sessions (or years) are open, each earlier one is folded in a disclosure that
+    opens without a script, under a heading for its decade, with a list of them by decade at the top. Links to a
+    session (#session-80) still go to it."""
+    from wcs.api.country_pages import OPEN_GROUPS, Group, disclosed
+
+    groups = [Group(f"session-{n}", f"{n}th session", year, n, f"<li>vote {n}</li>")
+              for n, year in ((50, 2021), (49, 2020), (48, 2019), (47, 2018), (46, 2009))]
+    page = disclosed(groups, "Sessions by decade", "session")
+    assert OPEN_GROUPS == 3
+    assert page.startswith("<p>The three most recent sessions are shown in full, and each earlier one opens from its "
+                           "line. The list below goes to any of them.</p>"
+                           '<nav class="country-jump decade-jump" aria-labelledby="jump-head">'
+                           '<h2 id="jump-head">Sessions by decade</h2>')
+    assert ('<div><dt><a href="#decade-2020s">2020s</a></dt><dd><a href="#session-50">50th session</a>, '
+            '<a href="#session-49">49th session</a></dd></div><div><dt><a href="#decade-2010s">2010s</a></dt><dd>'
+            '<a href="#session-48">48th session</a>, <a href="#session-47">47th session</a></dd></div>') in page
+    assert re.findall(r'<details class="vote-group" id="([^"]+)"( open)?>', page) == [
+        ("session-50", " open"), ("session-49", " open"), ("session-48", " open"), ("session-47", ""),
+        ("session-46", "")]
+    assert re.findall(r'<h2 id="(decade-[^"]+)">', page) == ["decade-2020s", "decade-2010s", "decade-2000s"]
+    assert '<summary>47th session, 47 votes</summary><ul class="vote-index full-list"><li>vote 47</li></ul>' in page
+    # the anchors are each there once, and the list at the top links every one of them
+    for g in groups:
+        assert page.count(f'id="{g.anchor}"') == 1 and f'<a href="#{g.anchor}">' in page
+    # with no more than three there is nothing folded, and no list at the top
+    assert "<nav" not in disclosed(groups[:3], "Sessions by decade", "session")
+    assert "<details" in disclosed(groups[:1], "Years by decade", "year") and " open>" in disclosed(groups[:1], "x", "y")
 
 
 NO_COMPARISON = re.compile(r"%|per ?cent|voted with|voted as|same way as|agreement (?:score|rate)|alignment|"
@@ -276,10 +348,13 @@ def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
     assert "Recorded as China (Republic of China), to 25 October 1971." in period
     # the counts of the last 10 years are unaffected
     assert "<caption>Its recorded votes from 22 November 2016 to 22 November 2026</caption>" in main
+    # the note on the seat goes with the list of latest votes it is about, after the counts, not before them
+    votes = main[main.index('<h2 id="votes">'):]
+    assert votes.index("Over the last 10 years:</p><table") < votes.index('<h3 id="latest-votes">') \
+        < votes.index("<p>Listed from 26 October 1971.") < votes.index('<ul class="vote-index">')
     # the full list marks the votes before 25 October 1971
     full = site.get("/countries/chn/votes.html").text
-    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span class="vote-index__meta">([^<]*)'
-                        r"</span>", full)
+    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span>([^<]*)</span>', full)
     before = {slug for slug, meta in marked if "Recorded as China (Republic of China), to 25 October 1971" in meta}
     assert before == {"a-res-2500-xxiv"}
     # no page for Taiwan or the Republic of China, and neither is called a former Member State
@@ -306,8 +381,8 @@ def test_the_index_lists_every_place_with_a_page(site):
     assert title_of(page) == "Countries in the record | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Countries in the record</h1>"]
     az = page[page.index('id="a-z"'):page.index('id="regions"')]
-    assert az.count("<li>") == 195
-    assert '<li><a href="/countries/pse.html">State of Palestine</a><span class="country-list__status">, non-member ' \
+    assert len(re.findall(r"<li[ >]", az)) == 195
+    assert '<li data-also="Palestine (State of)"><a href="/countries/pse.html">State of Palestine</a><span class="country-list__status">, non-member ' \
            "observer State</span></li>" in az  # the status in words, not by colour
     assert '<a href="/countries/sun.html">' not in az and '<a href="/countries/xkx.html">' not in az
     for region in ("africa", "americas", "asia", "europe", "oceania"):
@@ -315,17 +390,42 @@ def test_the_index_lists_every_place_with_a_page(site):
     europe = page[page.index('id="region-europe"'):page.index('id="region-oceania"')]
     assert '<a href="/countries/ita.html">Italy</a>' in europe and "/countries/ken.html" not in europe
     former = page[page.index('id="former"'):page.index('id="others"')]
-    assert former.count("<li>") == 8
-    assert ('<li><a href="/countries/sun.html">Union of Soviet Socialist Republics</a><span class="country-list__status">'
-            ", 1945 to 1991</span></li>") in former
+    assert len(re.findall(r"<li[ >]", former)) == 8
+    assert ('<li data-also="Soviet Union; USSR"><a href="/countries/sun.html">Union of Soviet Socialist Republics</a>'
+            '<span class="country-list__status">, 1945 to 1991</span></li>') in former
     assert page.index('id="former"') < page.index('id="others"') < page.index('id="no-page"')
     assert "implies no view on any place’s status" in page
     # in the menu, after Topics; the footer keeps the family's six links
     menu = page[page.index('<nav class="sections wts-nav"'):]
     assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == [
-        "/", "/topics.html", "/countries.html", "/about.html"]
+        "/", "/topics.html", "/countries.html", "/votes.html", "/about.html"]
     assert '<a href="/countries.html" aria-current="page">Countries</a>' in page
     assert '<a href="/countries.html">Countries in the record</a>' in site.get("/").text
+
+
+def test_the_index_has_a_filter_box_that_knows_other_names(site):
+    """A box to find a country (the UX audit of December 2026), shown by its script, which narrows the A to Z list, the
+    former Member States and Kosovo to the places whose name, or another name the record uses for them
+    (data_static/aliases.csv), matches. Without a script it stays hidden and the lists are whole."""
+    page = site.get("/countries.html").text
+    az = page[page.index('id="a-z"'):page.index('id="regions"')]
+    assert '<div class="country-filter" id="country-filter" hidden>' in az
+    assert '<label class="wts-label" for="country-q">Find a country</label>' in az
+    assert 'role="status">Type a name, such as Turkey or North Korea' in az
+    assert '<li data-also="Turkey"><a href="/countries/tur.html">Türkiye</a></li>' in az
+    assert '<li data-also="North Korea"><a href="/countries/prk.html">' in az
+    # the abbreviations readers use (the owner's answer of 4 December 2026), "USA" with them, though it is a code
+    assert '<li data-also="US; USA"><a href="/countries/usa.html">United States of America</a></li>' in az
+    assert '<li data-also="UK"><a href="/countries/gbr.html">' in az
+    assert '<li data-also="UAE"><a href="/countries/are.html">' in az
+    # a name already in the UN's ("Russia" in "Russian Federation") and a bare code ("GER") are not repeated
+    assert '<li><a href="/countries/rus.html">Russian Federation</a></li>' in az
+    assert '<li><a href="/countries/deu.html">Germany</a></li>' in az
+    assert page.count("<ul class=\"country-list\" data-filtered>") == 3  # A to Z, former, others; not the regions
+    assert re.search(r'<script src="/countries\.js\?v=[0-9a-f]{12}" defer></script>', page)
+    script = (Path(__file__).parents[1] / "web" / "site" / "countries.js").read_text()
+    assert 'document.querySelectorAll("ul[data-filtered] > li")' in script and "box.hidden = false;" in script
+    assert "No place with a page matches. Places with no page of their own are listed at the end." in script
 
 
 def test_the_places_with_no_page_have_a_sentence_and_a_search(site):

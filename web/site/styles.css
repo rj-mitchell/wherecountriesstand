@@ -48,6 +48,7 @@ body { overflow-wrap: break-word; }
 .home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
 .home-top { display: grid; gap: 0.75rem; }
 .showing-result .home-top { margin-block-end: 2rem; }
+.saved-first .home-top { margin-block: 2.5rem 2rem; }  /* a saved briefing's page: the question box after the briefing */
 .showing-result :is(.wts-lede, #proof) { display: none; }
 
 /* a page's first paragraph is the kit's wts-lede, held to the reading measure */
@@ -90,6 +91,7 @@ body { overflow-wrap: break-word; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }
 .record-more { margin: 0.75rem 0 0; font-size: 1rem; }
+.record-note { margin: 0.5rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }  /* why a source ends earlier */
 .wts-panel .facts > div { border-color: var(--rule); }
 .prose .facts { margin-block-end: 1rem; }
 
@@ -275,6 +277,11 @@ body { overflow-wrap: break-word; }
 .session-index li { break-inside: avoid; }
 .session-index__meta { color: var(--ink-muted); font-size: 1rem; }
 .vote-source, .vote-named { color: var(--ink-muted); font-size: 1rem; }
+/* the choice between the Assembly's and the Council's votes at the top of each index ("Votes" in the menu leads to
+   the Assembly's), the page it is on in bold, as the menu marks it */
+.vote-bodies ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.vote-bodies a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+.vote-bodies a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 3px; }
 .record-page .statements { margin-block-start: 1.5rem; }
 
 /* Country pages (decision 29): the index, A to Z and by region, in columns; a country's page in the vote pages'
@@ -283,8 +290,29 @@ body { overflow-wrap: break-word; }
 .country-jump ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; font-size: 1rem; }
 .country-jump a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
 .country-jump .session-index { display: block; columns: 14rem; column-gap: 2rem; }
+/* A country's full lists of votes (the owner, 4 December 2026): the sessions or years by decade at the top, then each
+   decade's, the newest three open and the rest folded. The date and vote of each line are styled by the list, not by
+   a class on each of its thousands of lines. */
+.decade-jump h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.decade-index { margin: 0 0 1.5rem; font-size: 1rem; }
+.decade-index > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0 1rem; padding-block: 0.35rem; border-block-end: 1px solid var(--rule-faint); }
+.decade-index dt { font-weight: 600; }
+.decade-index dd { margin: 0; }
+.decade-index a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+.vote-group { border-block-end: 1px solid var(--rule); }
+.vote-group > summary {
+  padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
+  color: var(--wts-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+.vote-group[open] > summary { margin-block-end: 0.25rem; }
+.full-list li > span { display: block; color: var(--ink-muted); font-size: 1rem; }
 .country-list { margin: 0 0 1.5rem; padding: 0; list-style: none; columns: 15rem; column-gap: 2rem; }
 .country-list li { break-inside: avoid; padding-block: 0.2rem; border-block-end: 1px solid var(--rule-faint); }
+.country-filter { display: grid; gap: 0.4rem; max-width: 30rem; margin: 0 0 1.5rem; }  /* countries.js */
+.country-filter[hidden] { display: none; }
+.country-filter__hint { margin: 0; font-size: 0.9375rem; color: var(--ink-muted); }
 .country-list__status { color: var(--ink-muted); font-size: 1rem; }
 @media (max-width: 30rem) {
   .country-list { columns: 9rem; column-gap: 1.25rem; font-size: 1rem; }
@@ -295,10 +323,9 @@ body { overflow-wrap: break-word; }
 .country-unlisted h3 { margin: 0 0 0.25rem; font-size: 1.25rem; }
 .country-unlisted p { margin: 0 0 0.25rem; }
 .country-ask { margin-block: 1.75rem; max-inline-size: 52rem; }
-/* the kit's question box with the country's two buttons, which share the line under the box on a phone */
-@media (max-width: 30rem) {
-  .country-ask .wts-ask .wts-ask__go { flex: 1 1 auto; }
-}
+/* the kit's question box, with the home page's three choices under it; the box a little narrower before it gives
+   up the line, so that "Ask" stays beside it inside the panel at 360px, as on the home page */
+.country-ask .wts-ask__box.wts-field { flex-basis: 10rem; }
 .country-ask h2 { margin: 0 0 0.5rem; font-size: 1.375rem; }
 .country-ask label[for="q"] { display: block; margin-block-end: 0.4rem; color: var(--ink-muted); font-size: 1rem; }
 .country-ask__note { margin: 0.5rem 0 0; color: var(--ink-muted); font-size: 1rem; }

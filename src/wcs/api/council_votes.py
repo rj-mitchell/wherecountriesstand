@@ -29,6 +29,8 @@ from wts_core.checks import curl_quotes
 from wts_core.dates import long_date
 
 from wcs.api.votes import (
+    COUNCIL_INDEX_NAME,
+    COUNCIL_INDEX_PATH,
     COUNTRY_PAGE_KINDS,
     OPENED,
     SITE_NAME,
@@ -38,6 +40,7 @@ from wcs.api.votes import (
     _named_aside,
     _plural,
     _sort_name,
+    bodies_nav,
     e,
     in_a_sentence,
     ordinal,
@@ -48,8 +51,8 @@ from wcs.api.votes import (
 from wcs.reference.countries import Countries
 from wcs.store.parquet import council_votes_path
 
-INDEX_PATH = "/security-council-votes.html"
-INDEX_NAME = "Votes in the Security Council"
+INDEX_PATH = COUNCIL_INDEX_PATH  # "/security-council-votes.html"
+INDEX_NAME = COUNCIL_INDEX_NAME  # "Votes in the Security Council"
 YEAR_PATH = "/security-council-votes/{year}.html"
 LATEST = 20
 KEEP = 600
@@ -120,6 +123,14 @@ class CouncilVote:
         if self.adopted:
             return f"{self.name}: {self.title}"
         return f"{self.name}: {self.what} not adopted"
+
+    @property
+    def subject(self) -> str:
+        """What a vote was about, for a list: a resolution's title, or a draft's agenda item (or items) as the record
+        gives it."""
+        if self.adopted:
+            return self.title
+        return "; ".join(a.strip().rstrip(".") for a in self.agenda.split("|") if a.strip())
 
     @property
     def page_title(self) -> str:
@@ -302,13 +313,15 @@ class CouncilVotePages:
     # Pages
 
     def _line(self, v: CouncilVote) -> str:
+        # a draft's heading does not say what it was about, as a resolution's title does: its agenda item does
+        about = f"{e(v.subject)}. " if not v.adopted and v.subject else ""
         return (f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}. '
-                f"{e(self.result_line(v))}.</span></li>")
+                f"{about}{e(self.result_line(v))}.</span></li>")
 
     def index(self) -> str:
         cat = self.catalog()
         votes = cat.newest_first
-        parts = [f"<h1>{INDEX_NAME}</h1>"]
+        parts = [f"<h1>{INDEX_NAME}</h1>", bodies_nav(INDEX_PATH)]
         if not votes:
             parts.append('<p class="wts-lede">No Security Council votes have been read in yet.</p>')
         else:
@@ -428,7 +441,10 @@ class CouncilVotePages:
                 if v.source == "veto list" else "")))
         if v.vetoed_by:
             facts.append(("Permanent members voting against" if len(v.vetoed_by) > 1 else
-                          "Permanent member voting against", self.vetoed_names(v, sentence=False)))
+                          "Permanent member voting against",
+                          # one name stands alone, as in the lists; two or more are a phrase: "China and the Russian
+                          # Federation"
+                          self.vetoed_names(v, sentence=len(v.vetoed_by) > 1)))
         parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a>: <a href="{year_path}">{v.on.year}</a></p>',
                  f"<h1>{e(v.heading)}</h1>", f'<p class="wts-lede">{e(self.lede(v))}</p>',
                  '<div class="vote-layout"><div class="vote-main">',

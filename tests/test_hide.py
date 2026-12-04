@@ -372,9 +372,9 @@ def test_the_corrections_page_lists_withdrawn_briefings_as_it_did_and_a_correcti
     rid = site.post("/api/report", json={"kind": "error", "page": f"/b/{bid}", "message": "A date is wrong.",
                                          "contact": "reader@example.org"}).json()["id"]
     run("reports", "close", str(rid), "--outcome", "resolved", "--note", "Checked with the record; reader told.",
-        "--public-note", "A date in one briefing was wrong; the briefing was written again.")
+        "--public-note", "A date in one briefing was wrong; the briefing's text was written again.")
     (entry,) = site.get("/api/corrections").json()
-    assert entry["kind"] == "error" and entry["note"] == "A date in one briefing was wrong; the briefing was " \
+    assert entry["kind"] == "error" and entry["note"] == "A date in one briefing was wrong; the briefing’s text was " \
                                                          "written again."
     assert "reader@example.org" not in json.dumps(entry) and "Checked with the record" not in json.dumps(entry)
     assert 'el("li", {}, `Corrected on ${fmtDate(c.date)}. `, c.note)' in script
@@ -392,12 +392,15 @@ def test_a_question_with_someones_personal_details_is_left_out_of_the_correction
     plain = parts.archive.save("What has Kenya said about climate finance?", {}, [{"type": "final"}], id="Plain001")
     assert run("withdraw", "--reason", "It named a private person.", "--hide-question", "--", private.id) \
         == "withdrawn\n"
-    assert run("withdraw", "--reason", "A date was wrong.", "--", plain.id) == "withdrawn\n"
+    assert run("withdraw", "--reason", "A date was wrong; it wasn't the reader's.", "--", plain.id) == "withdrawn\n"
     log = site.get("/api/corrections")
     by_id = {e["id"]: e for e in log.json()}
     assert by_id["Private01"]["question"] is None and by_id["Private01"]["reason"] == "It named a private person."
     assert by_id["Private01"]["kind"] == "withdrawn" and by_id["Private01"]["withdrawn_at"]
     assert by_id["Plain001"]["question"] == "What has Kenya said about climate finance?"
+    # the owner's note is shown with curly apostrophes, as the site's own text has them; it is kept as it was typed
+    assert by_id["Plain001"]["reason"] == by_id["Plain001"]["note"] == "A date was wrong; it wasn’t the reader’s."
+    assert parts.archive.get("Plain001").withdrawn_reason == "A date was wrong; it wasn't the reader's."
     for kept_back in ("Jane", "High Street"):
         assert kept_back not in log.text, kept_back
     assert parts.archive.get("Private01").question == "What did Jane Example of 12 High Street say?"
@@ -405,6 +408,49 @@ def test_a_question_with_someones_personal_details_is_left_out_of_the_correction
     assert run("withdraw", "--reason", "Gone.", "--hide-question", "--", "NoSuch01", exit_code=1) \
         == "no briefing with that id\n"
     assert hidden_questions(site.app.state.db) == {"Private01"}
+
+
+def test_the_briefings_written_as_tests_before_launch_are_left_off_the_corrections_log(site):
+    """The owner's answer of 4 December 2026: the two briefings written as tests in the check before launch, withdrawn
+    on 18 November 2026, come off the log, by config/corrections.toml, so it takes effect when the site is deployed
+    with nothing to do on the server. Each is still withdrawn, and its address still says so with its reason."""
+    from wcs.api.app import left_off_log
+    from wcs.config import load_settings
+
+    test_reason = "Written as a test during a pre-launch check; not a reader's question."
+    listed = left_off_log(load_settings())  # the real config/corrections.toml, as the site reads it
+    assert set(listed) == {"Oui21_f1K64", "LyXDCGtb-9Y"} and all(listed.values())  # each with its reason
+    parts = site.app.state.parts
+    for bid in ("Oui21_f1K64", "LyXDCGtb-9Y", "Reader001"):
+        parts.archive.save(f"Question {bid}?", {}, [{"type": "final", "answer": None}], id=bid)
+        reason = "A date was wrong." if bid == "Reader001" else test_reason
+        assert run("withdraw", "--reason", reason, "--", bid) == "withdrawn\n"
+    log = site.get("/api/corrections")
+    assert [e["briefing_id"] for e in log.json()] == ["Reader001"]
+    for bid in ("Oui21_f1K64", "LyXDCGtb-9Y"):
+        assert bid not in log.text
+        gone = site.get(f"/api/briefings/{bid}")
+        assert gone.status_code == 410
+        assert gone.json() == {"detail": f"This briefing has been withdrawn: {test_reason}"}
+        assert parts.archive.get(bid).withdrawn_at
+
+
+def test_an_entry_left_off_the_corrections_log_needs_an_id_and_a_reason(settings, tmp_path):
+    import shutil
+
+    from wcs.api.app import left_off_log
+    from wcs.config import load_settings
+
+    config = tmp_path / "config"
+    config.mkdir()
+    shutil.copy(settings.config_path, config / "settings.toml")
+    here = load_settings(config / "settings.toml")
+    assert left_off_log(here) == {}  # no file: nothing is left off
+    (config / "corrections.toml").write_text('[[left_off]]\nbriefing_id = "Abc"\n')
+    with pytest.raises(ValueError, match="needs a briefing_id and a reason"):
+        left_off_log(here)
+    (config / "corrections.toml").write_text('[[left_off]]\nbriefing_id = "Abc"\nreason = "A test."\n')
+    assert left_off_log(here) == {"Abc": "A test."}
 
 
 def test_a_reports_entry_in_the_corrections_log_is_its_date_its_kind_and_the_public_note_and_nothing_else(site):

@@ -23,6 +23,12 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)
 HEADER_ZONE = 0.905
 FOOTER_ZONE = 0.06
 FOOTER_MAX_WORDS = 6
+# The UN's PDFs since about 2000 print a space character between words, and space their letters out a little in a
+# justified line. pdfminer adds a space of its own wherever two letters are more than a tenth of the font size apart,
+# so a letter set a point apart at the end of a justified line split its word ("attenti on", "t he", "conflict
+# -related": S/PV.10187, S/PV.10162). In a line that has space characters, a space pdfminer adds is kept only where
+# the gap is as wide as a real space, a quarter of the font size or more.
+INFERRED_SPACE = 0.25
 
 
 @dataclass
@@ -63,7 +69,7 @@ def read_lines(path: Path) -> list[Line]:
                 if not isinstance(line, LTTextLine):
                     continue
                 chars = [c for c in line if isinstance(c, LTChar)]
-                text = " ".join(line.get_text().split())
+                text = line_text(list(line))
                 if not text or not chars:
                     continue
                 flags = [_font_flags(c.fontname) for c in chars]
@@ -79,6 +85,29 @@ def read_lines(path: Path) -> list[Line]:
                                 sum(i for _, i in flags) / len(flags), sum(b for b, _ in flags) / len(flags),
                                 box_no, zone, float(line.x1)))
     return merge_fragments(out)
+
+
+def line_text(items: list) -> str:
+    """A line's text from its characters and the spaces pdfminer added between them (see ``INFERRED_SPACE``), with
+    runs of spaces made one."""
+    from pdfminer.layout import LTChar
+
+    explicit = any(isinstance(c, LTChar) and c.get_text() == " " for c in items)
+    out: list[str] = []
+    prev = None
+    inferred = False
+    for c in items:
+        if isinstance(c, LTChar):
+            if inferred:
+                size = max(float(c.size), float(prev.size)) if prev is not None else 0.0
+                if not explicit or prev is None or c.x0 - prev.x1 >= INFERRED_SPACE * size:
+                    out.append(" ")
+                inferred = False
+            out.append(c.get_text())
+            prev = c
+        elif c.get_text().isspace():
+            inferred = True
+    return " ".join("".join(out).split())
 
 
 def bold_run(text: str, letters: int) -> str:
@@ -118,7 +147,8 @@ def merge_fragments(lines: list[Line]) -> list[Line]:
 
     A justified line with wide gaps (often a speaker's attribution: "Ms. Koumby Missambo (Gabon) (spoke in French):")
     can come back as several boxes, in the wrong order. Pieces on the same page, in the same column and at the same
-    height are joined left to right, at the place of the first of them."""
+    height are joined left to right, at the place of the first of them, and lines whose pieces were interleaved are
+    put in order from the top."""
     edges = column_edges(lines)
 
     def column(ln: Line) -> int:
@@ -132,6 +162,7 @@ def merge_fragments(lines: list[Line]) -> list[Line]:
         key = (ln.page, column(ln), round(ln.y0 / 2.5))
         groups.setdefault(key, []).append(i)
     replace: dict[int, Line] = {}
+    last: dict[int, int] = {}    # the first piece's place: the last piece's
     drop: set[int] = set()
     for idx in groups.values():
         if len(idx) < 2:
@@ -151,8 +182,26 @@ def merge_fragments(lines: list[Line]) -> list[Line]:
                       parts[0].box, "body", max(p.x1 for p in parts))
         first = min(idx)
         replace[first] = merged
+        last[first] = max(idx)
         drop.update(i for i in idx if i != first)
-    return [replace.get(i, ln) for i, ln in enumerate(lines) if i not in drop]
+    # The pieces of two printed lines can come back interleaved, the second line's first piece before the first
+    # line's ("integrity", "territorial", "Eritrea firmly believes", "that respect for", "and", "the", "sovereignty,":
+    # A/ES-11/PV.5), which put the second line first. Lines whose pieces overlap in that order are put top to bottom.
+    kept = [i for i in range(len(lines)) if i not in drop]
+    out: list[Line] = []
+    k = 0
+    while k < len(kept):
+        run, end = [kept[k]], last.get(kept[k], kept[k])
+        k += 1
+        while k < len(kept) and kept[k] <= end:
+            run.append(kept[k])
+            end = max(end, last.get(kept[k], kept[k]))
+            k += 1
+        joined = [replace.get(i, lines[i]) for i in run]
+        if len(joined) > 1 and len({ln.page for ln in joined}) == 1:
+            joined.sort(key=lambda ln: (column(ln), -round(ln.y1, 1), ln.x0))
+        out += joined
+    return out
 
 
 def two_column_order(lines: list[Line]) -> list[Line]:

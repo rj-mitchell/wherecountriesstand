@@ -55,7 +55,7 @@ from wcs.api.votes import (
     statements_html,
 )
 from wcs.rag.sources import VOTE_LABEL
-from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country
+from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country, norm
 
 INDEX_PATH = "/countries.html"
 INDEX_NAME = "Countries in the record"
@@ -67,6 +67,18 @@ YEARS_COUNTED = 10
 FIRST_WORDS = 40
 VOTE_TITLE_MAX = 90  # characters of a resolution's title in a country's latest votes
 LIST_TITLE_MAX = 60  # and in its full list of votes
+# What to show, as the home page's question box offers it (decision 33; family/GLOSSARY.md, "AI briefings"): the
+# value each choice sends as ``kind``, its words and its bracketed note
+ASK_KINDS = (("summary", "Executive summary", "(AI)"), ("comprehensive", "Detailed briefing", "(AI, longer)"),
+             ("sources", "Sources only", "(no AI)"))
+
+# A country's full lists of votes (the owner's answer of 4 December 2026): the newest few sessions (or years) open,
+# each earlier one folded in a disclosure that opens without a script, under a heading for its decade, with a list of
+# them by decade at the top. One address, as before (decision 29).
+OPEN_GROUPS = 3
+FOLDED_NOTE = ("The three most recent {ones} are shown in full, and each earlier one opens from its line. The list "
+               "below goes to any of them.")
+
 DESCRIPTION_MAX = 160
 KEEP = 400  # countries whose statements and votes are kept once read (there are 204 pages)
 KINDS = COUNTRY_PAGE_KINDS
@@ -93,6 +105,11 @@ UNLISTED = (
     ("western-sahara", "Western Sahara", "A Non-Self-Governing Territory on the United Nations’ list. It is discussed "
                                          "in the records but does not speak or vote in them."),
 )
+
+
+def _ends(text: str) -> str:
+    """``text`` as a sentence in a list: with a full stop, unless it ends with one or was cut short ("…")."""
+    return text if text.endswith((".", "…", "?", "!")) else f"{text}."
 
 
 def search_path(place: str) -> str:
@@ -137,6 +154,47 @@ def its_latest(n: int, which: str) -> str:
 
 def and_list(items: list[str]) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+@dataclass
+class Group:
+    """A session's (or a year's) votes in a country's full list: its anchor, its name, the year of its newest vote
+    (which decade it is listed under), how many votes it holds and their lines."""
+    anchor: str
+    label: str
+    year: int
+    count: int
+    lines: str
+
+
+def disclosed(groups: list[Group], jump_heading: str, one: str) -> str:
+    """A country's full list of votes as a reader can find their way in it: a list of the groups by decade, then
+    each decade's heading and its groups, newest first, the first ``OPEN_GROUPS`` open and the rest folded in
+    ``<details>``, which opens without a script (and, in most browsers, when the page is searched). Each group's anchor
+    is on its disclosure, so that a link to it (``#session-80``, ``#year-2024``) still goes to it. With no more
+    groups than are shown open, there is nothing to find a way to, and no list at the top. ``one``: what a group is
+    ("session")."""
+    decades: dict[str, list[Group]] = {}
+    for g in groups:
+        decades.setdefault(f"{g.year // 10 * 10}s", []).append(g)
+    folded = len(groups) > OPEN_GROUPS
+    jump = (f"<p>{FOLDED_NOTE.format(ones=one + 's')}</p>"
+            '<nav class="country-jump decade-jump" aria-labelledby="jump-head">'
+            f'<h2 id="jump-head">{e(jump_heading)}</h2><dl class="decade-index">'
+            + "".join(f'<div><dt><a href="#decade-{d}">{d}</a></dt><dd>'
+                      + ", ".join(f'<a href="#{g.anchor}">{e(g.label)}</a>' for g in gs) + "</dd></div>"
+                      for d, gs in decades.items())
+            + "</dl></nav>") if folded else ""
+    out, shown = [jump], 0
+    for d, gs in decades.items():
+        out.append(f'<h2 id="decade-{d}">{d}</h2>')
+        for g in gs:
+            opened = " open" if shown < OPEN_GROUPS else ""
+            shown += 1
+            out.append(f'<details class="vote-group" id="{g.anchor}"{opened}><summary>{e(g.label)}, '
+                       f'{_plural(g.count, "vote", "votes")}</summary><ul class="vote-index full-list">{g.lines}</ul>'
+                       "</details>")
+    return "".join(out)
 
 
 def years_before(day: date, years: int) -> date:
@@ -465,7 +523,15 @@ class CountryPages:
             elif x.kind == "former_member_state" and x.country.valid_from and x.country.valid_to:
                 status = (f'<span class="country-list__status">, {x.country.valid_from.year} to '
                           f"{x.country.valid_to.year}</span>")
-            return f'<li><a href="{x.path}">{e(x.name)}</a>{status}</li>'
+            # the other names the record uses for it (data_static/aliases.csv), for the filter box (countries.js):
+            # "Turkey" finds Türkiye, "North Korea" the Democratic People's Republic of Korea
+            name = norm(x.name)
+            # a bare code ("GER") is left out, but not an abbreviation readers use ("USA", marked "as written")
+            also = sorted({a for a in self.countries.also_known_as.get(x.code, [])
+                           if (a in self.countries.as_written or not re.fullmatch(r"[A-Z]{3}", a))
+                           and norm(a) not in name})
+            data = f' data-also="{e("; ".join(also))}"' if also else ""
+            return f'<li{data}><a href="{x.path}">{e(x.name)}</a>{status}</li>'
 
         regions = [(key, name) for name, key in REGIONS.items()]
         jumps = [("a-z", "A to Z"), *((f"region-{key.split(':')[1]}", name) for key, name in regions),
@@ -481,7 +547,15 @@ class CountryPages:
                  '<nav class="country-jump" aria-label="On this page"><ul>'
                  + "".join(f'<li><a href="#{anchor}">{e(name)}</a></li>' for anchor, name in jumps) + "</ul></nav>",
                  '<h2 id="a-z">Member States and observer States, A to Z</h2>',
-                 '<ul class="country-list">' + "".join(item(x) for x in current) + "</ul>"]
+                 # shown by its script (countries.js), which narrows the lists that have it to the places that match
+                 '<div class="country-filter" id="country-filter" hidden>'
+                 '<label class="wts-label" for="country-q">Find a country</label>'
+                 '<input class="wts-field" id="country-q" type="search" autocomplete="off" spellcheck="false" '
+                 'aria-describedby="country-filter-hint">'
+                 '<p class="country-filter__hint" id="country-filter-hint" role="status">Type a name, such as '
+                 "Turkey or North Korea: the UN’s names and the other names the record uses are both found.</p>"
+                 "</div>",
+                 '<ul class="country-list" data-filtered>' + "".join(item(x) for x in current) + "</ul>"]
         parts.append('<h2 id="regions">By region</h2>'
                      '<p>The same countries by their region in the UN’s M49 standard of country names and areas.</p>')
         for key, name in regions:
@@ -491,11 +565,11 @@ class CountryPages:
         parts.append('<h2 id="former">Former Member States</h2>'
                      "<p>States that were Member States of the United Nations, with the years of their membership "
                      "under that name. Each page gives its record up to its last day.</p>"
-                     '<ul class="country-list">' + "".join(item(x) for x in former) + "</ul>")
+                     '<ul class="country-list" data-filtered>' + "".join(item(x) for x in former) + "</ul>")
         parts.append('<h2 id="others">Others named in the records</h2>'
                      "<p>Kosovo is not a member of the United Nations. It has a page because it speaks in the "
                      "Security Council’s record.</p>"
-                     '<ul class="country-list">' + "".join(item(x) for x in others) + "</ul>")
+                     '<ul class="country-list" data-filtered>' + "".join(item(x) for x in others) + "</ul>")
         parts.append('<h2 id="no-page">Places with no page of their own</h2>'
                      "<p>These places have no page of their own, as the UN’s records do not treat them as "
                      "speakers. This follows the UN’s own lists and records, and implies no view on any place’s "
@@ -506,6 +580,7 @@ class CountryPages:
                          "(sources only, no AI)</p></li>" for slug, name, sentence in UNLISTED) + "</ul>")
         parts.append('<p class="vote-named">Named on these pages? See <a href="/named.html">If you’re named on this '
                      "site</a> to tell us something is wrong or unfair, or to add a statement in your own words.</p>")
+        parts.append('<script src="/countries.js" defer></script>')
         description = ("A page for each Member State and observer State of the United Nations, and the former "
                        "Member States: their groups, latest statements and recorded votes, from the UN’s records.")
         return self.page(title=f"{INDEX_NAME} | {SITE_NAME}", description=shorten(description, DESCRIPTION_MAX),
@@ -563,7 +638,9 @@ class CountryPages:
 
     def _form(self, x: Entity) -> str:
         """A question about this country, sent to the home page as a plain form, with no script needed: the
-        country is named in the question, so its statements on the subject are heard (decision 21)."""
+        country is named in the question, so its statements on the subject are heard (decision 21). Under the box are
+        the home page's three choices (decision 33; the owner, 4 December 2026), sent as ``kind``, which the home page
+        turns into its own address for the question (``asked_address`` in ``wcs.api.app``)."""
         who = in_a_sentence(x.name)
         if x.kind == "former_member_state" and x.country.valid_from and x.country.valid_to:
             start = f"Between {x.country.valid_from.year} and {x.country.valid_to.year}, what did {who} say about "
@@ -571,20 +648,27 @@ class CountryPages:
             start = f"What has {who} said about "
         start = start[0].upper() + start[1:]
         if self.briefings():
-            buttons = ('<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>'
-                       '<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" '
-                       'value="1">Sources only (no AI)</button>')
+            # the home page's box (web/site/index.html): "Ask", and what to show as three choices under it
+            controls = ('<button type="submit" class="wts-button wts-ask__go">Ask</button>'
+                        '<div class="wts-ask__under"><fieldset class="wts-ask__kind">'
+                        '<legend class="wts-visually-hidden">What to show</legend>'
+                        + "".join(f'<label class="wts-choice"><input type="radio" name="kind" value="{value}"'
+                                  f'{" checked" if value == "summary" else ""}> {words} '
+                                  f'<span class="wts-ask__note">{note}</span></label>'
+                                  for value, words, note in ASK_KINDS)
+                        + "</fieldset></div>")
         else:
-            buttons = ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources'
-                       "</button>")
-        # the family kit's question box (briefing.css, wts-ask), with the country's own two buttons
+            # with no model there is nothing to choose between, as on the home page
+            controls = ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources'
+                        "</button>")
+        # the family kit's question box (briefing.css, wts-ask)
         return ('<form class="wts-panel country-ask" action="/" method="get" aria-labelledby="ask-head">'
                 f'<h2 id="ask-head">Ask about {e(in_a_sentence(x.name))}</h2>'
                 '<label for="q">Your question</label>'
                 '<div class="wts-ask">'
                 '<textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" '
                 f'maxlength="500" autocomplete="off" enterkeyhint="go">{e(start)}</textarea>'
-                f'{buttons}</div>'
+                f'{controls}</div>'
                 '<p class="country-ask__note">Finish the question, or write your own. A briefing includes the '
                 "statements of the countries a question names, where they have spoken on the subject.</p>"
                 "</form>")
@@ -643,10 +727,11 @@ class CountryPages:
     @staticmethod
     def _list_line(v: Vote, how: str, recorded_as: str | None = None) -> str:
         """A vote in a country's full list, kept short (a Member State since 1946 is listed in over 5,000): the vote,
-        its date and how the country voted. The result is on the vote's own page."""
+        its date and how the country voted. The result is on the vote's own page. The date and the vote are styled by
+        the list (``vote-list``), not by a class on each line."""
         as_name = f" {e(recorded_as)}." if recorded_as else ""
         return (f'<li><a href="{v.path}">{e(v.name)}: {e(shorten(v.title, LIST_TITLE_MAX))}</a> '
-                f'<span class="vote-index__meta">{e(long_date(v.on))}: {VOTE_LABEL[how]}.{as_name}</span></li>')
+                f"<span>{e(long_date(v.on))}: {VOTE_LABEL[how]}.{as_name}</span></li>")
 
     def _recorded_as(self, x: Entity, on: date) -> str | None:
         """How the record names it on a day, where that is not today's name: "Recorded as China (Republic of
@@ -704,11 +789,12 @@ class CountryPages:
                  + "</p>")
         period = PERIODS.get(x.code)
         latest = [(v, how) for v, how in cast if period is None or v.on >= period.until][:LATEST_VOTES]
-        if period:
-            intro += f"<p>{e(period.main_note)}</p>"
         which = "last" if x.last_day else "most recent"
+        # the note on China's seat is about the list of latest votes, so it goes with that, not between the line
+        # that introduces the counts and the counts (the UX audit of December 2026)
         return (head + intro + self._counts_table(cast, start, end)
                 + f'<h3 id="latest-votes">{e(its_latest(len(latest), which))}</h3>'
+                + (f"<p>{e(period.main_note)}</p>" if period else "")
                 + '<ul class="vote-index">'
                 + "".join(self._cast_line(v, how, self._recorded_as(x, v.on)) for v, how in latest) + "</ul>"
                 + f'<p class="record-more"><a href="{x.votes_path}">Every recorded vote of {e(in_a_sentence(x.name))}, '
@@ -727,9 +813,10 @@ class CountryPages:
     @staticmethod
     def _council_line(v: CouncilVote, how: str, result: str, recorded_as: str | None = None) -> str:
         as_name = f" {e(recorded_as)}." if recorded_as else ""
+        about = f"{e(_ends(shorten(v.subject, VOTE_TITLE_MAX)))} " if not v.adopted and v.subject else ""
         return (f'<li><a href="{v.path}">{e(shorten(v.heading, VOTE_TITLE_MAX + 12))}</a>'
-                f'<span class="vote-index__meta">{e(long_date(v.on))}. Its vote: {COUNCIL_LABEL[how]}.{as_name} '
-                f"Result: {e(result)}.</span></li>")
+                f'<span class="vote-index__meta">{e(long_date(v.on))}. {about}Its vote: {COUNCIL_LABEL[how]}.'
+                f"{as_name} Result: {e(result)}.</span></li>")
 
     def _council(self, x: Entity) -> str:
         if not x.votes or not self.sat(x):
@@ -791,7 +878,7 @@ class CountryPages:
         if vetoed:
             parts.append(f'<h3 id="council-not-adopted">{title}</h3>{intro}<ul class="vote-index">' + "".join(
                 f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}. '
-                f"{e(v.agenda)}{'.' if v.agenda else ''} {e(self.council.result_line(v))}.</span></li>"
+                f"{e(v.subject)}{'.' if v.subject else ''} {e(self.council.result_line(v))}.</span></li>"
                 for v in vetoed) + "</ul>")
         if cast:
             parts.append(f'<p class="record-more"><a href="{x.council_path}">Every Security Council vote of '
@@ -824,17 +911,13 @@ class CountryPages:
                  "<p>Each vote’s page gives how every member voted on it.</p>",
                  *([f"<p>Votes to {e(long_date(ROC_LAST_DAY))} are the Republic of China’s, which held China’s seat "
                     f"until then, and are marked “Recorded as China (Republic of China), to "
-                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else []),
-                 '<nav class="country-jump" aria-label="Years"><ul class="session-index">'
-                 + "".join(f'<li><a href="#year-{y}">{y}</a>, <span class="session-index__meta">'
-                           f"{_plural(len(rows), 'vote', 'votes')}</span></li>" for y, rows in by_year.items())
-                 + "</ul></nav>"]
-        for y, rows in by_year.items():
-            parts.append(f'<h2 id="year-{y}">{y}</h2><ul class="vote-index">' + "".join(
-                f'<li><a href="{v.path}">{e(shorten(v.heading, LIST_TITLE_MAX + 12))}</a> <span class="vote-index__meta">'
-                f"{e(long_date(v.on))}: {COUNCIL_LABEL[how]}."
-                + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "") + "</span></li>" for v, how in rows)
-                + "</ul>")
+                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else [])]
+        parts.append(disclosed([Group(f"year-{y}", str(y), y, len(rows), "".join(
+            f'<li><a href="{v.path}">{e(shorten(v.heading, LIST_TITLE_MAX + 12))}</a> <span>'
+            f"{e(long_date(v.on))}: {COUNCIL_LABEL[how]}."
+            + (f" {e(r)}." if (r := self._recorded_as(x, v.on)) else "")
+            + (f" {e(_ends(shorten(v.subject, LIST_TITLE_MAX)))}" if not v.adopted and v.subject else "")
+            + "</span></li>" for v, how in rows)) for y, rows in by_year.items()], "Years by decade", "year"))
         parts.append(self.council._source())
         description = shorten(f"How {in_a_sentence(x.name)} voted in each of the Security Council’s {len(cast):,} "
                               "votes that list it, by year, from the UN’s voting data and meeting records.",
@@ -1020,14 +1103,10 @@ class CountryPages:
                  "<p>Each vote’s page gives how every Member State voted on it.</p>",
                  *([f"<p>Votes to {e(long_date(ROC_LAST_DAY))} are the Republic of China’s, which held "
                     "China’s seat until then, and are marked “Recorded as China (Republic of China), to "
-                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else []),
-                 '<nav class="country-jump" aria-label="Sessions"><ul class="session-index">'
-                 + "".join(f'<li><a href="#session-{key}">{e(labels[key])}</a>, '
-                           f'<span class="session-index__meta">{_plural(len(rows), "vote", "votes")}</span></li>'
-                           for key, rows in sessions.items()) + "</ul></nav>"]
-        for key, rows in sessions.items():
-            parts.append(f'<h2 id="session-{key}">{e(labels[key])}</h2><ul class="vote-index">'
-                         + "".join(self._list_line(v, how, self._recorded_as(x, v.on)) for v, how in rows) + "</ul>")
+                    f"{e(long_date(ROC_LAST_DAY))}”.</p>"] if x.code in PERIODS else [])]
+        parts.append(disclosed([Group(f"session-{key}", labels[key], rows[0][0].on.year, len(rows), "".join(
+            self._list_line(v, how, self._recorded_as(x, v.on)) for v, how in rows))
+            for key, rows in sessions.items()], "Sessions by decade", "session"))
         parts.append('<p class="vote-source">From the <a href="' + e(self.votes.record) + f'"{OPENED}>General Assembly '
                      "voting data</a> of the UN Dag Hammarskjöld Library, © United Nations, used for non-commercial "
                      "purposes with attribution.</p>")

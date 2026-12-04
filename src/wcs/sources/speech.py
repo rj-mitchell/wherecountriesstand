@@ -17,7 +17,11 @@ _ATTRIBUTION_MAX = 250
 
 # "on behalf of the X": X is a group when it names one (not "my delegation" or "the Government of X"). A group's
 # name may run on in lower case ("the Nordic countries", "the States parties to the Treaty ...").
-_BEHALF = re.compile(r"\b[Oo]n behalf of\s+(?:the\s+)?(?P<group>[A-Z][\w’'-]*(?:[\s\-](?:and|of|the|for|on|in|to|members|"
+# The record sometimes leaves out the "on" ("I have the honour to speak behalf of the three Baltic States": S/PV.9660),
+# and a number may come before the name ("the three Baltic States").
+_BEHALF = re.compile(r"(?:\b[Oo]n\s+|(?<=\bspeak\s)|(?<=\bspeaking\s))behalf of\s+(?:the\s+)?"
+                     r"(?:(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,3})\s+)?"
+                     r"(?P<group>[A-Z][\w’'-]*(?:[\s\-](?:and|of|the|for|on|in|to|members|"
                      r"member|countries|parties|states|associated|group|friends|[A-Z0-9][\w’'-]*)){0,12})")
 _GROUP_WORDS = re.compile(r"\b(Group|Groups|Union|Movement|countries|Countries|States|Community|Organization|"
                           r"Organisation|Council|Alliance|League|Forum|members|Members|Caucus|Friends|Coalition|"
@@ -38,6 +42,12 @@ _SPEAKING = re.compile(r"\b(?:speak|speaking|deliver|delivering|make|making|read
                        re.I)
 _FIRST_PERSON = re.compile(r"\b(?:I|we|We|me|my delegation|My delegation)\b")
 _THIRD_PARTY = re.compile(r"\b(?:he|she|they|his|her|was|were|delivered by|made by|by the representative)\b", re.I)
+# A statement the speaker aligns with is another's: "We align ourselves with the statement to be delivered on behalf
+# of the European Union" follows "I have the honour to speak on behalf of the three Baltic States" (S/PV.9660,
+# S/PV.9767, S/PV.9816, found by an outside review on 3 December 2026).
+_ANOTHERS = re.compile(r"\b(?:align|associate|subscribe|support|endorse|concur)\w*\b[^.;]*\bstatements?\b|"
+                       r"\bthe statements?\s+(?:(?:to be|that will be|just|already|that (?:was|has been))\s+)?"
+                       r"(?:made|delivered|given|read(?: out)?|presented)\s*$", re.I)
 _SENTENCES = re.compile(r"(?<=[.!?])\s+")
 _OPENING = 700
 
@@ -56,8 +66,10 @@ def untie(text: str) -> str:
 
 def normalise_text(text: str) -> str:
     """Paragraphs separated by one blank line, each on one line: the corpora keep the printed records' line wraps
-    (and Windows line endings), which break sentences and names in two. Ligatures are written as their letters."""
-    text = untie(text).replace("\r\n", "\n").replace("\r", "\n")
+    (and Windows line endings), which break sentences and names in two. Ligatures are written as their letters. The
+    byte order mark some of the General Debate corpus's files start with (U+FEFF, which prints as nothing) is
+    dropped: it is not part of what was said."""
+    text = untie(text).replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
     paras = []
     for para in re.split(r"\n[ \t]*\n", text):
         lines = [ln.strip() for ln in para.split("\n") if ln.strip()]
@@ -139,10 +151,14 @@ def on_behalf_of(speech: str, chair: bool = False) -> str | None:
     members) is the Security Council's.
     """
     for sentence in _SENTENCES.split(speech[:_OPENING]):
+        after_last = 0
         for m in _BEHALF.finditer(sentence):
             before = sentence[:m.start()]
+            clause, after_last = sentence[after_last:m.start()], m.end()
             opens = not before.strip()
             g = _clean_group(m.group("group"))
+            if _ANOTHERS.search(clause):
+                continue
             if re.fullmatch(r"(?:members of )?(?:the )?(?:Security )?Council(?: members)?", g, re.I):
                 # the presiding chair speaking for the Council, in any words
                 if chair and (opens or _FIRST_PERSON.search(before)):
@@ -178,7 +194,7 @@ _CANONICAL = [(re.compile(p, re.I), name) for p, name in (
     (r"(?:group of african states|african group)(?! in the security council)", "Group of African States"),
     (r"african (?:members|group)(?: of| in)?(?: the)?(?: security)?(?: council(?:'s)?)?", "African members of the Security Council"),
     (r"nordic countries(?: of)?(?: [A-Z]\w+)*", "Nordic countries"),
-    (r"baltic (?:states|countries)", "Baltic States"),
+    (r"baltic (?:states|countries)(?: of [A-Z][\w ,-]*)?", "Baltic States"),
     (r"pacific(?: island(?:s)? forum)?(?: (?:member )?(?:states|countries|members))?(?: [A-Z][\w-]*)*(?: small island "
      r"developing states.*)?", "Pacific Islands Forum"),
     (r"(?:(?:states )?members of )?(?:the )?association of south-?east asian nations", "Association of Southeast Asian Nations"),

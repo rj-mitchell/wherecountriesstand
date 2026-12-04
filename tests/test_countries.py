@@ -15,6 +15,24 @@ def test_resolves_the_labels_records_use():
     assert c.resolve("GER") == "DEU"
 
 
+def test_everyday_names_and_abbreviations_written_in_capitals():
+    """The owner's answer of 4 December 2026: "UK", "USA" and "US" are other names for the countries' filter and the
+    question reader. An abbreviation marked "as written" in aliases.csv is found only as written there, so "us", the
+    everyday word, is never the United States, and neither is "Us" at the start of a sentence."""
+    c = countries()
+    for label, code in (("US", "USA"), ("USA", "USA"), ("UK", "GBR"), ("UAE", "ARE"), ("DRC", "COD"),
+                        ("United States", "USA"), ("Britain", "GBR"), ("Great Britain", "GBR"),
+                        ("Bosnia", "BIH"), ("East Timor", "TLS"), ("DR Congo", "COD")):
+        assert c.resolve(label) == code, label
+    for word in ("us", "Us", "uk", "Uk", "uae", "drc"):
+        assert c.resolve(word) is None, word
+    assert c.as_written == {"UK": "GBR", "USA": "USA", "US": "USA", "UAE": "ARE", "DRC": "COD"}
+    assert c.written_in("What did they tell us about the US and the UK?") == [(32, "USA"), (43, "GBR")]
+    # a word of its own: not in "USSR", "UKR" or "BUS", and not "Us" or "us"
+    assert c.written_in("Us and them: the USSR, UKR, BUS and us") == []
+    assert c.written_in("US-led, the USA’s and (UK)") == [(0, "USA"), (12, "USA"), (23, "GBR")]
+
+
 def test_organisations_are_not_countries():
     c = countries()
     assert c.resolve("European Union") is None

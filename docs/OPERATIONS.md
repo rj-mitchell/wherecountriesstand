@@ -301,6 +301,11 @@ already withdrawn, run the command again with the flag; the reason and the date 
 Write the reason so that it names no one either. `wcs withdraw` also drops the briefing's copy in the answer cache, so the same question asked again is
 written afresh.
 
+A withdrawn briefing that was never a reader's (one written as a test) can be left off the log altogether: add its
+id, with the reason, to `config/corrections.toml` and deploy. It stays withdrawn, and its address still says so.
+The two test briefings of the check before launch (18 November 2026) are listed there, as the owner asked on
+4 December 2026 ([decision 41](DECISIONS.md#41-after-the-ux-audit-of-december-2026)).
+
 Each saved briefing's share card (`/b/<id>/card.png`, its link preview) is drawn the first time it is asked for and
 kept in `data/cards/` (`<id>.v<card version>.r<rules version>.png`). A withdrawn or hidden briefing's card is no
 longer served, though its file stays. The folder holds nothing that cannot be drawn again: it can be emptied at any
