@@ -83,7 +83,7 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
 - The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
   [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
   band in the site's cloth (`--wts-band`) holding the site's tile mark (a link home), the site's name, the family
-  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, About. On
+  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes, About. On
   a computer the menu is on the right; on a phone it is one line under the name. The kit sets the sizes, the gaps,
   the mark of the current page and the phone layout; `styles.css` keeps only a smallest width for a link in the
   menu.
@@ -146,6 +146,10 @@ into `web/partials/record-page.html`, which carries the same head, header and fo
 - Statements beside a vote use the same dashed box as beside a briefing, after the table.
 - Lists of votes give the vote's heading as the link and its date and result under it in muted text; the sessions
   are listed in columns, each with its number of votes and its dates.
+- "Votes" in the menu (the owner, 4 December 2026) leads to this index. Under its heading, and under the Security
+  Council index's, a line of two links gives the choice between the two bodies, "Recorded votes in the General
+  Assembly" and "Votes in the Security Council", the page it is on in bold with a thicker underline, as the menu marks
+  its current page. Every vote page, the Assembly's and the Council's, marks "Votes" in the menu.
 
 Screenshots of a vote's page, a session's list and the index at 390 and 1,280 pixels wide were looked at on
 21 November 2026.

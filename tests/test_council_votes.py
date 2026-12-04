@@ -332,6 +332,34 @@ def test_the_index_and_a_years_list(site):
                      site.get("/methodology.html").text)
 
 
+def test_votes_in_the_menu_leads_to_both_bodies_votes(site):
+    """The owner, 4 December 2026: "Votes" joins the menu, before About, as it fits on one line at 360 pixels
+    (scripts/a11y.mjs measures it). It leads to the Assembly's index, which keeps its address and title, and each
+    index opens with the choice between the two bodies, its own marked. Every vote page, the Assembly's and the
+    Council's, is marked as under Votes in the menu, as a country's page is under Countries."""
+    from wcs.api.votes import bodies_nav
+
+    def menu(text):
+        nav = text[text.index('<nav class="sections wts-nav"'):]
+        return nav[:nav.index("</nav>")]
+
+    ga, sc = site.get("/votes.html").text, site.get("/security-council-votes.html").text
+    for text, here in ((ga, "/votes.html"), (sc, "/security-council-votes.html")):
+        assert bodies_nav(here) in text
+        assert text.index("<h1>") < text.index('<nav class="vote-bodies" aria-label="Votes by body">')
+    assert ('<nav class="vote-bodies" aria-label="Votes by body"><ul><li><a href="/votes.html" aria-current="page">'
+            'Recorded votes in the General Assembly</a></li><li><a href="/security-council-votes.html">Votes in the '
+            "Security Council</a></li></ul></nav>") in ga
+    assert '<a href="/security-council-votes.html" aria-current="page">Votes in the Security Council</a>' in sc
+    for path in ("/votes.html", "/security-council-votes.html", "/security-council-votes/2024.html",
+                 "/votes/s-res-2728-2024.html", "/votes/s-2024-239.html"):
+        assert re.findall(r'<a href="([^"]+)" aria-current="page">', menu(site.get(path).text)) == ["/votes.html"], path
+    assert 'aria-current' not in menu(site.get("/topics.html").text).replace(
+        '<a href="/topics.html" aria-current="page">', "")
+    assert '<a href="/votes.html" aria-current="page">' not in site.get("/countries.html").text
+    assert '<a href="/votes.html">Votes</a>' in site.get("/").text
+
+
 def test_other_forms_of_an_address_are_sent_to_the_one_address(site):
     for asked, to in (("/votes/S-2024-239.html", "/votes/s-2024-239.html"), ("/votes/S/2024/239", "/votes/s-2024-239.html"),
                       ("/votes/s-2024-239/", "/votes/s-2024-239.html"), ("/votes/s-2024-239", "/votes/s-2024-239.html"),

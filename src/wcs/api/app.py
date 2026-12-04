@@ -916,10 +916,13 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # and footer as every other page
     frame = partials / "record-page.html"
     if site.exists() and frame.is_file():
-        votes.frame = versioned(with_measurement(expand_includes(frame.read_text(encoding="utf-8"), site, partials),
-                                                 tag), versions)
-        topics.frame = mark_current(votes.frame, TOPICS_INDEX)
-        country_pages.frame = mark_current(votes.frame, COUNTRIES_INDEX)
+        base = versioned(with_measurement(expand_includes(frame.read_text(encoding="utf-8"), site, partials), tag),
+                         versions)
+        # each under its own link in the menu, as the pages the menu links are: the Assembly's and the Council's
+        # votes under "Votes" (the owner, 4 December 2026)
+        votes.frame = mark_current(base, VOTES_INDEX)
+        topics.frame = mark_current(base, TOPICS_INDEX)
+        country_pages.frame = mark_current(base, COUNTRIES_INDEX)
 
     def html_page(text: str, status_code: int = 200) -> HTMLResponse:
         return HTMLResponse(text, status_code=status_code, headers={"Cache-Control": ALWAYS_CHECK})

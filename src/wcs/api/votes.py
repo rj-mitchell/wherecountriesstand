@@ -299,6 +299,20 @@ def _vote_line(v: Vote) -> str:
             f"{e(result_words(v.counts))}</span></li>")
 
 
+# The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
+# 2026), and each index opens with this choice between them, its own marked
+COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME = "/security-council-votes.html", "Votes in the Security Council"
+
+
+def bodies_nav(here: str) -> str:
+    """The choice between the General Assembly's recorded votes and the Security Council's votes, at the top of each
+    index, with the page it is on marked as the current one."""
+    current = ' aria-current="page"'
+    items = "".join(f'<li><a href="{path}"{current if path == here else ""}>{name}</a></li>'
+                    for path, name in ((INDEX_PATH, INDEX_NAME), (COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME)))
+    return f'<nav class="vote-bodies" aria-label="Votes by body"><ul>{items}</ul></nav>'
+
+
 def _named_aside(path: str | None) -> str:
     """The family's words for people and bodies a page names (GLOSSARY, "Corrections and the right of reply")."""
     if path is None:
@@ -442,7 +456,7 @@ class VotePages:
         cat = self.catalog()
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH)]
         votes = cat.newest_first
-        parts = [f"<h1>{INDEX_NAME}</h1>"]
+        parts = [f"<h1>{INDEX_NAME}</h1>", bodies_nav(INDEX_PATH)]
         if not votes:
             parts.append('<p class="wts-lede">No recorded votes have been read in yet.</p>')
         else:
@@ -454,7 +468,7 @@ class VotePages:
                          "UN’s voting data, so they are not listed here. Each vote’s page links to the UN’s own "
                          "record of it.</p>")
             parts.append('<p>The Security Council’s votes, with the drafts it did not adopt, are in <a '
-                         'href="/security-council-votes.html">Votes in the Security Council</a>.</p>')
+                         f'href="{COUNCIL_INDEX_PATH}">{COUNCIL_INDEX_NAME}</a>.</p>')
             parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
                          + "".join(_vote_line(v) for v in votes[:LATEST]) + "</ul>")
             for kind, heading in (("regular", "Regular sessions"), ("emergency", "Emergency special sessions"),

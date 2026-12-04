@@ -29,6 +29,8 @@ from wts_core.checks import curl_quotes
 from wts_core.dates import long_date
 
 from wcs.api.votes import (
+    COUNCIL_INDEX_NAME,
+    COUNCIL_INDEX_PATH,
     COUNTRY_PAGE_KINDS,
     OPENED,
     SITE_NAME,
@@ -38,6 +40,7 @@ from wcs.api.votes import (
     _named_aside,
     _plural,
     _sort_name,
+    bodies_nav,
     e,
     in_a_sentence,
     ordinal,
@@ -48,8 +51,8 @@ from wcs.api.votes import (
 from wcs.reference.countries import Countries
 from wcs.store.parquet import council_votes_path
 
-INDEX_PATH = "/security-council-votes.html"
-INDEX_NAME = "Votes in the Security Council"
+INDEX_PATH = COUNCIL_INDEX_PATH  # "/security-council-votes.html"
+INDEX_NAME = COUNCIL_INDEX_NAME  # "Votes in the Security Council"
 YEAR_PATH = "/security-council-votes/{year}.html"
 LATEST = 20
 KEEP = 600
@@ -318,7 +321,7 @@ class CouncilVotePages:
     def index(self) -> str:
         cat = self.catalog()
         votes = cat.newest_first
-        parts = [f"<h1>{INDEX_NAME}</h1>"]
+        parts = [f"<h1>{INDEX_NAME}</h1>", bodies_nav(INDEX_PATH)]
         if not votes:
             parts.append('<p class="wts-lede">No Security Council votes have been read in yet.</p>')
         else:

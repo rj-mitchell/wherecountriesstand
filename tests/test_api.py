@@ -722,7 +722,7 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert '<header class="wts-masthead">' in text and '<aside class="wts-phase"' in text, page
         sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
-            ["/", "/topics.html", "/countries.html", "/about.html"], page
+            ["/", "/topics.html", "/countries.html", "/votes.html", "/about.html"], page
         assert footer.index('<nav class="wts-shelf"') < footer.index('<nav aria-label="About this site">'), page
         assert " · " not in text and " — " not in text, page
 

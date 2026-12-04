@@ -776,6 +776,16 @@ Corrections in the footer or on the About page.
   that the menu is these four links on one line, each at least 24 by 24 pixels, none off the side.
 - The site's name in the header is now the link itself, not a paragraph holding a link; the mark beside it is
   still decoration, not a link.
+- **Votes in the menu** (the owner, 4 December 2026, answering the UX audit of decision 41): "add it if it fits on
+  one line at 360px". It fits, so the menu is Ask, Topics, Countries, Votes, About, the owner's own change to the
+  menu approved above. Measured with Playwright in Chromium, light and dark, at the kit's sizes (16px on a phone): at
+  360 pixels the five links end 72 pixels short of the column's right edge (the menu's last link ends at 257 of 329
+  pixels, with the browser's 15-pixel scroll bar taken), and at 390 pixels 86 short; each link is at least 24 by 44
+  pixels. The rest of the choices here are the maintainer's: "Votes" links `/votes.html`, the General Assembly's
+  index, which keeps its address and title, so that no address changes; that index and the Security Council's
+  (`/security-council-votes.html`) each open with a line of two links between them, the page's own marked; and every
+  vote page of either body marks "Votes" in the menu, as a country's page marks "Countries". `scripts/a11y.mjs` now
+  expects the five links on one line at 1280, 390 and 360 pixels.
 
 ## 35. The family's words
 

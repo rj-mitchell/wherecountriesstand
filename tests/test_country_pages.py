@@ -327,7 +327,7 @@ def test_the_index_lists_every_place_with_a_page(site):
     # in the menu, after Topics; the footer keeps the family's six links
     menu = page[page.index('<nav class="sections wts-nav"'):]
     assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == [
-        "/", "/topics.html", "/countries.html", "/about.html"]
+        "/", "/topics.html", "/countries.html", "/votes.html", "/about.html"]
     assert '<a href="/countries.html" aria-current="page">Countries</a>' in page
     assert '<a href="/countries.html">Countries in the record</a>' in site.get("/").text
 

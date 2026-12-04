@@ -277,6 +277,11 @@ body { overflow-wrap: break-word; }
 .session-index li { break-inside: avoid; }
 .session-index__meta { color: var(--ink-muted); font-size: 1rem; }
 .vote-source, .vote-named { color: var(--ink-muted); font-size: 1rem; }
+/* the choice between the Assembly's and the Council's votes at the top of each index ("Votes" in the menu leads to
+   the Assembly's), the page it is on in bold, as the menu marks it */
+.vote-bodies ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.vote-bodies a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+.vote-bodies a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 3px; }
 .record-page .statements { margin-block-start: 1.5rem; }
 
 /* Country pages (decision 29): the index, A to Z and by region, in columns; a country's page in the vote pages'
