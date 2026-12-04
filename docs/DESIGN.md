@@ -1,7 +1,7 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.6.1): white pages, light grey panels, a band in the site's cloth colour
+Where They Stand family design (family kit 2.7.0): white pages, light grey panels, a band in the site's cloth colour
 across the top of every page, Source Serif 4 for headings and Source Sans 3 for everything else. The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
 wheretheystand-charity); this document records what is particular to this site.
@@ -298,7 +298,7 @@ and Kosovo (decision 29).
 ## Checked briefings
 
 A briefing is shown as the family shows one (`family/BRIEFINGS.md` in the charity's repository, and the kit's
-`web/site/family/briefing.css`, linked by the home page, which is also the page of every briefing), in the site's
+`web/site/family/briefing.css`, part of `kit.css`, the one stylesheet every page links since kit 2.7.0), in the site's
 cloth (`wts-cloth--countries` on the result). The parts are built by
 [`web/site/briefing.js`](../web/site/briefing.js) from the answer as the server shows it, and laid out by
 `styles.css`; [decision 25](DECISIONS.md#25-checked-briefings) records the choices. Screenshots taken on 21 November

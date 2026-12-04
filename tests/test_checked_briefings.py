@@ -198,7 +198,7 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert box.count("<button") == 1 and '<button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>' in box
     # the box's own line for "Type a question first.", empty in the page, which the textarea is described by
     assert '<p class="wts-ask__hint" id="q-hint" role="status"></p>' in box and 'aria-describedby="q-hint"' in box
-    assert '<link rel="stylesheet" href="/family/briefing.css?v=' in home
+    assert '<link rel="stylesheet" href="/family/kit.css?v=' in home  # the kit's briefing parts are in kit.css
 
 
 def test_the_page_carries_the_family_classes_for_a_briefing():

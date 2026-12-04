@@ -583,14 +583,13 @@ def test_scripts_and_styles_carry_their_hash_and_are_kept_long(indexed):  # noqa
     home = api.get("/")
     assert home.headers["cache-control"] == "no-cache"
     refs = re.findall(r'(?:href|src)="(/[a-z/]+\.(?:css|js)[^"]*)"', home.text)
-    assert {r.split("?")[0] for r in refs} == {"/styles.css", "/app.js", "/briefing.js", "/family/fonts.css",
-                                               "/family/family.css", "/family/briefing.css"}
+    assert {r.split("?")[0] for r in refs} == {"/styles.css", "/app.js", "/briefing.js", "/family/kit.css"}
     for ref in refs:
         assert re.fullmatch(r"/[a-z/]+\.(css|js)\?v=[0-9a-f]{12}", ref), ref
         assert api.get(ref).headers["cache-control"] == "public, max-age=31536000, immutable"
     assert api.get("/styles.css").headers["cache-control"] == "no-cache"          # no hash: checked each time
     assert api.get("/styles.css?v=000000000000").headers["cache-control"] == "no-cache"   # an old hash
-    font = re.search(r"url\((fonts/[^)]+\.woff2)\)", api.get("/family/fonts.css").text)[1]
+    font = re.search(r"url\((fonts/[^)]+\.woff2)\)", api.get("/family/kit.css").text)[1]
     assert api.get(f"/family/{font}").headers["cache-control"] == "public, max-age=604800"   # the kit's: a week
     for page in ("/about.html", "/corrections.html", "/b/nosuchbriefing"):
         r = api.get(page)
