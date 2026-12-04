@@ -229,9 +229,14 @@ script.
   status line as the lede, then the main column with the "If you're named" panel beside it on screens 64rem wide and
   over (after it on narrower ones). The groups are facts, a label beside each value. The question about the country
   is a question box in a grey panel, prefilled with the start of a question that names it ("What has Italy said
-  about "), with two buttons ("Prepare briefing" and "Sources only (no AI)", as the home page had before decision
-  33); it is a plain GET form to `/`, the second button sending `sources=1`, which the home page's script reads as
-  it reads a shared address.
+  about "), with "Ask" beside it and the home page's three choices under it ("Executive summary (AI)", "Detailed
+  briefing (AI, longer)" and "Sources only (no AI)"; the owner, 4 December 2026), in the home page's markup. It is a
+  plain GET form to `/` that needs no script: the choice is sent as `kind`, and the server sends the request on
+  (303) to the address the home page's own box gives the same question (`?q=…`, `&mode=comprehensive` or
+  `&sources=1`; `asked_address` in `wcs.api.app`), which the home page's script reads as it reads a shared address.
+  The button says "Ask" whichever is chosen, having no script to change it. With no model configured there are no
+  choices and the one button says "Find sources", as on the home page. The box gives up its line a little later than
+  the home page's (10rem), so that "Ask" stays beside it inside the panel at 360 pixels.
 - Each statement is a row between hairlines: the date (the year for a General Debate statement whose record gives
   only the session), the body, the meeting and the document symbol, linked to the document, in bold; the agenda item
   in muted text; the first 40 words in the serif, as a quotation from the record; the notes the source cards give

@@ -296,6 +296,11 @@ for (const scheme of ["light", "dark"]) {
           h1: document.querySelectorAll("h1").length,
           form: document.querySelector("form.country-ask")?.getAttribute("action"),
           question: document.querySelector("form.country-ask textarea[name=q]")?.value,
+          // the home page's three choices, shown when the site writes briefings (the owner, 4 December 2026)
+          kinds: [...document.querySelectorAll("form.country-ask input[name=kind]")].map((i) => i.value),
+          legend: document.querySelector("form.country-ask fieldset legend")?.textContent,
+          controls: [...document.querySelectorAll("form.country-ask label.wts-choice, form.country-ask button, form.country-ask textarea")]
+            .map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height }; }),
           data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent))
             .map((d) => d["@type"] || (d["@graph"] ? "publisher" : null)),
         }));
@@ -303,6 +308,10 @@ for (const scheme of ["light", "dark"]) {
           country.h1 !== 1 && "the country's page does not have one heading of the first rank",
           country.form !== "/" && "the country's question is not a form to the home page",
           !(country.question || "").includes("Kenya") && "the country's question does not name it",
+          country.kinds.length && (country.kinds.join() !== "summary,comprehensive,sources" || country.legend !== "What to show")
+            && `the country's question offers "${country.kinds.join()}", not the home page's three choices`,
+          country.controls.some((c) => c.w < 24 || c.h < 24) && "a control of the country's question is smaller than 24 by 24 pixels",
+          country.controls.some((c) => c.l < 0 || c.r > width + 0.5) && "a control of the country's question runs off the side",
           country.data.join() !== "publisher,BreadcrumbList" && "the country's page carries structured data other than the kit's publisher block and its breadcrumbs",
         ].filter(Boolean);
         for (const m of problems) {

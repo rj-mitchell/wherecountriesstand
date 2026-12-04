@@ -67,6 +67,10 @@ YEARS_COUNTED = 10
 FIRST_WORDS = 40
 VOTE_TITLE_MAX = 90  # characters of a resolution's title in a country's latest votes
 LIST_TITLE_MAX = 60  # and in its full list of votes
+# What to show, as the home page's question box offers it (decision 33; family/GLOSSARY.md, "AI briefings"): the
+# value each choice sends as ``kind``, its words and its bracketed note
+ASK_KINDS = (("summary", "Executive summary", "(AI)"), ("comprehensive", "Detailed briefing", "(AI, longer)"),
+             ("sources", "Sources only", "(no AI)"))
 
 DESCRIPTION_MAX = 160
 KEEP = 400  # countries whose statements and votes are kept once read (there are 204 pages)
@@ -586,7 +590,9 @@ class CountryPages:
 
     def _form(self, x: Entity) -> str:
         """A question about this country, sent to the home page as a plain form, with no script needed: the
-        country is named in the question, so its statements on the subject are heard (decision 21)."""
+        country is named in the question, so its statements on the subject are heard (decision 21). Under the box are
+        the home page's three choices (decision 33; the owner, 4 December 2026), sent as ``kind``, which the home page
+        turns into its own address for the question (``asked_address`` in ``wcs.api.app``)."""
         who = in_a_sentence(x.name)
         if x.kind == "former_member_state" and x.country.valid_from and x.country.valid_to:
             start = f"Between {x.country.valid_from.year} and {x.country.valid_to.year}, what did {who} say about "
@@ -594,20 +600,27 @@ class CountryPages:
             start = f"What has {who} said about "
         start = start[0].upper() + start[1:]
         if self.briefings():
-            buttons = ('<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>'
-                       '<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" '
-                       'value="1">Sources only (no AI)</button>')
+            # the home page's box (web/site/index.html): "Ask", and what to show as three choices under it
+            controls = ('<button type="submit" class="wts-button wts-ask__go">Ask</button>'
+                        '<div class="wts-ask__under"><fieldset class="wts-ask__kind">'
+                        '<legend class="wts-visually-hidden">What to show</legend>'
+                        + "".join(f'<label class="wts-choice"><input type="radio" name="kind" value="{value}"'
+                                  f'{" checked" if value == "summary" else ""}> {words} '
+                                  f'<span class="wts-ask__note">{note}</span></label>'
+                                  for value, words, note in ASK_KINDS)
+                        + "</fieldset></div>")
         else:
-            buttons = ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources'
-                       "</button>")
-        # the family kit's question box (briefing.css, wts-ask), with the country's own two buttons
+            # with no model there is nothing to choose between, as on the home page
+            controls = ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources'
+                        "</button>")
+        # the family kit's question box (briefing.css, wts-ask)
         return ('<form class="wts-panel country-ask" action="/" method="get" aria-labelledby="ask-head">'
                 f'<h2 id="ask-head">Ask about {e(in_a_sentence(x.name))}</h2>'
                 '<label for="q">Your question</label>'
                 '<div class="wts-ask">'
                 '<textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" '
                 f'maxlength="500" autocomplete="off" enterkeyhint="go">{e(start)}</textarea>'
-                f'{buttons}</div>'
+                f'{controls}</div>'
                 '<p class="country-ask__note">Finish the question, or write your own. A briefing includes the '
                 "statements of the countries a question names, where they have spoken on the subject.</p>"
                 "</form>")

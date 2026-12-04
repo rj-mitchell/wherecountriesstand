@@ -61,7 +61,7 @@ import tomllib
 from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
@@ -424,6 +424,26 @@ def shown_note(note: str | None) -> str | None:
     """The owner's public note in the corrections log as it is shown: with the curly apostrophes and quotation marks
     of the site's own text ("a reader's question" -> "a reader’s question"). It is stored as it was typed."""
     return curl_quotes(note) if note else note
+
+
+# A question asked from a country's page (its form sends the home page's three choices as ``kind``, having no
+# script; wcs.api.country_pages, the owner's answer of 4 December 2026), as the home page's own address has it: the
+# choice's parameters after the others, as the home page's script writes them
+ASKED_AS = {"summary": (), "comprehensive": (("mode", "comprehensive"),), "sources": (("sources", "1"),)}
+
+
+def asked_address(query: str) -> str | None:
+    """The home page's own address for a question sent with ``kind`` (``/?q=…&kind=sources`` is ``/?q=…&sources=1``,
+    ``kind=comprehensive`` is ``mode=comprehensive``, and ``kind=summary`` is the question alone), so that a briefing
+    has one address however it was asked for. None when there is no ``kind``: the address is the home page's own."""
+    params = parse_qsl(query, keep_blank_values=True)
+    kinds = [v for k, v in params if k == "kind"]
+    if not kinds:
+        return None
+    rest = [(k, v) for k, v in params if k not in ("kind", "mode", "sources")]
+    rest.sort(key=lambda kv: kv[0] != "q")  # the question first, as the home page writes it
+    query = urlencode(rest + list(ASKED_AS.get(kinds[-1], ())))
+    return "/?" + query if query else "/"
 
 
 CORRECTIONS_FILE = "corrections.toml"  # beside the settings file: config/corrections.toml
@@ -1028,6 +1048,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # GET and HEAD: with GET alone, a HEAD for the home page fell through to the files and was answered 404
     @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def home(request: Request):
+        # a question from a country's page, sent to the home page's own address for it (asked_address); 303, as the
+        # form's address is a step on the way, not an address of the site's
+        to = asked_address(request.url.query)
+        if to is not None:
+            return RedirectResponse(to, status_code=303)
         return page(request, "index")
 
     def page_moved(request: Request) -> RedirectResponse:

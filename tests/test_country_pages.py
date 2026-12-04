@@ -118,15 +118,51 @@ def test_the_ask_form_works_without_a_script_and_names_the_country(site):
     assert 'action="/" method="get"' in form
     # the family kit's question box (kit 2.5.0)
     assert '<div class="wts-ask"><textarea class="wts-field wts-ask__box" id="q" name="q"' in form and ">What has Italy said about </textarea>" in form
-    # its own two buttons (the home page's choices are radio buttons, which need its script: decision 33), the
-    # second sending what the home page reads as sources only
-    assert '<button type="submit" class="wts-button wts-ask__go">Prepare briefing</button>' in form
-    assert ('<button type="submit" class="wts-button wts-button--secondary wts-ask__go" name="sources" value="1">'
-            'Sources only (no AI)</button>') in form
+    # the home page's three choices under the box (the owner's answer of 4 December 2026), in the same markup, sent as
+    # "kind" with no script; the first is chosen
+    assert '<button type="submit" class="wts-button wts-ask__go">Ask</button>' in form
+    assert ('<div class="wts-ask__under"><fieldset class="wts-ask__kind"><legend class="wts-visually-hidden">What to '
+            'show</legend><label class="wts-choice"><input type="radio" name="kind" value="summary" checked> Executive '
+            'summary <span class="wts-ask__note">(AI)</span></label><label class="wts-choice"><input type="radio" '
+            'name="kind" value="comprehensive"> Detailed briefing <span class="wts-ask__note">(AI, longer)</span>'
+            '</label><label class="wts-choice"><input type="radio" name="kind" value="sources"> Sources only <span '
+            'class="wts-ask__note">(no AI)</span></label></fieldset></div>') in form
+    home = (Path(__file__).parents[1] / "web" / "site" / "index.html").read_text()
+    for choice in re.findall(r'<label class="wts-choice">.*?</label>', form):
+        assert choice.replace(" checked", "") in home.replace(" checked", ""), choice  # word for word the home page's
+    assert "Prepare briefing" not in form and 'name="sources"' not in form
     assert "<script" not in form
     assert ">What has the Russian Federation said about </textarea>" in site.get("/countries/rus.html").text
     assert in_a_sentence("Holy See") == "the Holy See" and in_a_sentence("Niger") == "the Niger"
     assert in_a_sentence("Nigeria") == "Nigeria" and in_a_sentence("Democratic Yemen") == "Democratic Yemen"
+
+
+def test_with_no_model_the_country_form_finds_sources_as_the_home_page_does(site):
+    site.app.state.countries.briefings = lambda: False
+    form = site.get("/countries/ita.html").text
+    form = form[form.index('<form class="wts-panel country-ask"'):form.index("</form>")]
+    assert ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources</button>'
+            in form)
+    assert 'name="kind"' not in form
+
+
+def test_a_question_from_a_country_page_goes_to_the_home_pages_own_address_for_it(site):
+    """The form sends the choice as "kind"; the home page sends that on, before anything is shown, to the address its
+    own box gives the same question (decision 33), so a briefing has one address however it was asked for."""
+    q = "What has Italy said about Libya?"
+    for kind, address in (("summary", "/?q=What+has+Italy+said+about+Libya%3F"),
+                          ("comprehensive", "/?q=What+has+Italy+said+about+Libya%3F&mode=comprehensive"),
+                          ("sources", "/?q=What+has+Italy+said+about+Libya%3F&sources=1")):
+        sent = site.get("/", params={"q": q, "kind": kind}, follow_redirects=False)
+        assert sent.status_code == 303 and sent.headers["location"] == address, kind
+        assert site.get(address).status_code == 200
+    # the choice wins over an address's own parameters; one the form does not know is the default
+    sent = site.get("/?kind=sources&mode=comprehensive&q=Libya%3F", follow_redirects=False)
+    assert sent.headers["location"] == "/?q=Libya%3F&sources=1"
+    assert site.get("/?q=Libya%3F&kind=other", follow_redirects=False).headers["location"] == "/?q=Libya%3F"
+    # the home page's own addresses are served as they always were
+    for address in ("/", "/?q=Libya%3F", "/?q=Libya%3F&mode=comprehensive&sources=1"):
+        assert site.get(address, follow_redirects=False).status_code == 200, address
 
 
 def test_its_latest_statements_are_its_own_newest_first(site):

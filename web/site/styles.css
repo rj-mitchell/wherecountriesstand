@@ -305,10 +305,9 @@ body { overflow-wrap: break-word; }
 .country-unlisted h3 { margin: 0 0 0.25rem; font-size: 1.25rem; }
 .country-unlisted p { margin: 0 0 0.25rem; }
 .country-ask { margin-block: 1.75rem; max-inline-size: 52rem; }
-/* the kit's question box with the country's two buttons, which share the line under the box on a phone */
-@media (max-width: 30rem) {
-  .country-ask .wts-ask .wts-ask__go { flex: 1 1 auto; }
-}
+/* the kit's question box, with the home page's three choices under it; the box a little narrower before it gives
+   up the line, so that "Ask" stays beside it inside the panel at 360px, as on the home page */
+.country-ask .wts-ask__box.wts-field { flex-basis: 10rem; }
 .country-ask h2 { margin: 0 0 0.5rem; font-size: 1.375rem; }
 .country-ask label[for="q"] { display: block; margin-block-end: 0.4rem; color: var(--ink-muted); font-size: 1rem; }
 .country-ask__note { margin: 0.5rem 0 0; color: var(--ink-muted); font-size: 1rem; }
