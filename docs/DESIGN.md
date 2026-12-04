@@ -83,10 +83,10 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
 - The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
   [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
   band in the site's cloth (`--wts-band`) holding the site's tile mark (a link home), the site's name, the family
-  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes, About. On
-  a computer the menu is on the right; on a phone it is one line under the name. The kit sets the sizes, the gaps,
-  the mark of the current page and the phone layout; `styles.css` keeps only a smallest width for a link in the
-  menu.
+  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes,
+  About. On a computer the menu is on the right; on a phone it is one line under the name, at 360 pixels too. The kit
+  sets the sizes, the gaps, the mark of the current page and the phone layout; `styles.css` keeps only a smallest
+  width for a link in the menu.
 - Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
 - On the home page, the question box comes first, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
