@@ -12,7 +12,7 @@ The pages are in [`web/site/`](../web/site/) and the stylesheet is
 and the footer at the foot, and the skip link, hidden text, buttons, fields, notes, panels, the question box and the
 source cards are the kit's classes (`wts-skip`, `wts-visually-hidden`, `wts-button`, `wts-field`, `wts-note`,
 `wts-panel`, `wts-ask`, `wts-source`), so `styles.css` holds only what is this site's own
-([decision 36](DECISIONS.md#36-the-family-kit-250)). The header, the alpha notice and the footer are written once in
+([decision 36](DECISIONS.md#36-the-family-kit-250)). The header, the beta notice and the footer are written once in
 [`web/partials/`](../web/partials/) and included in each page by the server. The family kit is copied into
 `web/site/family/` by the kit's `sync.mjs`; don't edit those copies (see [`DEPLOY.md`](DEPLOY.md), "Pages and the
 family kit").
@@ -87,7 +87,9 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
   About. On a computer the menu is on the right; on a phone it is one line under the name, at 360 pixels too. The kit
   sets the sizes, the gaps, the mark of the current page and the phone layout; `styles.css` keeps only a smallest
   width for a link in the menu.
-- Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
+- Under the band, the beta notice is the kit's grey strip: the tag "Beta", then "This site is still being improved."
+  and the link "Report a problem" to the report form, the same words as every Where They Stand site
+  ([decision 45](DECISIONS.md#45-beta-not-alpha-the-owner-5-december-2026)).
 - On the home page, the question box comes first, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
   under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
@@ -126,11 +128,11 @@ are drawn with nine larger seats, to stay clear at 16 and 32 pixels.
 A statement in someone's own words ([decision 16](DECISIONS.md#16-corrections-and-the-right-of-reply)) is the one
 text on the site that is neither the record nor the site's own. It follows the briefing's notes in a box with a
 dashed border, headed "Statement from [name], [date]" with the author's role beneath, and ends "In their own words.
-Not checked or endorsed by Where Countries Stand." The "If you're named" page (`/named.html`) shows an example.
+Not checked or endorsed by Where Countries Stand." The "If you're named" page (`/named`) shows an example.
 
 ## Pages for each recorded vote
 
-The index of recorded votes (`/votes.html`), each session's list and each vote's page
+The index of recorded votes (`/votes`), each session's list and each vote's page
 ([decision 26](DECISIONS.md#26-a-page-for-each-recorded-vote-in-the-general-assembly)) are written on the server
 into `web/partials/record-page.html`, which carries the same head, header and footer as every other page, by
 [`src/wcs/api/votes.py`](../src/wcs/api/votes.py). They need no script.
@@ -192,7 +194,7 @@ on 22 November 2026, with the real voting data and records of 2022 to 2026.
 
 ## Topic briefings
 
-The topics' index (`/topics.html`) and each topic's page (`/topics/<slug>.html`,
+The topics' index (`/topics`) and each topic's page (`/topics/<slug>`,
 [decision 27](DECISIONS.md#27-topic-briefings)) are written on the server into the same frame as the vote pages
 (`web/partials/record-page.html`), by [`src/wcs/api/topic_pages.py`](../src/wcs/api/topic_pages.py).
 
@@ -219,8 +221,8 @@ wide were looked at on 21 November 2026, with a made-up briefing that has each k
 
 ## Country pages
 
-The index of countries (`/countries.html`), each country's page (`/countries/<code>.html`) and each country's list of
-votes (`/countries/<code>/votes.html`) ([decision 29](DECISIONS.md#29-a-page-for-each-country-in-the-record)) are
+The index of countries (`/countries`), each country's page (`/countries/<code>`) and each country's list of
+votes (`/countries/<code>/votes`) ([decision 29](DECISIONS.md#29-a-page-for-each-country-in-the-record)) are
 written on the server into the vote pages' frame (`web/partials/record-page.html`), by
 [`src/wcs/api/country_pages.py`](../src/wcs/api/country_pages.py), with "Countries" marked in the menu. They need no
 script.

@@ -308,8 +308,8 @@ def test_pages_robots_sitemap_and_link_previews(indexed, monkeypatch):  # noqa: 
     assert "Allow: /api/ask" not in robots and "Allow: /api/briefings" not in robots
     assert "Allow: /api/statements" not in robots and "Allow: /api/check" not in robots
     sitemap = api.get("/sitemap-pages.xml").text
-    for loc in ("https://countries.example/</loc>", "/privacy.html</loc>", "/accessibility.html</loc>",
-                "/terms.html</loc>", "/glossary.html</loc>"):
+    for loc in ("https://countries.example/</loc>", "/privacy</loc>", "/accessibility</loc>",
+                "/terms</loc>", "/glossary</loc>"):
         assert loc in sitemap
     home = api.get("/").text
     # the family's link card, in Record blue (the kit's head partial)
@@ -321,7 +321,7 @@ def test_pages_robots_sitemap_and_link_previews(indexed, monkeypatch):  # noqa: 
     assert "<title>Briefing from UN records | Where Countries Stand</title>" in shared and "&quot;Sahel" not in shared
     assert 'content="noindex"' in shared
     assert 'href="https://countries.example/?q=' in shared
-    assert api.get("/privacy.html").status_code == 200 and api.get("/nope.html").status_code == 404
+    assert api.get("/privacy").status_code == 200 and api.get("/nope").status_code == 404 and api.get("/nope.html").status_code == 404
     assert api.get("/styles.css").status_code == 200
 
 
@@ -425,7 +425,7 @@ def test_pages_use_absolute_paths(indexed):  # noqa: F811
     """The home page is also served at /b/<id>, so its files and links must not be relative."""
     import re
     api, _ = make(indexed, FakeClient())
-    for name in ("/", "/about.html", "/corrections.html", "/named.html", "/privacy.html", "/accessibility.html"):
+    for name in ("/", "/about", "/corrections", "/named", "/privacy", "/accessibility"):
         html_text = api.get(name).text
         local = [u for u in re.findall(r'(?:href|src)="([^"]+)"', html_text)
                  if not u.startswith(("https://", "http://", "mailto:", "#", "/", "data:"))]  # data: the kit's inline cartridge
@@ -591,14 +591,14 @@ def test_scripts_and_styles_carry_their_hash_and_are_kept_long(indexed):  # noqa
     assert api.get("/styles.css?v=000000000000").headers["cache-control"] == "no-cache"   # an old hash
     font = re.search(r"url\((fonts/[^)]+\.woff2)\)", api.get("/family/kit.css").text)[1]
     assert api.get(f"/family/{font}").headers["cache-control"] == "public, max-age=604800"   # the kit's: a week
-    for page in ("/about.html", "/corrections.html", "/b/nosuchbriefing"):
+    for page in ("/about", "/corrections", "/b/nosuchbriefing"):
         r = api.get(page)
         assert r.headers["cache-control"] == "no-cache" and "?v=" in r.text, page
 
 
 def test_unknown_addresses_get_a_page_and_the_api_keeps_json(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
-    for path in ("/nothing-here", "/nope.html", "/404.html", "/fonts/missing.woff2", "/a/b/c"):
+    for path in ("/nothing-here", "/nope", "/nope.html", "/404", "/404.html", "/fonts/missing.woff2", "/a/b/c"):
         r = api.get(path)
         assert r.status_code == 404 and r.headers["content-type"].startswith("text/html"), path
         assert "<h1>Page not found</h1>" in r.text and "?v=" in r.text and 'content="noindex"' in r.text
@@ -622,20 +622,27 @@ def test_the_home_page_robots_sitemaps_and_icon_answer_head_as_they_answer_get(i
 
 
 def test_a_page_asked_for_at_another_form_of_its_address_is_sent_to_its_own_for_good(indexed):  # noqa: F811
-    """A page's address is the one its canonical link gives (/about.html, and / for the home page). The others a
-    reader or a crawler might try are sent there with a 301, keeping the query, as a path so that the browser keeps
-    the scheme it asked with (behind the proxy, the app may not know it was https)."""
+    """A page's address is the one its canonical link gives (/about, without ".html", and / for the home page;
+    decision 46). The others a reader or a crawler might try, its old address with ".html" first, are sent there
+    with a 301, in one step, keeping the query, as a path so that the browser keeps the scheme it asked with
+    (behind the proxy, the app may not know it was https)."""
     api, _ = make(indexed, FakeClient())
-    for asked, sent in (("/about", "/about.html"), ("/about/", "/about.html"), ("/about.html/", "/about.html"),
-                        ("/named", "/named.html"), ("/status/", "/status.html"), ("/index.html", "/"),
-                        ("/index", "/"), ("/index.html/", "/"), ("/corrections?kind=error", "/corrections.html?kind=error"),
+    for asked, sent in (("/about.html", "/about"), ("/about/", "/about"), ("/about.html/", "/about"),
+                        ("/named.html", "/named"), ("/status/", "/status"), ("/index.html", "/"),
+                        ("/index", "/"), ("/index/", "/"), ("/index.html/", "/"),
+                        ("/corrections.html?kind=error", "/corrections?kind=error"),
+                        ("/corrections.html?kind=statement&page=/votes/a-res-79-81",
+                         "/corrections?kind=statement&page=/votes/a-res-79-81"),
                         ("/index.html?q=veto", "/?q=veto")):
         for method in (api.get, api.head):
             r = method(asked, follow_redirects=False)
             assert (r.status_code, r.headers["location"]) == (301, sent), asked
     # the page itself, and the files at their own addresses only: a file's address with a slash after it served the
     # page's template, unfilled
-    assert api.get("/about.html").status_code == 200 and "<!--#include" not in api.get("/about.html").text
+    for path in ("/about", "/named", "/corrections", "/privacy"):
+        for method in (api.get, api.head):
+            assert method(path, follow_redirects=False).status_code == 200, path
+    assert "<!--#include" not in api.get("/about").text
     for path in ("/app.js/", "/styles.css/", "/404/", "/404.html/", "/family/", "/family/VERSION/", "/nope/"):
         r = api.get(path, follow_redirects=False)
         assert r.status_code == 404 and "<h1>Page not found</h1>" in r.text, path
@@ -647,8 +654,9 @@ def test_the_sitemap_gives_the_day_each_page_last_changed_and_none_it_does_not_k
     monkeypatch.setenv("WCS_PAGE_DATES", "about:2026-11-19 index:2026-11-18 privacy:2026-11-19 status:")
     sitemap = make(indexed, FakeClient())[0].get("/sitemap-pages.xml").text
     assert "<url><loc>https://countries.example/</loc><lastmod>2026-11-18</lastmod></url>" in sitemap
-    assert "<url><loc>https://countries.example/about.html</loc><lastmod>2026-11-19</lastmod></url>" in sitemap
-    assert "<url><loc>https://countries.example/status.html</loc></url>" in sitemap  # no date: none is made up
+    assert "<url><loc>https://countries.example/about</loc><lastmod>2026-11-19</lastmod></url>" in sitemap
+    assert "<url><loc>https://countries.example/status</loc></url>" in sitemap  # no date: none is made up
+    assert ".html" not in sitemap
     monkeypatch.delenv("WCS_PAGE_DATES")
     assert "lastmod" not in make(indexed, FakeClient())[0].get("/sitemap-pages.xml").text
 
@@ -671,17 +679,23 @@ def test_the_home_page_says_what_the_site_is_and_who_publishes_it(indexed, monke
     assert not {"potentialAction", "mainEntity"} & set(graph["WebSite"])
 
 
-def test_alpha_notice_links_to_the_report_form(indexed):  # noqa: F811
+def test_beta_notice_links_to_the_report_form(indexed):  # noqa: F811
+    """The phase banner, in the same words on every Where They Stand site (the owner, 5 December 2026): the tag
+    "Beta", a space, "This site is still being improved." and the link "Report a problem"."""
     api, _ = make(indexed, FakeClient())
-    for page in ("/", "/about.html", "/corrections.html", "/privacy.html", "/accessibility.html", "/missing"):
-        assert ('<strong class="wts-phase__tag">Alpha</strong> This site is new and still being tested. '
-                '<a href="/corrections.html#report">Report a problem</a></p>') in " ".join(api.get(page).text.split()), page
-    assert 'id="report"' in api.get("/corrections.html").text
+    for page in ("/", "/about", "/corrections", "/privacy", "/accessibility", "/votes", "/topics", "/countries",
+                 "/missing"):
+        text = " ".join(api.get(page).text.split())
+        assert ('<aside class="wts-phase" aria-label="Beta notice"> <div class="wts-wrap"> <p><strong '
+                'class="wts-phase__tag">Beta</strong> This site is still being improved. '
+                '<a href="/corrections#report">Report a problem</a></p>') in text, page
+        assert "Alpha" not in text and "alpha" not in text.replace("ISO 3166 alpha-3", ""), page
+    assert 'id="report"' in api.get("/corrections").text
     assert "<noscript>" in api.get("/").text
 
 
-PAGES = ("/", "/about.html", "/methodology.html", "/corrections.html", "/named.html", "/privacy.html",
-         "/accessibility.html", "/terms.html", "/glossary.html", "/press.html", "/status.html", "/missing")
+PAGES = ("/", "/about", "/methodology", "/corrections", "/named", "/privacy",
+         "/accessibility", "/terms", "/glossary", "/press", "/status", "/missing")
 # The family kit's short form in every footer (kit 2.5.0), and the full line on the About page (family GLOSSARY,
 # "Independence")
 INDEPENDENCE = "Independent. Not affiliated with the United Nations, and does not use the UN’s name or emblem."
@@ -702,8 +716,10 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         footer = text[text.index("<footer>"):]
         assert INDEPENDENCE in " ".join(footer.split()), page                                # the footer's notices
         assert INDEPENDENCE_IN_FULL not in " ".join(footer.split()), page
-        assert ("The code is under AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations from the UN’s records "
-                "are © United Nations.") in " ".join(footer.split()), page
+        # the licence led by the permission to use it ("Use and quote", the owner, 5 December 2026)
+        assert ("Quote it, share it, use it in your reporting: just say where it came from. The code is under "
+                "AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations from the UN’s records are © United "
+                "Nations.") in " ".join(footer.split()), page
         assert '<a class="wts-skip" href="#main">Skip to main content</a>' in text, page
         assert 'aria-label="Main"' in text and 'aria-label="About this site"' in footer, page
         assert "Where They Stand is applying to register as a charity in England and Wales." in text, page
@@ -714,30 +730,30 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         # the family's footer links, in the family's order, and no more than six (family GLOSSARY, "Footer links")
         links = footer[footer.index('<nav aria-label="About this site">'):]
         links = re.findall(r'href="([^"]+)"', links[:links.index("</nav>")])
-        assert links == ["/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
+        assert links == ["/about", "/methodology", "/corrections", "/accessibility", "/privacy",
                          "https://github.com/rj-mitchell/wherecountriesstand"], page
         # the menu, in the family kit's header (decision 34): the main tasks first and About last. Methodology is in
         # the footer (above) and the glossary is linked from About (the test below)
         assert '<header class="wts-masthead">' in text and '<aside class="wts-phase"' in text, page
         sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
-            ["/", "/topics.html", "/countries.html", "/votes.html", "/about.html"], page
+            ["/", "/topics", "/countries", "/votes", "/about"], page
         assert footer.index('<nav class="wts-shelf"') < footer.index('<nav aria-label="About this site">'), page
         assert " · " not in text and " — " not in text, page
 
 
 def test_pages_left_out_of_the_footer_are_linked_from_about(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
-    about = api.get("/about.html").text
-    for page in ("/named.html", "/terms.html", "/press.html", "/status.html", "/glossary.html"):
+    about = api.get("/about").text
+    for page in ("/named", "/terms", "/press", "/status", "/glossary"):
         assert f'<a href="{page}">' in about[about.index("<main"):], page
 
 
 def test_the_current_page_is_marked_in_the_navigation(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     assert '<a href="/" aria-current="page">Ask</a>' in api.get("/").text
-    about = api.get("/about.html").text
-    assert about.count('<a href="/about.html" aria-current="page">') == 2      # the sections and the footer
+    about = api.get("/about").text
+    assert about.count('<a href="/about" aria-current="page">') == 2      # the sections and the footer
     assert '<a href="/" aria-current="page">' not in about
     assert 'aria-current="page"' not in api.get("/missing").text
     assert '<a class="wts-masthead__name" href="/">Where Countries Stand</a>' in about   # the header's name is not marked
@@ -751,7 +767,7 @@ def test_family_files_are_served_and_its_partials_are_not(indexed):  # noqa: F81
     assert api.get("/family/card.png").headers["cache-control"] == "public, max-age=86400"
     font = api.get("/family/fonts/source-serif-4-normal-latin.woff2")
     assert font.status_code == 200 and font.headers["cache-control"] == "public, max-age=604800"
-    for path in ("/family/shelf.html", "/family/head.html", "/family/"):
+    for path in ("/family/shelf.html", "/family/head.html", "/family/shelf", "/family/head", "/family/"):
         assert api.get(path).status_code == 404, path
     # the kit's VERSION is served, for the charity's nightly family check
     version = api.get("/family/VERSION")
@@ -827,9 +843,9 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
     first rank, its own title and address, in the sitemap, and the About page's old anchors still lead to it."""
     monkeypatch.setenv("WCS_SITE_URL", "https://countries.example")
     api, _ = make(indexed, FakeClient())
-    method = api.get("/methodology.html").text
+    method = api.get("/methodology").text
     assert "<title>Methodology | Where Countries Stand</title>" in method
-    assert '<link rel="canonical" href="https://countries.example/methodology.html">' in method
+    assert '<link rel="canonical" href="https://countries.example/methodology">' in method
     assert re.findall(r"<h1[ >]", method) == ["<h1>"] and "<h1>Methodology</h1>" in method
     for anchor in ("ai-briefings", "given", "checked", "record", "how", "impartiality"):
         assert f'id="{anchor}"' in method, anchor
@@ -838,13 +854,13 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
                     '<h3 id="checked">How it is checked</h3>'):
         assert heading in method
     assert "Briefings are written by AI." in method and "sentences that\n        no source supports are flagged" in method
-    assert '<a href="/methodology.html" aria-current="page">' in method
-    assert "<url><loc>https://countries.example/methodology.html</loc></url>" in api.get("/sitemap-pages.xml").text
-    about = api.get("/about.html").text
+    assert '<a href="/methodology" aria-current="page">' in method
+    assert "<url><loc>https://countries.example/methodology</loc></url>" in api.get("/sitemap-pages.xml").text
+    about = api.get("/about").text
     main = about[about.index("<main"):about.index("</main>")]
     # the old anchors on About, which others may link to, are kept beside links to the new page
-    for anchor, link in (("ai-briefings", "/methodology.html#ai-briefings"), ("how", "/methodology.html"),
-                         ("record", "/methodology.html#record"), ("impartiality", "/methodology.html#impartiality")):
+    for anchor, link in (("ai-briefings", "/methodology#ai-briefings"), ("how", "/methodology"),
+                         ("record", "/methodology#record"), ("impartiality", "/methodology#impartiality")):
         at = main.index(f'id="{anchor}"')
         assert f'<a href="{link}">' in main[at:at + 400], anchor
     assert 'id="given"' in main and 'id="checked"' in main
@@ -855,10 +871,10 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
     assert ("Where Countries Stand is a Where They Stand project. Where They Stand is applying to register as a "
             "charity in England and Wales (wheretheystand.uk). Until it is registered, the site is run by its "
             "founder, Rob Mitchell; once it is registered, the charity will run it.") in running
-    assert '<a href="/named.html">If you’re named on this site</a>' in main
-    corrections = api.get("/corrections.html").text
-    assert '<a href="/named.html">If you’re named on this site</a>' in corrections[corrections.index("<main"):]
-    assert '<a href="/methodology.html#ai-briefings">' in api.get("/").text   # the home page's disclosure
+    assert '<a href="/named">If you’re named on this site</a>' in main
+    corrections = api.get("/corrections").text
+    assert '<a href="/named">If you’re named on this site</a>' in corrections[corrections.index("<main"):]
+    assert '<a href="/methodology#ai-briefings">' in api.get("/").text   # the home page's disclosure
 
 
 def test_a_sentence_whose_citations_all_failed_is_marked_like_one_with_no_source():
@@ -920,7 +936,7 @@ def test_the_press_page(indexed):  # noqa: F811
     import re
 
     api, _ = make(indexed, FakeClient())
-    text = api.get("/press.html").text
+    text = api.get("/press").text
     main = " ".join(text[text.index("<main"):text.index("</main>")].split())
     assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE_IN_FULL.replace("'", "’") in main
     assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY-NC 4.0" in text
@@ -943,11 +959,11 @@ def test_the_press_page(indexed):  # noqa: F811
 
 def test_the_status_page_reads_without_javascript(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
-    text = api.get("/status.html").text
+    text = api.get("/status").text
     noscript = text[text.index("<noscript>"):text.index("</noscript>")]
     assert '<a href="/api/status">/api/status</a>' in noscript
     assert '<script src="/status.js?v=' in text and 'id="status-live"' in text
-    assert "/status.html</loc>" in api.get("/sitemap-pages.xml").text and "/press.html</loc>" in api.get("/sitemap-pages.xml").text
+    assert "/status</loc>" in api.get("/sitemap-pages.xml").text and "/press</loc>" in api.get("/sitemap-pages.xml").text
 
 
 def test_the_home_page_carries_the_records_dates_without_a_script(indexed):  # noqa: F811

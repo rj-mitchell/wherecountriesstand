@@ -2,7 +2,7 @@
 
 How to set up the code, the checks to run before a pull request, and the style to follow. Something wrong in a
 briefing or elsewhere on the site is quickest reported through the
-[corrections page](https://wherecountriesstand.com/corrections.html). Issues and pull requests on GitHub are also
+[corrections page](https://wherecountriesstand.com/corrections). Issues and pull requests on GitHub are also
 welcome.
 
 ## Setting up

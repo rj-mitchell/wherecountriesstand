@@ -54,18 +54,18 @@ def title_of(page: str) -> str:
 
 
 def test_a_vote_has_a_page_of_its_own(site):
-    r = site.get("/votes/a-res-es-11-1.html")
+    r = site.get("/votes/a-res-es-11-1")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
     page = r.text
     assert title_of(page) == "A/RES/ES-11/1: Aggression against Ukraine | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>A/RES/ES-11/1: Aggression against Ukraine</h1>"]
-    assert '<link rel="canonical" href="https://countries.example/votes/a-res-es-11-1.html">' in page
-    assert '<meta property="og:url" content="https://countries.example/votes/a-res-es-11-1.html">' in page
+    assert '<link rel="canonical" href="https://countries.example/votes/a-res-es-11-1">' in page
+    assert '<meta property="og:url" content="https://countries.example/votes/a-res-es-11-1">' in page
     assert "noindex" not in page and "__SITE__" not in page and "<!--#" not in page and "<!--statements" not in page
     # the date in full, the session from the symbol, the meeting, and the result in the UN's words
     assert "on 2 March 2022, at its 11th emergency special session: adopted by 3 votes to 2, with 2 abstentions." \
            in page and "1 Member State did not vote." in page
-    assert '<a href="/votes/session-es-11.html">11th emergency special session</a>' in page
+    assert '<a href="/votes/session-es-11">11th emergency special session</a>' in page
     # the UN's record of it: the resolution and the meeting through undocs.org, and the Digital Library's record
     for link in ('href="https://undocs.org/en/A/RES/ES-11/1"', 'href="https://undocs.org/en/A/ES-11/PV.5"',
                  'href="https://undocs.org/en/A/ES-11/L.1"', 'href="https://undocs.org/en/A/ES-11/L.1/Add.1"', f'href="https://digitallibrary.un.org/record/{UKRAINE}"'):
@@ -77,18 +77,18 @@ def test_a_vote_has_a_page_of_its_own(site):
     assert "Totals, of 8 Member States listed" in page
     lists = dict(re.findall(r'<h3 id="[a-z-]+">(.*?)</h3><ul class="vote-list"[^>]*>(.*?)</ul>', page))
     # each linked to the country's page (decision 29)
-    lists = {k: re.sub(r'<a href="/countries/[a-z]{3}\.html">(.*?)</a>', r"\1", v) for k, v in lists.items()}
+    lists = {k: re.sub(r'<a href="/countries/[a-z]{3}">(.*?)</a>', r"\1", v) for k, v in lists.items()}
     assert lists == {"In favour (3)": "<li>France</li><li>Kenya</li><li>United Kingdom of Great Britain and Northern Ireland</li>",
                      "Against (2)": "<li>Belarus</li><li>Russian Federation</li>",
                      "Abstaining (2)": "<li>China</li><li>India</li>",
                      "Not voting (1)": "<li>Venezuela (Bolivarian Republic of)</li>"}
-    assert '<li><a href="/countries/gbr.html">United Kingdom of Great Britain and Northern Ireland</a></li>' in page
+    assert '<li><a href="/countries/gbr">United Kingdom of Great Britain and Northern Ireland</a></li>' in page
     # votes are counts in words, never coloured (docs/DESIGN.md)
     assert "green" not in page and "red;" not in page
 
 
 def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
-    page = site.get("/votes/a-res-79-81.html").text
+    page = site.get("/votes/a-res-79-81").text
     found = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     # the family kit's publisher block (every page, kit 2.5.0), then the page's breadcrumbs
     assert len(found) == 2 and json.loads(found[0])["@graph"][1]["@type"] == "WebSite"
@@ -96,64 +96,65 @@ def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
     assert data == {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Where Countries Stand", "item": "https://countries.example/"},
         {"@type": "ListItem", "position": 2, "name": "Recorded votes in the General Assembly",
-         "item": "https://countries.example/votes.html"},
+         "item": "https://countries.example/votes"},
         {"@type": "ListItem", "position": 3, "name": "A/RES/79/81: Peaceful settlement of the question of Palestine",
-         "item": "https://countries.example/votes/a-res-79-81.html"}]}
+         "item": "https://countries.example/votes/a-res-79-81"}]}
     assert "<script src=" not in page  # written on the server: nothing to fetch
     assert '<a class="wts-endorse" href="https://wheretheystand.uk/">' in page and '<nav class="wts-shelf"' in page
     footer = page[page.index('<nav aria-label="About this site">'):]
     assert re.findall(r'href="([^"]+)"', footer[:footer.index("</nav>")]) == [
-        "/about.html", "/methodology.html", "/corrections.html", "/accessibility.html", "/privacy.html",
+        "/about", "/methodology", "/corrections", "/accessibility", "/privacy",
         "https://github.com/rj-mitchell/wherecountriesstand"]
     menu = page[page.index('<nav class="sections wts-nav"'):]
-    assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == ["/", "/topics.html", "/countries.html",
-                                                                         "/votes.html", "/about.html"]
+    assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == ["/", "/topics", "/countries",
+                                                                         "/votes", "/about"]
     assert '<link rel="stylesheet" href="/styles.css?v=' in page
     assert "Côte d’Ivoire" in page and "Democratic People’s Republic of Korea" in page and "Türkiye" in page
     assert " · " not in page and " — " not in page
 
 
 def test_a_vote_page_says_how_to_reply_if_you_are_named(site):
-    page = site.get("/votes/a-res-79-81.html").text
+    page = site.get("/votes/a-res-79-81").text
     side = page[page.index('<aside class="vote-side'):]
     assert "<h2 id=\"named-head\">If you’re named</h2>" in side
-    assert '<a href="/named.html">If you’re named on this site</a>' in side
-    assert '<a href="/corrections.html?kind=statement&amp;page=/votes/a-res-79-81.html#report">Add a statement</a>' \
+    assert '<a href="/named">If you’re named on this site</a>' in side
+    assert '<a href="/corrections?kind=statement&amp;page=/votes/a-res-79-81#report">Add a statement</a>' \
            in side
     assert "We reply within 5 working days, and decide within 20 working days." in side
-    named = site.get("/named.html").text
-    assert '<a href="/votes.html">pages for each recorded vote</a>' in named
+    named = site.get("/named").text
+    assert '<a href="/votes">pages for each recorded vote</a>' in named
     assert "beside the briefing or the vote it is about" in named
 
 
 def test_a_statement_sits_beside_a_vote_and_a_hidden_vote_shows_only_its_note(site):
     replies = site.app.state.replies
-    body = {"page": "https://wherecountriesstand.com/votes/a-res-79-81.html", "name": "Ms. Amina Odhiambo",
+    body = {"page": "https://wherecountriesstand.com/votes/a-res-79-81", "name": "Ms. Amina Odhiambo",
             "role": "Deputy Permanent Representative of Kenya to the United Nations",
             "text": "Kenya voted in favour, as it has since 1993.", "link": "https://undocs.org/en/A/79/PV.45",
             "email": "press@kenyamission.example"}
     r = site.post("/api/statements", json=body)
     assert r.status_code == 200
-    assert site.post("/api/statements", json={**body, "page": "/votes/a-res-99-1.html"}).status_code == 422
-    assert site.post("/api/statements", json={**body, "page": "/votes/session-79.html"}).status_code == 422
-    assert "Statement from" not in site.get("/votes/a-res-79-81.html").text  # held until it is confirmed
+    assert site.post("/api/statements", json={**body, "page": "/votes/a-res-99-1"}).status_code == 422
+    assert site.post("/api/statements", json={**body, "page": "/votes/session-79"}).status_code == 422
+    assert "Statement from" not in site.get("/votes/a-res-79-81").text  # held until it is confirmed
     replies.publish(r.json()["id"], checked="Replied from the mission's published address.", about="KEN")
-    page = site.get("/votes/a-res-79-81.html").text
+    page = site.get("/votes/a-res-79-81").text
     assert re.search(r'<section class="statement" aria-labelledby="statement-\d+" data-nosnippet><h2 '
                      r'class="statement__head" id="statement-\d+">Statement from Ms\. Amina Odhiambo, \d{1,2} '
                      r'[A-Z][a-z]+ \d{4}</h2>', page)
     assert "In their own words. Not checked or endorsed by Where Countries Stand." in page
-    assert site.get("/api/statements", params={"page": "/votes/a-res-79-81.html"}).json()["statements"][0][
-        "page"] == "/votes/a-res-79-81.html"
-    assert "Statement from" not in site.get("/votes/a-res-es-11-1.html").text
+    for asked in ("/votes/a-res-79-81", "/votes/a-res-79-81.html"):  # its address, or its old one with ".html"
+        assert site.get("/api/statements", params={"page": asked}).json()["statements"][0][
+            "page"] == "/votes/a-res-79-81"
+    assert "Statement from" not in site.get("/votes/a-res-es-11-1").text
     # hidden while a concern is decided: its name and the note, nothing of the vote, and out of the sitemap
     replies.hide("https://wherecountriesstand.com/votes/A-RES-79-81.html", "Hidden while a concern is decided.")
-    hidden = site.get("/votes/a-res-79-81.html")
+    hidden = site.get("/votes/a-res-79-81")
     assert hidden.status_code == 200 and "Hidden while a concern is decided." in hidden.text
     assert "noindex" in hidden.text and "Kenya" not in hidden.text and "Statement from" not in hidden.text
-    assert "/votes/a-res-79-81.html</loc>" not in site.get("/sitemap-votes.xml").text
-    replies.unhide("/votes/a-res-79-81.html")
-    assert "Statement from" in site.get("/votes/a-res-79-81.html").text
+    assert "/votes/a-res-79-81</loc>" not in site.get("/sitemap-votes.xml").text
+    replies.unhide("/votes/a-res-79-81")
+    assert "Statement from" in site.get("/votes/a-res-79-81").text
 
 
 def test_no_two_vote_pages_share_a_title():
@@ -176,7 +177,7 @@ def test_no_two_vote_pages_share_a_title():
 
 def test_no_two_pages_on_the_site_share_a_title(site):
     seen = {}
-    paths = ["/votes.html"] + [loc.removeprefix("https://countries.example") for loc in
+    paths = ["/votes"] + [loc.removeprefix("https://countries.example") for loc in
                                re.findall(r"<loc>(.*?)</loc>", site.get("/sitemap-votes.xml").text)]
     paths += [loc.removeprefix("https://countries.example") or "/" for loc in
               re.findall(r"<loc>(.*?)</loc>", site.get("/sitemap-pages.xml").text)]
@@ -190,29 +191,29 @@ def test_no_two_pages_on_the_site_share_a_title(site):
 
 
 def test_the_index_and_each_sessions_list_link_every_vote(site):
-    index = site.get("/votes.html")
+    index = site.get("/votes")
     assert index.status_code == 200
     page = index.text
     assert title_of(page) == "Recorded votes in the General Assembly | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Recorded votes in the General Assembly</h1>"]
-    assert '<link rel="canonical" href="https://countries.example/votes.html">' in page
+    assert '<link rel="canonical" href="https://countries.example/votes">' in page
     assert "2 votes, from 2 March 2022 to 3 December 2024" in page
     latest = page[page.index('id="latest"'):page.index('id="regular"')]
-    assert latest.index("/votes/a-res-79-81.html") < latest.index("/votes/a-res-es-11-1.html")  # newest first
+    assert latest.index("/votes/a-res-79-81") < latest.index("/votes/a-res-es-11-1")  # newest first
     assert "a-res-1-1" not in page  # no table, no page
-    assert '<a href="/votes/session-79.html">79th session</a>, ' in page
-    assert '<a href="/votes/session-es-11.html">11th emergency special session</a>, ' in page
+    assert '<a href="/votes/session-79">79th session</a>, ' in page
+    assert '<a href="/votes/session-es-11">11th emergency special session</a>, ' in page
     assert page.index('id="regular"') < page.index('id="emergency"')
-    session = site.get("/votes/session-79.html").text
+    session = site.get("/votes/session-79").text
     assert title_of(session) == "Recorded votes, 79th session | Where Countries Stand"
-    assert '<a href="/votes/a-res-79-81.html">A/RES/79/81: Peaceful settlement of the question of Palestine</a>' \
+    assert '<a href="/votes/a-res-79-81">A/RES/79/81: Peaceful settlement of the question of Palestine</a>' \
            in session and "3 December 2024, adopted by 5 votes to 1, with 1 abstention" in session
     data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', session, re.S)[-1])
     assert data["@type"] == "BreadcrumbList" and [i["name"] for i in data["itemListElement"]] == [
         "Where Countries Stand", "Recorded votes in the General Assembly", "Recorded votes, 79th session"]
     # reached from the home page, in the record's section, with no script
     home = site.get("/").text
-    assert '<a href="/votes.html">Recorded votes in the General Assembly</a>' in home[home.index('id="record-head"'):]
+    assert '<a href="/votes">Recorded votes in the General Assembly</a>' in home[home.index('id="record-head"'):]
 
 
 def test_the_sitemap_is_an_index_of_the_pages_and_the_votes(site):
@@ -227,11 +228,11 @@ def test_the_sitemap_is_an_index_of_the_pages_and_the_votes(site):
     votes = site.get("/sitemap-votes.xml").text
     assert votes.startswith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset ')
     # each dated by the newest vote on it, a date from the record
-    for line in ("<url><loc>https://countries.example/votes.html</loc><lastmod>2024-12-03</lastmod></url>",
-                 "<url><loc>https://countries.example/votes/session-79.html</loc><lastmod>2024-12-03</lastmod></url>",
-                 "<url><loc>https://countries.example/votes/session-es-11.html</loc><lastmod>2022-03-02</lastmod></url>",
-                 "<url><loc>https://countries.example/votes/a-res-es-11-1.html</loc><lastmod>2022-03-02</lastmod></url>",
-                 "<url><loc>https://countries.example/votes/a-res-79-81.html</loc><lastmod>2024-12-03</lastmod></url>"):
+    for line in ("<url><loc>https://countries.example/votes</loc><lastmod>2024-12-03</lastmod></url>",
+                 "<url><loc>https://countries.example/votes/session-79</loc><lastmod>2024-12-03</lastmod></url>",
+                 "<url><loc>https://countries.example/votes/session-es-11</loc><lastmod>2022-03-02</lastmod></url>",
+                 "<url><loc>https://countries.example/votes/a-res-es-11-1</loc><lastmod>2022-03-02</lastmod></url>",
+                 "<url><loc>https://countries.example/votes/a-res-79-81</loc><lastmod>2024-12-03</lastmod></url>"):
         assert line in votes, line
     assert votes.count("<url>") == 5
     assert "/votes" not in site.get("/sitemap-pages.xml").text
@@ -239,49 +240,56 @@ def test_the_sitemap_is_an_index_of_the_pages_and_the_votes(site):
 
 
 def test_other_forms_of_a_votes_address_are_sent_to_its_own_for_good(site):
-    for asked, sent in (("/votes", "/votes.html"), ("/votes/", "/votes.html"), ("/votes.html/", "/votes.html"),
-                        ("/votes/a-res-79-81", "/votes/a-res-79-81.html"),
-                        ("/votes/a-res-79-81/", "/votes/a-res-79-81.html"),
-                        ("/votes/a-res-79-81.html/", "/votes/a-res-79-81.html"),
-                        ("/votes/A-RES-79-81.html", "/votes/a-res-79-81.html"),
-                        ("/votes/A/RES/79/81", "/votes/a-res-79-81.html"),
-                        (f"/votes/{UKRAINE}", "/votes/a-res-es-11-1.html"),
-                        (f"/votes/{UKRAINE}.html", "/votes/a-res-es-11-1.html"),
-                        ("/votes/session-79", "/votes/session-79.html"),
-                        ("/votes/a-res-79-81?from=list", "/votes/a-res-79-81.html?from=list")):
+    """Each page's address is without ".html" (decision 46); its old address with it, and the other forms, are
+    sent there in one step."""
+    for asked, sent in (("/votes.html", "/votes"), ("/votes/", "/votes"), ("/votes.html/", "/votes"),
+                        ("/votes/a-res-79-81.html", "/votes/a-res-79-81"),
+                        ("/votes/a-res-79-81/", "/votes/a-res-79-81"),
+                        ("/votes/a-res-79-81.html/", "/votes/a-res-79-81"),
+                        ("/votes/A-RES-79-81.html", "/votes/a-res-79-81"),
+                        ("/votes/A-RES-79-81", "/votes/a-res-79-81"),
+                        ("/votes/A/RES/79/81", "/votes/a-res-79-81"),
+                        (f"/votes/{UKRAINE}", "/votes/a-res-es-11-1"),
+                        (f"/votes/{UKRAINE}.html", "/votes/a-res-es-11-1"),
+                        ("/votes/session-79.html", "/votes/session-79"),
+                        ("/votes/session-79/", "/votes/session-79"),
+                        ("/votes/a-res-79-81.html?from=list", "/votes/a-res-79-81?from=list")):
         for method in (site.get, site.head):
             r = method(asked, follow_redirects=False)
             assert (r.status_code, r.headers["location"]) == (301, sent), asked
+    for path in ("/votes", "/votes/a-res-79-81", "/votes/session-79"):
+        assert site.get(path, follow_redirects=False).status_code == 200, path
 
 
 def test_an_unknown_vote_or_session_is_not_found(site):
-    for path in ("/votes/a-res-99-1.html", "/votes/session-12.html", "/votes/a-res-1-1.html", "/votes/nope",
-                 "/votes/session-.html", "/votes/%3Cscript%3E.html"):
+    for path in ("/votes/a-res-99-1", "/votes/a-res-99-1.html", "/votes/session-12", "/votes/session-12.html",
+                 "/votes/a-res-1-1", "/votes/nope", "/votes/session-", "/votes/session-.html",
+                 "/votes/%3Cscript%3E.html"):
         r = site.get(path, follow_redirects=False)
         assert r.status_code == 404 and "<h1>Page not found</h1>" in r.text, path
 
 
 def test_with_no_votes_read_in_the_index_says_so(indexed, monkeypatch):  # noqa: F811
     api, _ = make(indexed, FakeClient())
-    page = api.get("/votes.html")
+    page = api.get("/votes")
     assert page.status_code == 200 and "No recorded votes have been read in yet." in page.text
-    assert api.get("/votes/a-res-79-81.html").status_code == 404
+    assert api.get("/votes/a-res-79-81").status_code == 404
     assert "<url>" in api.get("/sitemap-votes.xml").text  # the index alone, undated
-    assert "<url><loc>http://testserver/votes.html</loc></url>" in api.get("/sitemap-votes.xml").text
+    assert "<url><loc>http://testserver/votes</loc></url>" in api.get("/sitemap-votes.xml").text
 
 
 def test_a_new_votes_file_is_read_again(site):
     """Pages are kept until the votes file changes, and then written afresh."""
-    first = site.get("/votes/a-res-79-81.html").text
-    assert site.get("/votes/a-res-79-81.html").text == first
+    first = site.get("/votes/a-res-79-81").text
+    assert site.get("/votes/a-res-79-81").text == first
     votes = site.app.state.votes
     write_votes(votes.path.parent, vote("9", "A/RES/80/1", date(2025, 9, 9), "Something new : resolution / adopted "
                                         "by the General Assembly", {"KEN": "Y"}, session=80))
     import os
     st = votes.path.stat()
     os.utime(votes.path, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
-    assert site.get("/votes/a-res-79-81.html").status_code == 404
-    assert "Something new" in site.get("/votes/a-res-80-1.html").text
+    assert site.get("/votes/a-res-79-81").status_code == 404
+    assert "Something new" in site.get("/votes/a-res-80-1").text
 
 
 def test_the_record_is_read_as_the_un_writes_it():

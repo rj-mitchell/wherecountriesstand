@@ -322,7 +322,7 @@ def usage(days: int = typer.Option(7, help="list each day's spend for today and 
 # (wts-core 0.3.0; ``OLD_NAME`` below). Nothing of the site's own reads that: its timers run none of them.
 
 def _vote_exists(votes: Any) -> Any:
-    """Whether a vote has a page at /votes/<slug>.html: the General Assembly's (decision 26) or the Security
+    """Whether a vote has a page at /votes/<slug>: the General Assembly's (decision 26) or the Security
     Council's (decision 30)."""
     from wcs.api.council_votes import CouncilVotePages
 

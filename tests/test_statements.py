@@ -42,7 +42,7 @@ def test_the_item_is_a_briefing_on_this_site():
     assert address("wherecountriesstand.com/b/AbC123xy/") == "/b/AbC123xy"
     assert address("/b/AbC123xy") == "/b/AbC123xy"
     assert address("http://localhost/b/AbC123xy", ("localhost",)) == "/b/AbC123xy"
-    for bad in ("", "https://example.org/b/AbC123xy", "https://wherecountriesstand.com/about.html",
+    for bad in ("", "https://example.org/b/AbC123xy", "https://wherecountriesstand.com/about",
                 "https://wherecountriesstand.com/b/x", "javascript:alert(1)", "/b/AbC123xy/more"):
         with pytest.raises(Refused):
             address(bad)
@@ -138,7 +138,7 @@ def test_what_is_sent_is_refused_with_words_for_the_reader(indexed):  # noqa: F8
                       (body(bid, link="javascript:alert(1)"), "web address"),
                       (body(bid, link='https://undocs.org/en/A/79/123"><b>'), "web address"),
                       (body(bid, page="https://example.org/b/" + bid), "wherecountriesstand.com"),
-                      (body(bid, page="https://wherecountriesstand.com/about.html"), "a briefing or a vote page on this site"),
+                      (body(bid, page="https://wherecountriesstand.com/about"), "a briefing or a vote page on this site"),
                       (body(bid, page="/b/nosuchbriefing"), "no briefing or vote page at that address")):
         r = api.post("/api/statements", json=bad)
         assert r.status_code == 422 and says in r.json()["detail"], (bad, r.json())
@@ -421,11 +421,11 @@ def test_the_code_that_builds_the_record_and_briefings_never_reads_statements():
 def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     monkeypatch.setenv("WCS_SITE_URL", "https://countries.example")
     api, state = make(indexed, FakeClient(), requests_per_minute=1000)
-    named = api.get("/named.html")
+    named = api.get("/named")
     assert named.status_code == 200
     text = named.text
     assert "<h1>If you’re named</h1>" in text and "<title>If you’re named | Where Countries Stand</title>" in text
-    assert "https://countries.example/named.html</loc>" in api.get("/sitemap-pages.xml").text
+    assert "https://countries.example/named</loc>" in api.get("/sitemap-pages.xml").text
     for route in ("Errors", "Unfair descriptions", "Statements in your own words"):   # the family's headings
         assert f"<h3>{route}</h3>" in text, route
     # the country pages show the statements that speak for a country (decision 29), and the family's words
@@ -433,7 +433,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     assert "A statement that speaks for a country is shown on that country’s page" in " ".join(text.split())
     assert "right of reply</a>" not in text
     for kind in ("error", "unfair", "statement", "takedown"):
-        assert f'href="/corrections.html?kind={kind}#report"' in text, kind
+        assert f'href="/corrections?kind={kind}#report"' in text, kind
     times = "We reply within 5 working days, and decide within 20 working days."
     assert times in text and "Statement from [your name], [date]" in text and WORDS in text
     assert "mailto:admin@wheretheystand.uk" in text and "https://www.gov.uk/complain-about-charity" in text
@@ -441,17 +441,17 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
                   "(spoke in French)", "rights of reply", "Where Lives Stand", "income groups"):
         assert label.lower() in " ".join(text.split()).lower(), label   # each list item now a sentence
     # linked from the corrections and About pages, not from the footer (the family's GLOSSARY)
-    for page in ("/", "/about.html", "/privacy.html", "/missing"):
+    for page in ("/", "/about", "/privacy", "/missing"):
         footer = api.get(page).text.split("<footer>", 1)[1]
-        assert re.search(r'<a href="/corrections.html">Corrections</a>', footer) and "/named.html" not in footer, page
-    assert '<a href="/named.html">If you’re named on this site</a>' in api.get("/about.html").text
+        assert re.search(r'<a href="/corrections">Corrections</a>', footer) and "/named" not in footer, page
+    assert '<a href="/named">If you’re named on this site</a>' in api.get("/about").text
     # the corrections page: the response times, the link, the routes by their family names, the old values kept
-    corrections = api.get("/corrections.html").text
-    assert times in corrections and '<a href="/named.html">If you’re named on this site</a>' in corrections
-    assert times in " ".join(api.get("/accessibility.html").text.split())   # the same promise there (GLOSSARY)
+    corrections = api.get("/corrections").text
+    assert times in corrections and '<a href="/named">If you’re named on this site</a>' in corrections
+    assert times in " ".join(api.get("/accessibility").text.split())   # the same promise there (GLOSSARY)
     missing = " ".join(api.get("/missing").text.split())
     assert "There is no page at this address. It may have been mistyped, or the page may have moved." in missing
-    assert ('If a link on this site brought you here, <a href="/corrections.html#report">please tell us</a>.'
+    assert ('If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.'
             in missing)
     for value, label in (("error", "An error"), ("unfair", "An unfair description"),
                          ("statement", "A statement in your own words"),
@@ -466,7 +466,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     assert "groups a country is counted in" in corrections
     script = (SITE / "corrections.js").read_text()
     assert 'params.get("kind") === "problem" ? "error"' in script
-    privacy = api.get("/privacy.html").text
+    privacy = api.get("/privacy").text
     assert "<h3>Statements in your own words</h3>" in privacy and "deleted three months after it is" in privacy
 
 

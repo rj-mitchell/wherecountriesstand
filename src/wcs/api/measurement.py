@@ -27,7 +27,7 @@ MEASURES = "briefing_read source_opened donate_click report_sent"
 SCRIPT = "family/measure.js"
 # Kept for the front door's policy and never served: the pages need nothing from it
 NEVER_SERVED = frozenset({"family/measure-csp.json"})
-PRIVACY = "/privacy.html"
+PRIVACY = "/privacy"
 DRAFT = "privacy-measurement.html"   # in web/partials/, never served at an address of its own
 _TAG = re.compile(r"(?:AW|G|GT)-[A-Za-z0-9]+")
 _UNFINISHED = re.compile(r"NNNNNNN|\(draft\b")
@@ -61,7 +61,7 @@ def with_measurement(page: str, tag: str) -> str:
 
 
 def privacy_draft(partials: Path) -> Path:
-    """The measurement version of the privacy page, served at /privacy.html while measuring. A draft until the
+    """The measurement version of the privacy page, served at /privacy while measuring. A draft until the
     charity is registered: the site refuses to start with it while it still says NNNNNNN for the charity number or
     "(draft" in its date."""
     path = partials / DRAFT

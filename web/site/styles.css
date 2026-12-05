@@ -23,7 +23,7 @@ body { overflow-wrap: break-word; }
 .page { padding-block: 2rem 4rem; }
 
 /* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
-   gaps, the menu, the phone layout and the alpha notice's strip. The mark is the kit's tile (cream seats, gilt
+   gaps, the menu, the phone layout and the beta notice's strip. The mark is the kit's tile (cream seats, gilt
    table and frame on the site's cloth), in its dark version in dark mode, as the band is. */
 .wts-masthead__mark :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; }
 /* "Ask" is a little under 24px wide at the phone's size: no link in the menu is narrower than the smallest target */

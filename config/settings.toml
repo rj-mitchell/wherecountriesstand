@@ -179,7 +179,7 @@ tag = ""
 
 [topics]
 # Topic briefings (decision 27): the standing questions in this file, each written afresh every week by
-# `wcs topics refresh` (deploy/wcs-topics.timer) and shown at /topics/<slug>.html. A rewrite costs about 17 cents,
+# `wcs topics refresh` (deploy/wcs-topics.timer) and shown at /topics/<slug>. A rewrite costs about 17 cents,
 # so ten topics cost about $1.70 a week (docs/OPERATIONS.md, "Topic briefings").
 file = "topics.toml"
 # A topic written fewer than this many days ago is not written again, unless asked with --force (a run after the

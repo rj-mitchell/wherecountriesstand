@@ -457,7 +457,7 @@ def details(answer: Mapping[str, Any], found: int, briefing_id: str | None = Non
                          "data-wts-conversion": "briefing_read", "data-wts-briefing": briefing_id},
              h("h2", {"id": "check-details-head"}, "How this briefing was checked"),
              h("ul", {}, [h("li", {}, x) for x in points if x]),
-             h("p", {}, h("a", {"href": "/methodology.html#checked"},
+             h("p", {}, h("a", {"href": "/methodology#checked"},
                            "How every briefing is checked, on the methodology page")))
 
 

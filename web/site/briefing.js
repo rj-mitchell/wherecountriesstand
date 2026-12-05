@@ -406,7 +406,7 @@
       "data-wts-conversion": "briefing_read", "data-wts-briefing": briefingId || null },
       h("h2", { id: "check-details-head" }, "How this briefing was checked"),
       h("ul", {}, points.filter(Boolean).map((p) => h("li", {}, p))),
-      h("p", {}, h("a", { href: "/methodology.html#checked" }, "How every briefing is checked, on the methodology page")));
+      h("p", {}, h("a", { href: "/methodology#checked" }, "How every briefing is checked, on the methodology page")));
   }
 
   // ---------- the record: the slip beside the briefing, and the cards of the wait ----------

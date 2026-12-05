@@ -4,7 +4,7 @@ Each card is drawn once, with no AI, by wts-core's ``adapters.cards.briefing_car
 mark, and kept on disk under the data folder; after that the file is served. Its title is the site's neutral title for
 the briefing ("Briefing from UN records, 18 November 2026"), never the reader's question (docs/DECISIONS.md, 7), and
 its counts are the check strip's, from ``check_counts`` on the answer as it is shown (``wcs.rag.checks.shown``). A
-topic briefing's card (``og:image`` on ``/topics/<slug>.html``, decision 27) has the topic's own question as its
+topic briefing's card (``og:image`` on ``/topics/<slug>``, decision 27) has the topic's own question as its
 title instead: words the site chose, never a reader's. The family's account is ``family/BRIEFINGS.md`` in the
 charity's repository (the review plan of 21 November 2026, B5).
 """

@@ -747,7 +747,7 @@ function saved(id, st) {
   $("notes").append(el("p", { class: "wts-note share" },
     "This briefing’s address: ",
     el("a", { href: path }, address), el("br"),
-    el("a", { href: `/corrections.html?page=${encodeURIComponent(path)}` }, "Report a problem with it")));
+    el("a", { href: `/corrections?page=${encodeURIComponent(path)}` }, "Report a problem with it")));
 }
 
 // The page's title is the site's own words and the date, never the reader's question, which the page shows as theirs.

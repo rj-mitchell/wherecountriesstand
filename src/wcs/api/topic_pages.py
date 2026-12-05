@@ -2,9 +2,9 @@
 engine see the whole briefing: its check strip, its text with record quotations, source chips and every mark, the
 check details and the sources it used.
 
-    /topics.html                 the index: every topic, by area, with the day its briefing was prepared
-    /topics/<slug>.html          a topic: its newest standing briefing, in the family's design
-    /topics/<slug>/card.png      its share card, with the topic's own question and the strip's counts (``wcs.cards``)
+    /topics                 the index: every topic, by area, with the day its briefing was prepared
+    /topics/<slug>          a topic: its newest standing briefing, in the family's design
+    /topics/<slug>/card.png its share card, with the topic's own question and the strip's counts (``wcs.cards``)
 
 The page's script (``web/site/app.js``) then opens the same briefing from ``/api/briefings/<id>`` and adds what needs
 a script: the record beside the briefing on a wide screen, and the sheet a chip opens on a phone. A topic's pages are
@@ -31,7 +31,7 @@ from wcs.topics import Current, Topic, current, load_topics, topics_file, versio
 
 SITE_NAME = "Where Countries Stand"
 SITE_MARK = "__SITE__"
-INDEX_PATH = "/topics.html"
+INDEX_PATH = "/topics"
 INDEX_NAME = "Topic briefings"
 EARLIER = 5  # earlier versions linked from a topic's page
 STATEMENTS = "<!--statements-->"
@@ -131,7 +131,7 @@ class TopicPages:
                  "week by AI from the UN’s records and checked as every briefing is.</p>",
                  "<p>Each topic asks the same neutral question every week, about what countries and groups have "
                  "said and, where the record holds them, how they voted. Its page always shows the newest "
-                 'briefing, with the date it was prepared and the records it used. <a href="/methodology.html'
+                 'briefing, with the date it was prepared and the records it used. <a href="/methodology'
                  '#checked">How every briefing is checked</a>, on the methodology page.</p>']
         areas: dict[str, list[tuple[Topic, Current | None]]] = {}
         for t, cur in listing:
@@ -145,7 +145,7 @@ class TopicPages:
                 parts.append(f"<li>{name}<span class=\"topic-index__meta\">{e(t.description)} {when}.</span>"
                              f'<span class="topic-index__question">{e(t.question)}</span></li>')
             parts.append("</ul>")
-        parts.append('<p class="vote-named">Named in a briefing? See <a href="/named.html">If you’re named on this '
+        parts.append('<p class="vote-named">Named in a briefing? See <a href="/named">If you’re named on this '
                      "site</a> to tell us something is wrong or unfair, or to add a statement in your own "
                      "words.</p>")
         description = ("Briefings on the war in Ukraine, Gaza, Sudan, climate change, nuclear weapons and other "
@@ -210,7 +210,7 @@ class TopicPages:
         earlier = [v for v in versions(self.db, slug) if v["briefing_id"] != b.id][:EARLIER]
         earlier = [v for v in earlier if (x := self.archive.get(v["briefing_id"])) is not None and not x.withdrawn_at]
         notes = [f'<p class="wts-note share">This version’s own address: <a href="/b/{e(b.id)}">{SITE_MARK}/b/{e(b.id)}'
-                 f'</a><br><a href="/corrections.html?page={quote("/b/" + b.id, safe="/")}">Report a problem with '
+                 f'</a><br><a href="/corrections?page={quote("/b/" + b.id, safe="/")}">Report a problem with '
                  "it</a></p>"]
         if earlier:
             notes.append('<p class="wts-note">Earlier versions: ' + ", ".join(
@@ -270,7 +270,7 @@ class TopicPages:
     # Addresses
 
     def moved(self, rest: str) -> str | None:
-        """Where another form of a topic's address is sent for good: no ``.html``, a trailing slash, any case."""
+        """Where another form of a topic's address is sent for good: with ``.html``, a trailing slash, any case."""
         asked = re.sub(r"(?:\.html)?/*$", "", rest.strip().strip("/"), flags=re.I).lower()
         if not asked:
             return INDEX_PATH

@@ -85,12 +85,12 @@ def words(page: str) -> str:
 
 
 def test_a_member_state_has_a_page_of_its_own(site):
-    r = site.get("/countries/ita.html")
+    r = site.get("/countries/ita")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
     page = r.text
     assert title_of(page) == "Italy | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Italy</h1>"]
-    assert f'<link rel="canonical" href="{BASE}/countries/ita.html">' in page
+    assert f'<link rel="canonical" href="{BASE}/countries/ita">' in page
     assert "noindex" not in page and "__SITE__" not in page and "<!--#" not in page
     data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[-1])
     assert [i["name"] for i in data["itemListElement"]] == ["Where Countries Stand", "Countries in the record",
@@ -113,7 +113,7 @@ def test_a_member_state_has_a_page_of_its_own(site):
 
 
 def test_the_ask_form_works_without_a_script_and_names_the_country(site):
-    page = site.get("/countries/ita.html").text
+    page = site.get("/countries/ita").text
     form = page[page.index('<form class="wts-panel country-ask"'):page.index("</form>")]
     assert 'action="/" method="get"' in form
     # the family kit's question box (kit 2.5.0)
@@ -132,14 +132,14 @@ def test_the_ask_form_works_without_a_script_and_names_the_country(site):
         assert choice.replace(" checked", "") in home.replace(" checked", ""), choice  # word for word the home page's
     assert "Prepare briefing" not in form and 'name="sources"' not in form
     assert "<script" not in form
-    assert ">What has the Russian Federation said about </textarea>" in site.get("/countries/rus.html").text
+    assert ">What has the Russian Federation said about </textarea>" in site.get("/countries/rus").text
     assert in_a_sentence("Holy See") == "the Holy See" and in_a_sentence("Niger") == "the Niger"
     assert in_a_sentence("Nigeria") == "Nigeria" and in_a_sentence("Democratic Yemen") == "Democratic Yemen"
 
 
 def test_with_no_model_the_country_form_finds_sources_as_the_home_page_does(site):
     site.app.state.countries.briefings = lambda: False
-    form = site.get("/countries/ita.html").text
+    form = site.get("/countries/ita").text
     form = form[form.index('<form class="wts-panel country-ask"'):form.index("</form>")]
     assert ('<button type="submit" class="wts-button wts-ask__go" name="sources" value="1">Find sources</button>'
             in form)
@@ -166,7 +166,7 @@ def test_a_question_from_a_country_page_goes_to_the_home_pages_own_address_for_i
 
 
 def test_its_latest_statements_are_its_own_newest_first(site):
-    page = site.get("/countries/ita.html").text
+    page = site.get("/countries/ita").text
     found = re.findall(r'<li class="country-statement"><p class="country-statement__meta">(.*?)</p>', page)
     assert len(found) == 10
     assert found[0].startswith("12 December 2025, Security Council, 9000th meeting, "
@@ -179,25 +179,25 @@ def test_its_latest_statements_are_its_own_newest_first(site):
     assert "we call for restraint" not in page
     # a record hidden while a concern is decided is left out
     site.app.state.replies.hide("record:sc:S/PV.9911:0001", "Hidden while a concern is decided.")
-    page = site.get("/countries/ita.html").text
+    page = site.get("/countries/ita").text
     assert "S/PV.9911" not in page and "S/PV.9901" in page
-    assert "No statements in the record." in site.get("/countries/fra.html").text
+    assert "No statements in the record." in site.get("/countries/fra").text
 
 
 def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
-    page = site.get("/countries/gbr.html").text
+    page = site.get("/countries/gbr").text
     section = page[page.index('id="votes"'):]
     assert "<caption>Its recorded votes from 22 November 2016 to 22 November 2026</caption>" in section
     assert '<tr><th scope="row">In favour</th><td>1</td></tr>' in section
     assert '<tr><th scope="row">Abstaining</th><td>1</td></tr>' in section
     assert '<tr><th scope="row">Against</th><td>0</td></tr>' in section
     assert "Its 2 most recent recorded votes" in section
-    assert ('<a href="/votes/a-res-79-81.html">A/RES/79/81: Peaceful settlement of the question of Palestine</a>'
+    assert ('<a href="/votes/a-res-79-81">A/RES/79/81: Peaceful settlement of the question of Palestine</a>'
             '<span class="vote-index__meta">3 December 2024. Its vote: Abstaining. Result: adopted by 5 votes to 1, '
             "with 1 abstention.</span>") in section
-    assert '<a href="/countries/gbr/votes.html">Every recorded vote of the United Kingdom of Great Britain and ' \
+    assert '<a href="/countries/gbr/votes">Every recorded vote of the United Kingdom of Great Britain and ' \
            "Northern Ireland, by session</a>: 2 votes, from 2 March 2022." in section
-    full = site.get("/countries/gbr/votes.html")
+    full = site.get("/countries/gbr/votes")
     assert full.status_code == 200
     assert title_of(full.text) == ("United Kingdom of Great Britain and Northern Ireland: recorded votes in the "
                                    "General Assembly | Where Countries Stand")
@@ -248,7 +248,7 @@ NO_COMPARISON = re.compile(r"%|per ?cent|voted with|voted as|same way as|agreeme
 
 
 def test_no_page_compares_one_countrys_votes_with_anothers(site):
-    paths = ["/countries.html"] + [loc.removeprefix(BASE) for loc in
+    paths = ["/countries"] + [loc.removeprefix(BASE) for loc in
                                    re.findall(r"<loc>(.*?)</loc>", site.get("/sitemap-countries.xml").text)]
     assert len(paths) > 200
     for path in dict.fromkeys(paths):
@@ -258,25 +258,25 @@ def test_no_page_compares_one_countrys_votes_with_anothers(site):
 
 
 def test_an_observer_state_does_not_vote_and_has_its_status(site):
-    pse = site.get("/countries/pse.html").text
+    pse = site.get("/countries/pse").text
     text = words(pse)
     assert "Non-member observer State of the United Nations since 29 November 2012." in text
     assert "As a non-member observer State, it does not vote in the General Assembly." in text
-    assert "Palestine statement." in pse and "/countries/pse/votes.html" not in pse
+    assert "Palestine statement." in pse and "/countries/pse/votes" not in pse
     assert ">What has the State of Palestine said about </textarea>" in pse
-    vat = site.get("/countries/vat.html").text
+    vat = site.get("/countries/vat").text
     assert "Non-member observer State of the United Nations." in words(vat)
     assert "As a non-member observer State, it does not vote in the General Assembly." in words(vat)
-    assert site.get("/countries/pse/votes.html").status_code == 404
+    assert site.get("/countries/pse/votes").status_code == 404
 
 
 def test_a_former_member_state_shows_its_record_to_its_last_day(site):
-    page = site.get("/countries/sun.html").text
+    page = site.get("/countries/sun").text
     text = words(page)
     assert title_of(page) == "Union of Soviet Socialist Republics | Where Countries Stand"
     assert "Former Member State, 1945 to 1991." in text
     assert "The Russian Federation continued the USSR’s membership of the United Nations" in text
-    assert 'Successor: <a href="/countries/rus.html">Russian Federation</a>.' in page
+    assert 'Successor: <a href="/countries/rus">Russian Federation</a>.' in page
     assert "Groups on its last day as a Member State, 23 December 1991" in text
     assert "<dt>Security Council</dt><dd>Permanent member</dd>" in page
     assert "<caption>Its recorded votes from 23 December 1981 to 23 December 1991</caption>" in page
@@ -284,20 +284,20 @@ def test_a_former_member_state_shows_its_record_to_its_last_day(site):
     assert "a-res-79-81" not in page  # nothing after its last day
     assert "USSR statement." in page
     assert ">Between 1945 and 1991, what did the Union of Soviet Socialist Republics say about </textarea>" in page
-    assert site.get("/countries/sun/votes.html").status_code == 200
+    assert site.get("/countries/sun/votes").status_code == 200
 
 
 def test_kosovo_has_a_page_under_the_records_own_name(site):
-    page = site.get("/countries/xkx.html").text
+    page = site.get("/countries/xkx").text
     text = words(page)
     assert title_of(page) == "Kosovo | Where Countries Stand"
     assert "Not a member of the United Nations." in text
     assert "Kosovo has no vote in the General Assembly" in text and "Kosovo statement." in text
-    assert site.get("/countries/xkx/votes.html").status_code == 404
-    index = site.get("/countries.html").text
+    assert site.get("/countries/xkx/votes").status_code == 404
+    index = site.get("/countries").text
     others = index[index.index('id="others"'):index.index('id="no-page"')]
-    assert '<a href="/countries/xkx.html">Kosovo</a>' in others
-    assert "/countries/xkx.html" not in index[:index.index('id="others"')]
+    assert '<a href="/countries/xkx">Kosovo</a>' in others
+    assert "/countries/xkx" not in index[:index.index('id="others"')]
 
 
 def test_the_sister_link_is_for_members_palestine_and_kosovo_only(site):
@@ -305,36 +305,36 @@ def test_the_sister_link_is_for_members_palestine_and_kosovo_only(site):
                       r'wts-cloth--lives"[^>]*>.*?</svg>This country on Where Lives Stand</a>', re.S)
     for code, shown in (("ita", True), ("pse", True), ("xkx", True), ("vat", False), ("sun", False),
                         ("ddr", False)):
-        page = site.get(f"/countries/{code}.html").text
+        page = site.get(f"/countries/{code}").text
         found = link.findall(page)
         assert found == ([code.upper()] if shown else []), code
         assert ("Where Lives Stand</a>" in main_of(page)) is shown, code
 
 
 def test_topic_briefings_that_cite_a_country_are_linked(site):
-    ken = site.get("/countries/ken.html").text
+    ken = site.get("/countries/ken").text
     assert '<h2 id="topics">Topic briefings that cite it</h2>' in ken
-    assert '<a href="/topics/war-in-ukraine.html">' in ken
-    assert 'id="topics"' not in site.get("/countries/ita.html").text
+    assert '<a href="/topics/war-in-ukraine">' in ken
+    assert 'id="topics"' not in site.get("/countries/ita").text
 
 
 def test_its_published_statements_are_shown(site):
     replies = site.app.state.replies
-    assert 'id="right-of-reply"' not in site.get("/countries/ken.html").text
+    assert 'id="right-of-reply"' not in site.get("/countries/ken").text
     r = site.post("/api/statements", json={
-        "page": "/votes/a-res-79-81.html", "name": "Ms. Amina Odhiambo",
+        "page": "/votes/a-res-79-81", "name": "Ms. Amina Odhiambo",
         "role": "Deputy Permanent Representative of Kenya to the United Nations",
         "text": "Kenya voted in favour, as it has since 1993.", "link": "", "email": "press@kenyamission.example"})
     replies.publish(r.json()["id"], checked="Replied from the mission's published address.", about="KEN")
-    page = site.get("/countries/ken.html").text
+    page = site.get("/countries/ken").text
     assert '<h2 id="right-of-reply">Statements in their own words</h2>' in page
     assert "Statement from Ms. Amina Odhiambo" in page and "data-nosnippet" in page
-    assert 'Published beside <a href="/votes/a-res-79-81.html">the vote’s page</a>.' in page
+    assert 'Published beside <a href="/votes/a-res-79-81">the vote’s page</a>.' in page
     assert "In their own words. Not checked or endorsed by Where Countries Stand." in page
 
 
 def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
-    page = site.get("/countries/chn.html").text
+    page = site.get("/countries/chn").text
     head = '<h2 id="period-head">China’s seat, 1945 to 1971: the Republic of China</h2>'
     assert head in page
     main, period = page[:page.index(head)], page[page.index(head):page.index("</section>", page.index(head))]
@@ -353,17 +353,17 @@ def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
     assert votes.index("Over the last 10 years:</p><table") < votes.index('<h3 id="latest-votes">') \
         < votes.index("<p>Listed from 26 October 1971.") < votes.index('<ul class="vote-index">')
     # the full list marks the votes before 25 October 1971
-    full = site.get("/countries/chn/votes.html").text
-    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)\.html">[^<]*</a> ?<span>([^<]*)</span>', full)
+    full = site.get("/countries/chn/votes").text
+    marked = re.findall(r'<li><a href="/votes/([a-z0-9-]+)">[^<]*</a> ?<span>([^<]*)</span>', full)
     before = {slug for slug, meta in marked if "Recorded as China (Republic of China), to 25 October 1971" in meta}
     assert before == {"a-res-2500-xxiv"}
     # no page for Taiwan or the Republic of China, and neither is called a former Member State
-    for path in ("/countries/twn.html", "/countries/roc.html", "/countries/twn/votes.html"):
+    for path in ("/countries/twn", "/countries/roc", "/countries/twn/votes"):
         assert site.get(path).status_code == 404, path
 
 
 def test_taiwan_and_the_republic_of_china_are_never_called_former_members(site):
-    pages = [site.get(p).text for p in ("/countries.html", "/countries/chn.html", "/countries/chn/votes.html")]
+    pages = [site.get(p).text for p in ("/countries", "/countries/chn", "/countries/chn/votes")]
     for page in pages:
         text = words(page)
         for m in re.finditer(r"Taiwan|Republic of China", text):
@@ -375,52 +375,52 @@ def test_taiwan_and_the_republic_of_china_are_never_called_former_members(site):
 
 
 def test_the_index_lists_every_place_with_a_page(site):
-    r = site.get("/countries.html")
+    r = site.get("/countries")
     assert r.status_code == 200
     page = r.text
     assert title_of(page) == "Countries in the record | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Countries in the record</h1>"]
     az = page[page.index('id="a-z"'):page.index('id="regions"')]
     assert len(re.findall(r"<li[ >]", az)) == 195
-    assert '<li data-also="Palestine (State of)"><a href="/countries/pse.html">State of Palestine</a><span class="country-list__status">, non-member ' \
+    assert '<li data-also="Palestine (State of)"><a href="/countries/pse">State of Palestine</a><span class="country-list__status">, non-member ' \
            "observer State</span></li>" in az  # the status in words, not by colour
-    assert '<a href="/countries/sun.html">' not in az and '<a href="/countries/xkx.html">' not in az
+    assert '<a href="/countries/sun">' not in az and '<a href="/countries/xkx">' not in az
     for region in ("africa", "americas", "asia", "europe", "oceania"):
         assert f'<h3 id="region-{region}">' in page and f'href="#region-{region}"' in page
     europe = page[page.index('id="region-europe"'):page.index('id="region-oceania"')]
-    assert '<a href="/countries/ita.html">Italy</a>' in europe and "/countries/ken.html" not in europe
+    assert '<a href="/countries/ita">Italy</a>' in europe and "/countries/ken" not in europe
     former = page[page.index('id="former"'):page.index('id="others"')]
     assert len(re.findall(r"<li[ >]", former)) == 8
-    assert ('<li data-also="Soviet Union; USSR"><a href="/countries/sun.html">Union of Soviet Socialist Republics</a>'
+    assert ('<li data-also="Soviet Union; USSR"><a href="/countries/sun">Union of Soviet Socialist Republics</a>'
             '<span class="country-list__status">, 1945 to 1991</span></li>') in former
     assert page.index('id="former"') < page.index('id="others"') < page.index('id="no-page"')
     assert "implies no view on any place’s status" in page
     # in the menu, after Topics; the footer keeps the family's six links
     menu = page[page.index('<nav class="sections wts-nav"'):]
     assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == [
-        "/", "/topics.html", "/countries.html", "/votes.html", "/about.html"]
-    assert '<a href="/countries.html" aria-current="page">Countries</a>' in page
-    assert '<a href="/countries.html">Countries in the record</a>' in site.get("/").text
+        "/", "/topics", "/countries", "/votes", "/about"]
+    assert '<a href="/countries" aria-current="page">Countries</a>' in page
+    assert '<a href="/countries">Countries in the record</a>' in site.get("/").text
 
 
 def test_the_index_has_a_filter_box_that_knows_other_names(site):
     """A box to find a country (the UX audit of December 2026), shown by its script, which narrows the A to Z list, the
     former Member States and Kosovo to the places whose name, or another name the record uses for them
     (data_static/aliases.csv), matches. Without a script it stays hidden and the lists are whole."""
-    page = site.get("/countries.html").text
+    page = site.get("/countries").text
     az = page[page.index('id="a-z"'):page.index('id="regions"')]
     assert '<div class="country-filter" id="country-filter" hidden>' in az
     assert '<label class="wts-label" for="country-q">Find a country</label>' in az
     assert 'role="status">Type a name, such as Turkey or North Korea' in az
-    assert '<li data-also="Turkey"><a href="/countries/tur.html">Türkiye</a></li>' in az
-    assert '<li data-also="North Korea"><a href="/countries/prk.html">' in az
+    assert '<li data-also="Turkey"><a href="/countries/tur">Türkiye</a></li>' in az
+    assert '<li data-also="North Korea"><a href="/countries/prk">' in az
     # the abbreviations readers use (the owner's answer of 4 December 2026), "USA" with them, though it is a code
-    assert '<li data-also="US; USA"><a href="/countries/usa.html">United States of America</a></li>' in az
-    assert '<li data-also="UK"><a href="/countries/gbr.html">' in az
-    assert '<li data-also="UAE"><a href="/countries/are.html">' in az
+    assert '<li data-also="US; USA"><a href="/countries/usa">United States of America</a></li>' in az
+    assert '<li data-also="UK"><a href="/countries/gbr">' in az
+    assert '<li data-also="UAE"><a href="/countries/are">' in az
     # a name already in the UN's ("Russia" in "Russian Federation") and a bare code ("GER") are not repeated
-    assert '<li><a href="/countries/rus.html">Russian Federation</a></li>' in az
-    assert '<li><a href="/countries/deu.html">Germany</a></li>' in az
+    assert '<li><a href="/countries/rus">Russian Federation</a></li>' in az
+    assert '<li><a href="/countries/deu">Germany</a></li>' in az
     assert page.count("<ul class=\"country-list\" data-filtered>") == 3  # A to Z, former, others; not the regions
     assert re.search(r'<script src="/countries\.js\?v=[0-9a-f]{12}" defer></script>', page)
     script = (Path(__file__).parents[1] / "web" / "site" / "countries.js").read_text()
@@ -429,7 +429,7 @@ def test_the_index_has_a_filter_box_that_knows_other_names(site):
 
 
 def test_the_places_with_no_page_have_a_sentence_and_a_search(site):
-    page = site.get("/countries.html").text
+    page = site.get("/countries").text
     section = page[page.index('<h2 id="no-page">Places with no page of their own</h2>'):]
     assert "This follows the UN’s own lists and records, and implies no view on any place’s status." in section
     for slug, name, sentence in UNLISTED:
@@ -447,31 +447,33 @@ def test_the_places_with_no_page_have_a_sentence_and_a_search(site):
            in section
     assert '<a href="/?q=What+has+been+said+about+Western+Sahara%3F&amp;sources=1">' in section
     for code in ("twn", "hkg", "mac", "esh"):
-        r = site.get(f"/countries/{code}.html", follow_redirects=False)
+        r = site.get(f"/countries/{code}", follow_redirects=False)
         assert r.status_code == 404 and "<h1>Page not found</h1>" in r.text, code
-        assert f"/countries/{code}.html" not in site.get("/sitemap-countries.xml").text
+        assert f"/countries/{code}" not in site.get("/sitemap-countries.xml").text
 
 
 def test_other_forms_of_a_countrys_address_are_sent_to_its_own_for_good(site):
-    for asked, sent in (("/countries", "/countries.html"), ("/countries/", "/countries.html"),
-                        ("/countries.html/", "/countries.html"),
-                        ("/countries/ita", "/countries/ita.html"), ("/countries/ita/", "/countries/ita.html"),
-                        ("/countries/ita.html/", "/countries/ita.html"), ("/countries/ITA.html", "/countries/ita.html"),
-                        ("/countries/ITA", "/countries/ita.html"), ("/countries/Ita.HTML", "/countries/ita.html"),
-                        ("/countries/sun", "/countries/sun.html"),
-                        ("/countries/gbr/votes", "/countries/gbr/votes.html"),
-                        ("/countries/GBR/votes.html", "/countries/gbr/votes.html"),
-                        ("/countries/gbr/votes/", "/countries/gbr/votes.html"),
-                        ("/countries/ita?from=list", "/countries/ita.html?from=list")):
+    for asked, sent in (("/countries.html", "/countries"), ("/countries/", "/countries"),
+                        ("/countries.html/", "/countries"),
+                        ("/countries/ita.html", "/countries/ita"), ("/countries/ita/", "/countries/ita"),
+                        ("/countries/ita.html/", "/countries/ita"), ("/countries/ITA.html", "/countries/ita"),
+                        ("/countries/ITA", "/countries/ita"), ("/countries/Ita.HTML", "/countries/ita"),
+                        ("/countries/sun.html", "/countries/sun"),
+                        ("/countries/gbr/votes.html", "/countries/gbr/votes"),
+                        ("/countries/GBR/votes.html", "/countries/gbr/votes"),
+                        ("/countries/gbr/votes/", "/countries/gbr/votes"),
+                        ("/countries/ita.html?from=list", "/countries/ita?from=list")):
         for method in (site.get, site.head):
             r = method(asked, follow_redirects=False)
             assert (r.status_code, r.headers["location"]) == (301, sent), asked
+    for path in ("/countries", "/countries/ita", "/countries/sun", "/countries/gbr/votes"):
+        assert site.get(path, follow_redirects=False).status_code == 200, path
 
 
 def test_an_unknown_country_is_not_found(site):
-    for path in ("/countries/zzz.html", "/countries/zzz", "/countries/it.html", "/countries/italy.html",
-                 "/countries/twn.html", "/countries/hkg", "/countries/pse/votes.html", "/countries/vat/votes",
-                 "/countries/ita/other.html", "/countries/%3Cscript%3E.html"):
+    for path in ("/countries/zzz.html", "/countries/zzz", "/countries/it", "/countries/italy.html",
+                 "/countries/twn", "/countries/hkg", "/countries/pse/votes", "/countries/vat/votes.html",
+                 "/countries/ita/other", "/countries/ita/other.html", "/countries/%3Cscript%3E.html"):
         r = site.get(path, follow_redirects=False)
         assert r.status_code == 404 and "<h1>Page not found</h1>" in r.text, path
 
@@ -482,7 +484,7 @@ def test_no_two_pages_on_the_site_share_a_title(site):
     for name in ("pages", "votes", "topics", "countries"):
         paths += [loc.removeprefix(BASE) or "/" for loc in
                   re.findall(r"<loc>(.*?)</loc>", site.get(f"/sitemap-{name}.xml").text)]
-    assert "/countries/ita.html" in paths and "/countries/gbr/votes.html" in paths
+    assert "/countries/ita" in paths and "/countries/gbr/votes" in paths
     for path in dict.fromkeys(paths):
         page = site.get(path)
         assert page.status_code == 200, path
@@ -496,21 +498,21 @@ def test_the_sitemap_lists_the_country_pages_with_dates_from_the_record(site):
     assert re.findall(r"<loc>(.*?)</loc>", index)[-1] == f"{BASE}/sitemap-countries.xml"
     xml = site.get("/sitemap-countries.xml").text
     assert xml.startswith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset ')
-    for line in (f"<url><loc>{BASE}/countries.html</loc><lastmod>2025-12-12</lastmod></url>",
-                 f"<url><loc>{BASE}/countries/ita.html</loc><lastmod>2025-12-12</lastmod></url>",
-                 f"<url><loc>{BASE}/countries/gbr.html</loc><lastmod>2024-12-03</lastmod></url>",
-                 f"<url><loc>{BASE}/countries/gbr/votes.html</loc><lastmod>2024-12-03</lastmod></url>",
-                 f"<url><loc>{BASE}/countries/xkx.html</loc><lastmod>2025-09-01</lastmod></url>",
-                 f"<url><loc>{BASE}/countries/tza.html</loc></url>"):  # nothing in the record: no date
+    for line in (f"<url><loc>{BASE}/countries</loc><lastmod>2025-12-12</lastmod></url>",
+                 f"<url><loc>{BASE}/countries/ita</loc><lastmod>2025-12-12</lastmod></url>",
+                 f"<url><loc>{BASE}/countries/gbr</loc><lastmod>2024-12-03</lastmod></url>",
+                 f"<url><loc>{BASE}/countries/gbr/votes</loc><lastmod>2024-12-03</lastmod></url>",
+                 f"<url><loc>{BASE}/countries/xkx</loc><lastmod>2025-09-01</lastmod></url>",
+                 f"<url><loc>{BASE}/countries/tza</loc></url>"):  # nothing in the record: no date
         assert line in xml, line
-    assert xml.count("<url>") == 1 + 204 + len(re.findall(r"/votes\.html</loc>", xml))
-    assert "/countries/pse/votes.html" not in xml and "/countries/hkg.html" not in xml
+    assert xml.count("<url>") == 1 + 204 + len(re.findall(r"/votes</loc>", xml))
+    assert "/countries/pse/votes" not in xml and "/countries/hkg" not in xml
 
 
 def test_a_votes_page_links_each_country_to_its_page(site):
-    page = site.get("/votes/a-res-es-11-1.html").text
-    assert '<li><a href="/countries/rus.html">Russian Federation</a></li>' in page
-    assert '<li><a href="/countries/ven.html">Venezuela (Bolivarian Republic of)</a></li>' in page
+    page = site.get("/votes/a-res-es-11-1").text
+    assert '<li><a href="/countries/rus">Russian Federation</a></li>' in page
+    assert '<li><a href="/countries/ven">Venezuela (Bolivarian Republic of)</a></li>' in page
 
 
 def test_the_security_council_terms_are_joined_into_runs():
@@ -520,10 +522,10 @@ def test_the_security_council_terms_are_joined_into_runs():
 
 def test_with_nothing_read_in_the_pages_still_stand(indexed, monkeypatch):  # noqa: F811
     api, _ = make(indexed, FakeClient())
-    assert api.get("/countries.html").status_code == 200
-    page = api.get("/countries/ita.html").text
+    assert api.get("/countries").status_code == 200
+    page = api.get("/countries/ita").text
     assert "No recorded votes in the record." in page
-    assert api.get("/countries/ita/votes.html").status_code == 404
+    assert api.get("/countries/ita/votes").status_code == 404
 
 
 def test_the_republic_of_china_held_the_seat_to_the_end_of_25_october_1971():

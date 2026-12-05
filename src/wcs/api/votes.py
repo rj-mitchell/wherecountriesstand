@@ -1,10 +1,13 @@
 """A page for each General Assembly recorded vote, a page for each session's votes, and their index (decision 26).
 
-    /votes.html                      the index: the latest votes, then every session, newest first
-    /votes/session-80.html           a session's votes, newest first (``session-es-11``, ``session-s-8`` for the
-                                     emergency special and special sessions)
-    /votes/a-res-79-123.html         one vote: the resolution's symbol, in lower case, with every run of other
-                                     characters made one hyphen
+    /votes                  the index: the latest votes, then every session, newest first
+    /votes/session-80       a session's votes, newest first (``session-es-11``, ``session-s-8`` for the
+                            emergency special and special sessions)
+    /votes/a-res-79-123     one vote: the resolution's symbol, in lower case, with every run of other
+                            characters made one hyphen
+
+Each address is the page's one address, without ``.html`` (the owner, 5 December 2026; decision 46); the same
+address with ``.html``, and the other forms ``moved`` takes, are sent to it for good.
 
 Every page is written on the server from the votes file (``votes_path``, from the UN Dag Hammarskjöld Library's
 voting data, ``wcs.sources.votes``), so a reader without scripts and a search engine see all of it. No AI writes
@@ -48,7 +51,7 @@ from wcs.store.parquet import votes_path
 
 SITE_NAME = "Where Countries Stand"
 SITE_MARK = "__SITE__"  # as in wcs.api.app: filled in with the site's address as a page is served
-INDEX_PATH = "/votes.html"
+INDEX_PATH = "/votes"
 INDEX_NAME = "Recorded votes in the General Assembly"
 KEEP = 1000  # vote pages kept once written (about 30 KB each)
 LATEST = 20  # votes listed first on the index
@@ -60,7 +63,7 @@ HOW_IT_VOTED = {"Y": "voted in favour", "N": "voted against", "A": "abstained", 
 UNDOCS = "https://undocs.org/en/"
 # the family kit's mark for a source opened, on each link to the record (decision 28)
 OPENED = ' data-wts-conversion="source_opened"'
-# the kinds of place with a page of their own at /countries/<code>.html (decision 29; wcs.api.country_pages)
+# the kinds of place with a page of their own at /countries/<code> (decision 29; wcs.api.country_pages)
 COUNTRY_PAGE_KINDS = ("member_state", "observer_state", "former_member_state", "other_state")
 
 _SUFFIX = re.compile(r"\s*:\s*(?:resolutions?|decisions?)\s*/?\s*adopted by the General Assembly\.?\s*$", re.I)
@@ -201,7 +204,7 @@ class Vote:
 
     @property
     def path(self) -> str:
-        return f"/votes/{self.slug}.html"
+        return f"/votes/{self.slug}"
 
     @property
     def heading(self) -> str:
@@ -219,7 +222,7 @@ class Session:
 
     @property
     def path(self) -> str:
-        return f"/votes/session-{self.of.key}.html"
+        return f"/votes/session-{self.of.key}"
 
     @property
     def name(self) -> str:
@@ -301,7 +304,7 @@ def _vote_line(v: Vote) -> str:
 
 # The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
 # 2026), and each index opens with this choice between them, its own marked
-COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME = "/security-council-votes.html", "Votes in the Security Council"
+COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME = "/security-council-votes", "Votes in the Security Council"
 
 
 def bodies_nav(here: str) -> str:
@@ -316,7 +319,7 @@ def bodies_nav(here: str) -> str:
 def _named_aside(path: str | None) -> str:
     """The family's words for people and bodies a page names (GLOSSARY, "Corrections and the right of reply")."""
     if path is None:
-        return ('<p class="vote-named">Named on these pages? See <a href="/named.html">If you’re named on this '
+        return ('<p class="vote-named">Named on these pages? See <a href="/named">If you’re named on this '
                 "site</a> to tell us something is wrong or unfair, or to add a statement in your own words.</p>")
     page = quote(path, safe="/")
     return ('<aside class="vote-side wts-panel" aria-labelledby="named-head">'
@@ -325,9 +328,9 @@ def _named_aside(path: str | None) -> str:
             "wrong or unfair, or add a short statement in its own words, shown beside this vote. We reply within 5 "
             "working days, and decide within 20 working days.</p>"
             '<ul class="plain-list">'
-            '<li><a href="/named.html">If you’re named on this site</a></li>'
-            f'<li><a href="/corrections.html?kind=error&amp;page={page}#report">Tell us what is wrong</a></li>'
-            f'<li><a href="/corrections.html?kind=statement&amp;page={page}#report">Add a statement</a></li>'
+            '<li><a href="/named">If you’re named on this site</a></li>'
+            f'<li><a href="/corrections?kind=error&amp;page={page}#report">Tell us what is wrong</a></li>'
+            f'<li><a href="/corrections?kind=statement&amp;page={page}#report">Add a statement</a></li>'
             "</ul></aside>")
 
 
@@ -415,7 +418,7 @@ class VotePages:
             FROM read_parquet('{path}') GROUP BY undl_id""").fetchall()
 
     def exists(self, slug: str) -> bool:
-        """Whether a vote has a page at /votes/<slug>.html (for the right of reply, ``wcs.replies``)."""
+        """Whether a vote has a page at /votes/<slug> (for the right of reply, ``wcs.replies``)."""
         return slug in self.catalog().votes
 
     def _members(self, v: Vote) -> dict[str, list[tuple[str, str]]]:
@@ -431,7 +434,7 @@ class VotePages:
     def _country(self, name: str, code: str) -> str:
         """A country in a vote's lists, linked to its page (decision 29) where it has one."""
         if self.countries.kind(code) in COUNTRY_PAGE_KINDS:
-            return f'<li><a href="/countries/{code.lower()}.html">{e(name)}</a></li>'
+            return f'<li><a href="/countries/{code.lower()}">{e(name)}</a></li>'
         return f"<li>{e(name)}</li>"
 
     # The pages
@@ -482,7 +485,7 @@ class VotePages:
                     f"{e(self._span(s))}</span></li>" for s in listed) + "</ul>")
         parts.append(f'<p class="vote-source">From the <a href="{e(self.record)}"{OPENED}>General Assembly voting '
                      "data</a> of the UN Dag Hammarskjöld Library, © United Nations, used for non-commercial purposes "
-                     'with attribution. How the record is read in: <a href="/methodology.html#record">The record</a>, '
+                     'with attribution. How the record is read in: <a href="/methodology#record">The record</a>, '
                      "on the methodology page.</p>")
         parts.append(_named_aside(None))
         description = ("Every General Assembly resolution adopted by recorded vote since 1946, with how each Member "
@@ -560,7 +563,7 @@ class VotePages:
         facts = [(kind.capitalize(), f'<a href="{e(undocs(v.symbol))}"{OPENED}>{e(v.symbol)}</a>'),
                  ("Title", e(v.title)),
                  ("Date", e(long_date(v.on))),
-                 ("Session", f'<a href="/votes/session-{v.session.key}.html">{e(v.session.label)}</a>')]
+                 ("Session", f'<a href="/votes/session-{v.session.key}">{e(v.session.label)}</a>')]
         if v.meeting:
             facts.append(("Meeting record", f'<a href="{e(undocs(v.meeting))}"{OPENED}>{e(v.meeting)}</a>'))
         # the voting data joins two symbols or agenda items with "|" ("A/64/L.22|A/64/L.22/Add.1")
@@ -659,7 +662,7 @@ class VotePages:
                 who = e(curl_quotes(f"On behalf of the {x['behalf']}" if not x["behalf"].startswith("the ")
                                     else f"On behalf of {x['behalf']}"))
             elif x["code"] and self.countries.kind(x["code"]) in COUNTRY_PAGE_KINDS:
-                who = (f'<a href="/countries/{x["code"].lower()}.html">'
+                who = (f'<a href="/countries/{x["code"].lower()}">'
                        f"{e(curl_quotes(self.countries.name_on(x['code'], v.on)))}</a>")
             else:
                 who = e(curl_quotes(x["label"] or "A speaker"))
@@ -700,7 +703,7 @@ class VotePages:
     def moved(self, rest: str) -> str | None:
         """The address a page asked for at another form of its address is sent to for good: a vote by its symbol
         in any case or spelling ("/votes/A/RES/79/123", "/votes/A-RES-79-123", ".../a-res-79-123/"), or by its UN
-        Digital Library number ("/votes/4126622"), and a session without ".html"."""
+        Digital Library number ("/votes/4126622"), and a page's own address with ".html" (decision 46)."""
         asked = re.sub(r"(?:\.html)?/*$", "", rest.strip().strip("/"), flags=re.I)
         if not asked:
             return INDEX_PATH

@@ -11,7 +11,7 @@ Endpoints:
 * ``POST /api/search``: the plan and ranked sources only, read by the built-in rules (no model call).
 * ``GET /api/meta``: what the record covers, and whether briefings are being written.
 * ``GET /api/status``: the last data update and its warnings, the latest record from each source, and whether
-  briefings are available or paused by a spending cap (for ``/status.html``, and checks from outside).
+  briefings are available or paused by a spending cap (for ``/status``, and checks from outside).
 * ``POST /api/report``: a problem report from the corrections page ("An error", "An unfair description", "Remove a
   private person's details" or "Something else").
 * ``POST /api/statements``: a statement under the right of reply, held until the owner has confirmed who sent it;
@@ -23,22 +23,23 @@ Endpoints:
 * ``GET /api/countries``, ``GET /api/groups``: for the filters.
 * ``GET /api/health``.
 * ``GET /robots.txt``, ``GET /sitemap.xml``, and the pages, with the site's address filled in for link previews
-  (``[site] url``, or ``WCS_SITE_URL``, or ``https://`` and ``DOMAIN``). A page's address is ``/<name>.html`` (the
-  home page's, ``/``), as its canonical link says; ``/<name>``, ``/<name>/`` and ``/<name>.html/`` are sent there
-  for good (301), as is ``/index.html`` to ``/``. The sitemap gives the day each page last changed, from
+  (``[site] url``, or ``WCS_SITE_URL``, or ``https://`` and ``DOMAIN``). A page's address is ``/<name>``, without
+  ``.html`` (the home page's, ``/``), as its canonical link says (decision 46); ``/<name>.html``, ``/<name>/`` and
+  ``/<name>.html/`` are sent there for good (301) in one step, with the query kept, as are ``/index``,
+  ``/index.html`` and ``/index/`` to ``/``. The sitemap gives the day each page last changed, from
   ``WCS_PAGE_DATES`` (``page_dates``), and no day for a page it has none for. The pages share one header and footer:
   ``<!--#include header-->`` is replaced by ``web/partials/header.html``, and ``<!--#include family/shelf-->`` by the
   Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). ``/sitemap.xml`` is an index of
   ``/sitemap-pages.xml`` (those pages), ``/sitemap-votes.xml``, ``/sitemap-topics.xml`` and
   ``/sitemap-countries.xml``.
-* ``GET /votes.html``, ``/votes/session-<n>.html`` and ``/votes/<symbol>.html``: the General Assembly's recorded
+* ``GET /votes``, ``/votes/session-<n>`` and ``/votes/<symbol>``: the General Assembly's recorded
   votes, a page for each, written on the server from the votes file (``wcs.api.votes``; decision 26).
-* ``GET /countries.html``, ``/countries/<code>.html`` and ``/countries/<code>/votes.html``: a page for each country
+* ``GET /countries``, ``/countries/<code>`` and ``/countries/<code>/votes``: a page for each country
   in the record, written on the server from the site's data (``wcs.api.country_pages``; decision 29), in
   ``/sitemap-countries.xml``.
 * Measurement for Google Ad Grants (``wcs.api.measurement``; decision 28): off as it ships, when no page changes
   and ``/family/measure.js`` is not served. On (``[ads]``), every page loads the family kit's ``measure.js`` and has
-  "Measurement choices" in its footer, and ``/privacy.html`` is the measurement version of the notice.
+  "Measurement choices" in its footer, and ``/privacy`` is the measurement version of the notice.
 
 Spending is capped per day and per month (``[usage]``), each visitor has a daily limit and a per-minute rate limit,
 and identical questions are answered from a cache until the data changes. The flow of a question, from its
@@ -124,6 +125,7 @@ from wcs.replies import (
     hidden_records,
     note_in_place,
     open_replies,
+    vote_item,
 )
 from wcs.sources import gadebate
 from wcs.state import BACKUPS, hidden_questions, open_state
@@ -204,6 +206,9 @@ FAMILY_PRIVATE = re.compile(r"family/[^/]+\.html")
 INCLUDE = re.compile(r"^([ \t]*)<!--#include ([a-z0-9-]+(?:/[a-z0-9-]+)?)-->", re.M)
 NAV = re.compile(r"<nav\b.*?</nav>", re.S)
 NOTICES = "<!-- wts:notices -->"  # the slot in the family kit's footer.html for the site's notices
+# A link to one of the site's own pages by its old address, with ".html" (in the family kit's footer, which is synced
+# from the kit and not edited here): written without it, as every other link on the site is (decision 46)
+OWN_HTML_LINK = re.compile(r'(href="/(?:[a-z0-9-]+/)*[a-z0-9-]+)\.html(?=["#?])')
 
 
 def asset_versions(site: Path, measure: bool = False) -> dict[str, str]:
@@ -239,7 +244,9 @@ def expand_includes(page: str, site: Path, partials: Path) -> str:
         page = INCLUDE.sub(one, page)
     if NOTICES in page:  # the site's own notices, in the family kit's footer after its independence line
         page = page.replace(NOTICES, " ".join((partials / "notices.html").read_text(encoding="utf-8").split()))
-    return page
+    # the site's pages are at addresses without ".html" (decision 46): a link the kit still writes with it (its
+    # footer's, from the charity's projects.json) is written without it, so that no link on a page is redirected
+    return OWN_HTML_LINK.sub(r"\1", page)
 
 
 def mark_current(page: str, here: str | None) -> str:
@@ -258,7 +265,7 @@ def render_page(path: Path, site: Path, partials: Path, versions: dict[str, str]
     and its stylesheets' and scripts' addresses carrying their hash. ``name``: the page it is served as, when that
     is not its file's (the measurement version of the privacy page)."""
     name = name or path.stem
-    here = None if name == "404" else "/" if name == "index" else f"/{name}.html"
+    here = None if name == "404" else "/" if name == "index" else f"/{name}"
     page = with_measurement(expand_includes(path.read_text(encoding="utf-8"), site, partials), tag)
     return versioned(mark_current(page, here), versions)
 
@@ -970,15 +977,18 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         return xml(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
 
     def page_rows(base: str) -> list[tuple[str, str]]:
-        return [(f"{base}/{'' if name == 'index' else name + '.html'}", dates.get(name, "")) for name in pages()]
+        return [(f"{base}/{'' if name == 'index' else name}", dates.get(name, "")) for name in pages()]
+
+    def hidden_vote() -> Callable[[str], bool]:
+        """Whether a vote's page (by its address, ``/votes/<slug>``) is hidden: filed as ``vote_item`` gives it."""
+        hidden = {h["item"] for h in replies.all_hidden()}
+        return lambda path: vote_item(path.removeprefix("/votes/")) in hidden
 
     def vote_rows(base: str) -> list[tuple[str, str]]:
-        hidden = {h["item"] for h in replies.all_hidden()}
-        return [(base + path, when) for path, when in votes.sitemap(lambda path: path in hidden)]
+        return [(base + path, when) for path, when in votes.sitemap(hidden_vote())]
 
     def council_rows(base: str) -> list[tuple[str, str]]:
-        hidden = {h["item"] for h in replies.all_hidden()}
-        return [(base + path, when) for path, when in council.sitemap(lambda path: path in hidden)]
+        return [(base + path, when) for path, when in council.sitemap(hidden_vote())]
 
     def topic_rows(base: str) -> list[tuple[str, str]]:
         return [(base + path, when) for path, when in topics.sitemap()]
@@ -1056,14 +1066,21 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         return page(request, "index")
 
     def page_moved(request: Request) -> RedirectResponse:
-        """A page asked for at another form of its address: sent, for good, to the one its canonical link gives,
-        with the query kept. The address sent is a path, so the browser keeps the scheme and host it asked with."""
+        """A page asked for at another form of its address (``/about.html``, ``/about/``, ``/about.html/``): sent,
+        for good and in one step, to the one its canonical link gives (``/about``; decision 46), with the query
+        kept. The address sent is a path, so the browser keeps the scheme and host it asked with, and the part after
+        "#", which the browser never sends, is kept by the browser."""
         name = request.url.path.strip("/").removesuffix(".html")
         query = f"?{request.url.query}" if request.url.query else ""
-        return RedirectResponse(("/" if name == "index" else f"/{name}.html") + query, status_code=301)
+        return RedirectResponse(("/" if name == "index" else f"/{name}") + query, status_code=301)
+
+    def named_page(request: Request) -> HTMLResponse:
+        return page(request, request.url.path.strip("/"))
 
     for name in pages():
-        for other in (f"/{name}", f"/{name}/", f"/{name}.html/", *(("/index.html",) if name == "index" else ())):
+        if name != "index":
+            app.add_api_route(f"/{name}", named_page, methods=["GET", "HEAD"], include_in_schema=False)
+        for other in (f"/{name}.html", f"/{name}/", f"/{name}.html/", *(("/index",) if name == "index" else ())):
             app.add_api_route(other, page_moved, methods=["GET", "HEAD"], include_in_schema=False)
 
     # The pages written from the record's votes (decision 26). Each is at one address, as its canonical link says;
@@ -1080,33 +1097,33 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     def votes_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, VOTES_INDEX)
 
-    for other in ("/votes", "/votes.html/"):
+    for other in ("/votes.html", "/votes/", "/votes.html/"):
         app.add_api_route(other, votes_index_moved, methods=["GET", "HEAD"], include_in_schema=False)
 
     @app.api_route("/votes/{rest:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def vote_pages(request: Request, rest: str):
         base = site_url(settings, request)
-        name = rest.removesuffix(".html") if rest.endswith(".html") else None
+        name = rest if SLUG.fullmatch(rest) else None  # a page's own address, without ".html" (decision 46)
         if name and name.startswith("session-") and SESSION_KEY.fullmatch(name.removeprefix("session-")):
             text = votes.session_page(name.removeprefix("session-"))
             if text is not None:
                 return html_page(text.replace(SITE_MARK, base))
-        elif name and SLUG.fullmatch(name) and votes.exists(name):
-            path = f"/votes/{name}.html"
-            hidden = replies.hidden(path)
+        elif name and votes.exists(name):
+            item = vote_item(name)  # the name its statements and its hiding are filed under (wcs.replies)
+            hidden = replies.hidden(item)
             if hidden is not None:  # while a concern about it is decided (the impartiality policy, 7.3)
                 return html_page((votes.hidden_page(name, str(hidden["note"])) or "").replace(SITE_MARK, base))
             text = votes.vote_page(name) or ""
-            found = [as_shown(s) for s in replies.published(items=[Item(address=path)])]
+            found = [as_shown(s) for s in replies.published(items=[Item(address=item)])]
             return html_page(text.replace(STATEMENTS_HERE, statements_html(found, NOT_ENDORSED), 1)
                              .replace(SITE_MARK, base))
-        elif name and SLUG.fullmatch(name) and council.exists(name):  # a Security Council vote (decision 30)
-            path = f"/votes/{name}.html"
-            hidden = replies.hidden(path)
+        elif name and council.exists(name):  # a Security Council vote (decision 30)
+            item = vote_item(name)
+            hidden = replies.hidden(item)
             if hidden is not None:
                 return html_page((council.hidden_page(name, str(hidden["note"])) or "").replace(SITE_MARK, base))
             text = council.vote_page(name) or ""
-            found = [as_shown(s) for s in replies.published(items=[Item(address=path)])]
+            found = [as_shown(s) for s in replies.published(items=[Item(address=item)])]
             return html_page(text.replace(STATEMENTS_HERE, statements_html(found, NOT_ENDORSED), 1)
                              .replace(SITE_MARK, base))
         to = votes.moved(rest) or council.moved(rest)
@@ -1123,12 +1140,12 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     def council_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, COUNCIL_INDEX)
 
-    for other in ("/security-council-votes", "/security-council-votes/", "/security-council-votes.html/"):
+    for other in ("/security-council-votes.html", "/security-council-votes/", "/security-council-votes.html/"):
         app.add_api_route(other, council_index_moved, methods=["GET", "HEAD"], include_in_schema=False)
 
     @app.api_route("/security-council-votes/{rest:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def council_years(request: Request, rest: str):
-        m = re.fullmatch(r"(\d{4})\.html", rest)
+        m = re.fullmatch(r"(\d{4})", rest)
         if m:
             text = council.year_page(int(m[1]))
             if text is not None:
@@ -1147,7 +1164,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     def topics_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, TOPICS_INDEX)
 
-    for other in ("/topics", "/topics/", "/topics.html/"):
+    for other in ("/topics.html", "/topics/", "/topics.html/"):
         app.add_api_route(other, topics_index_moved, methods=["GET", "HEAD"], include_in_schema=False)
 
     def topic_counts(slug: str) -> Any:
@@ -1157,7 +1174,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.api_route("/topics/{rest:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def topic_pages(request: Request, rest: str):
         base = site_url(settings, request)
-        name = rest.removesuffix(".html") if rest.endswith(".html") else None
+        name = rest if re.fullmatch(r"[a-z0-9-]+", rest) else None  # its own address, without ".html"
         if name and topics.topic(name) is not None:
             cur, counts = topic_counts(name)
             found = [as_shown(s) for s in replies.published(items=[Item(address=f"/b/{cur.briefing.id}")])] \
@@ -1190,13 +1207,13 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     def countries_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, COUNTRIES_INDEX)
 
-    for other in ("/countries", "/countries/", "/countries.html/"):
+    for other in ("/countries.html", "/countries/", "/countries.html/"):
         app.add_api_route(other, countries_index_moved, methods=["GET", "HEAD"], include_in_schema=False)
 
     @app.api_route("/countries/{rest:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def country_page(request: Request, rest: str):
         base = site_url(settings, request)
-        m = re.fullmatch(r"([a-z]{3})(/votes|/security-council-votes)?\.html", rest)
+        m = re.fullmatch(r"([a-z]{3})(/votes|/security-council-votes)?", rest)  # without ".html" (decision 46)
         if m:
             text = country_pages.votes_page(m[1]) if m[2] == "/votes" else \
                 country_pages.council_page(m[1]) if m[2] else country_pages.country_page(m[1])
@@ -1207,9 +1224,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             return votes_moved(request, to)
         raise HTTPException(404, "Not found")
 
-    @app.get("/{name}.html", include_in_schema=False)
-    def named_page(request: Request, name: str):
-        return page(request, name)
+    @app.api_route("/{name}.html", methods=["GET", "HEAD"], include_in_schema=False)
+    def no_page(name: str):
+        """An address with ".html" that is not one of the pages' old addresses (each of which is sent on above):
+        nothing there. Never the site's folder, which would serve a page's file as it is, with nothing included."""
+        raise HTTPException(404, "Not found")
 
     @app.get("/b/{bid}", include_in_schema=False)
     def shared_briefing(request: Request, bid: str):

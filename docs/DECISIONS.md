@@ -1091,6 +1091,7 @@ are given as the brief's, and how each was carried out is the maintainer's choic
   move to addresses without `.html`: the `.html` addresses stay the canonical ones, and the other forms are still sent
   to them. The `.html` addresses of decisions 26, 29 and 30 had followed the site's original layout, and were not the
   owner's choice until now.
+  (The owner reversed this on 5 December 2026: decision 46.)
 - **No question to Where MPs Stand from a topic.** The owner decided, after the advantages and drawbacks were put to
   them, that topic pages and topic briefings carry no "Ask the same question on Where MPs Stand" link, as decision 27
   has it.
@@ -1116,3 +1117,77 @@ everything under it moved up 28 pixels. Kit 2.7.0 gives each font stand-ins size
 when the fonts arrive. It also puts the kit's three stylesheets into one, `/family/kit.css`, which every page links
 (the kit's head does), so the home page and the record pages no longer link `briefing.css` themselves. CI's kit job
 names 2.7.0.
+
+## 45. Beta, not Alpha (the owner, 5 December 2026)
+
+The owner: every Where They Stand site goes to Beta, with the same banner. The phase banner is what Where MPs Stand
+shows: the tag "Beta", a space, "This site is still being improved." and the link "Report a problem" to this site's
+report form (`/corrections#report`). Every place the site said it was in alpha now says beta: the banner and its
+label for screen readers ("Beta notice"), the README, `docs/DESIGN.md` and the test that pins the banner, which now
+also checks that no page says "Alpha". This replaces the alpha notice's words in decision 35. The site's About,
+Press and Glossary pages and its meta descriptions did not name the phase, so they had nothing to change; the
+family glossary and the charity's `projects.json` (`"status": "alpha"` for this site) are in the charity's
+repository, and change there.
+
+## 46. Addresses without `.html` (the owner, 5 December 2026)
+
+The owner reversed the choice recorded in decision 41 ("Addresses keep `.html`"): the address without `.html` is the
+canonical one and is served with a 200 (`/about`, `/countries/afg`, `/topics/war-in-ukraine`,
+`/countries/chn/votes`), and every `.html` address is sent to its form without it with one permanent redirect (301),
+keeping the query; the browser keeps the part after `#`, so `/about.html#ai-briefings` lands on
+`/about#ai-briefings`. The home page stays `/`. Every internal link, canonical link, `og:url`, breadcrumb, sitemap
+entry, share card, API answer that gives a page's address (`topic.path` from `/api/briefings/<id>`, `page` from
+`/api/statements`), the page scripts and the accessibility check use the new addresses. The press page's citation
+form for a briefing, `https://wherecountriesstand.com/b/[code]`, had no `.html` and is unchanged. `docs/URLS.md`
+lists every address.
+
+The maintainer's choices:
+
+- **Where.** The app serves every page and makes every redirect itself, so the change is in `src/wcs/api/app.py`
+  (the site's own pages, and the indexes) and in each kind of record page's `path` and `moved`
+  (`src/wcs/api/votes.py`, `council_votes.py`, `topic_pages.py`, `country_pages.py`, and `src/wcs/topics.py`). The
+  front door (Caddy, in Where MPs Stand's repository) only passes requests on, and Cloudflare has no rule for
+  addresses, so neither changes. `moved` already took a page's address in any case, without `.html` or with a
+  trailing slash; it now gives the address without `.html`, so an old address, in whatever form, reaches its page in
+  one step, never two. An address with `.html` that was never a page's is not found (404), and a page's file in
+  `web/site/` is never served as it is.
+- **Index pages.** `/votes`, `/topics`, `/countries` and `/security-council-votes` are the canonical forms, without a
+  trailing slash, like every other address; `/topics/` and the others are sent to them, as before.
+- **The family kit's footer.** The kit's `footer.html` is synced from the charity's `projects.json`, which still gives
+  this site's footer links with `.html`, and is not edited here. The server writes any link to one of the site's own
+  pages without `.html` as it puts the kit's pieces into a page (`OWN_HTML_LINK` in `app.py`), so no link on a page is
+  redirected. Once `projects.json` gives the new addresses (its `pages`, `checkPage` and `crawlerPages` for this site)
+  and the kit is synced again, the rewrite has nothing left to do.
+- **The state database.** Statements beside a vote's page, and a vote's page hidden while a concern is decided, are
+  filed under the page's address before this change, `/votes/<symbol>.html` (`vote_item` in `src/wcs/replies.py`),
+  so that nothing filed before it is lost and no migration is needed. It is a name there, never shown as a link: the
+  pages and the API give `/votes/<symbol>`. The report form, `/api/statements` and `wcs hide` take either form.
+- **Tests.** `tests/test_addresses.py` builds a site with every kind of page and checks that each page in the
+  sitemaps is served with a 200 at an address without `.html`, that its canonical link and `og:url` give that
+  address, that the address with `.html` is sent there in one 301 with its query kept (and the address it is sent
+  to answers 200), and that no link on any page has `.html`, is redirected or is not found. The tests of each kind
+  of page check their own other forms.
+- **After deploying.** Search engines learn the new addresses from the redirects and the sitemaps; resubmitting
+  `/sitemap.xml` in Google Search Console (and Bing Webmaster Tools, if used) speeds that up. Links from the sister
+  sites (Where Lives Stand links `/countries/<code>.html`) still work through the redirect, and can be changed there.
+
+## 47. Make it obvious people can use and quote it (the owner, 5 December 2026)
+
+The owner: "make it obvious that people can use and quote this, that's the point of the site." The licence stays as
+it is (decision 8: briefings under CC BY-NC 4.0, because the UN's terms for its documents are non-commercial; the
+owner may revisit that separately).
+
+- The footer's licence sentence starts with "Quote it, share it, use it in your reporting: just say where it came
+  from.", before "The code is under …" (`web/partials/notices.html`).
+- The Press page opens, straight after its heading, with the owner's paragraph: "Use it. Quote it, cite it,
+  screenshot it and share it, in print, on air or online, commercial newsroom or not. That's what it's for. Just say
+  where it came from: credit Where Countries Stand and link to the page. The one thing the licence doesn't allow is
+  selling the briefings, or republishing them whole for profit."
+- The maintainer's changes elsewhere, to lead with the permission and stay accurate: the About page's "Licences"
+  section is "Using and quoting the site" (its anchor, `#licences`, is kept for old links), opening with the
+  permission and a link to how to cite; the Terms' short version and their section on reuse ("Using and quoting
+  briefings", `#reuse`) open with the permission, then give the licence, and say that what it does not allow is
+  selling the briefings, or republishing them, or large parts of them, for profit (quoting with credit being
+  allowed wherever it is published); the Press page's note on the licence under "Citing the site", and the Press and
+  Terms pages' descriptions, lead with quoting and sharing. Methodology mentions the licences only for the code, and
+  is unchanged.

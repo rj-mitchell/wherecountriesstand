@@ -1,4 +1,4 @@
-// Where Countries Stand: the filter box on the countries' index (/countries.html). Without a script the box stays
+// Where Countries Stand: the filter box on the countries' index (/countries). Without a script the box stays
 // hidden and every list is shown whole. With it, typing narrows the A to Z list, the former Member States and the
 // others named in the records to the places whose name, or another name the record uses for them (data-also, from
 // data_static/aliases.csv), contains what is typed. The lists by region are left as they are.

@@ -172,15 +172,15 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert marked[0] in sources[0]["text"] and sources[0]["symbol"] == "S/PV.10043 (Resumption 1)"
     passage = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.search(r'<p class="wts-passage"[^>]*>(.*?)</p>', proof, re.S)[1]))
     assert passage.strip("… ") in sources[0]["text"]
-    assert "Mr. Greco</strong>, for Italy" in proof and 'href="/methodology.html#ai-briefings"' in proof
+    assert "Mr. Greco</strong>, for Italy" in proof and 'href="/methodology#ai-briefings"' in proof
     assert "<script" not in proof
     # the glossary's line and its disclosure, in the proof's panel, straight under the question box (decision 33)
     assert "Briefings are written by AI from the UN’s records only, and every citation is checked." in \
         re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", proof))
     assert "<summary>How the briefings are checked</summary>" in proof
     assert proof.index('id="proof-head"') < proof.index('class="proof__line"') < proof.index("wts-proof__steps") \
-        < proof.index("<summary>") < proof.index("</details>") < proof.index('href="/methodology.html#ai-briefings"')
-    assert proof.count("/methodology.html") == 1  # one link for the disclosure and the proof, after both
+        < proof.index("<summary>") < proof.index("</details>") < proof.index('href="/methodology#ai-briefings"')
+    assert proof.count("/methodology") == 1  # one link for the disclosure and the proof, after both
     box = home[home.index('<form class="wts-ask"'):home.index("</form>")]  # the family kit's (kit 2.5.0)
     assert home.index("</form>") < home.index('<section class="wts-proof') < home.index('id="result"')
     assert "<details" not in home[:home.index('<section class="wts-proof')]  # nothing between the box and the panel

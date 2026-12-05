@@ -70,7 +70,7 @@ def test_the_ten_topics_load_from_config_each_a_neutral_question_the_record_can_
         # what countries and groups said, at the UN, over a stated period; how they voted only where it is asked
         assert t.question.startswith("What have countries and groups said about ") and t.question.endswith("?")
         assert "at the United Nations since 2022" in t.question and t.date_from == "2022-01-01"
-        assert t.path == f"/topics/{t.slug}.html" and t.sources == ()
+        assert t.path == f"/topics/{t.slug}" and t.sources == ()
         assert not re.search(r"\b(regime|rogue|the West|failed|illegal|aggression|genocide|terror)", t.question)
     voted = {t.slug for t in topics if t.question.endswith("and how have they voted?")}
     assert voted == {"war-in-ukraine", "israel-gaza-and-palestine", "nuclear-weapons-and-non-proliferation",
@@ -174,10 +174,10 @@ def test_a_topic_page_shows_its_saved_briefing_without_a_script(indexed, monkeyp
     sources = next(e for e in SAVED["events"] if e["type"] == "sources")["sources"]
     assert main.count('<li class="wts-source"') == len(sources) and "Read S/PV.10043 (Resumption 1)" in main
     # its saved address for reports, and the script that adds the record beside it and the sheet
-    assert f'<a href="/corrections.html?page=/b/{b.id}">Report a problem with it</a>' in main
+    assert f'<a href="/corrections?page=/b/{b.id}">Report a problem with it</a>' in main
     assert f'<body class="wts-base wts-headings wts-cloth--countries" data-briefing="{b.id}">' in page
     assert re.search(r'<script src="/app\.js\?v=[0-9a-f]+" defer></script>', page)
-    assert '<a href="/topics.html" aria-current="page">Topics</a>' in page
+    assert '<a href="/topics" aria-current="page">Topics</a>' in page
     # nothing from the record or the model is written as markup
     assert "<script" not in main
 
@@ -220,12 +220,12 @@ def test_a_withdrawn_or_hidden_version_gives_way_to_the_one_before(indexed):  # 
 
 def test_a_topic_not_written_yet_has_a_page_out_of_the_index_and_the_sitemap(indexed):  # noqa: F811
     api, _ = make(indexed)
-    page = api.get("/topics/sudan.html")
+    page = api.get("/topics/sudan")
     assert page.status_code == 200 and '<meta name="robots" content="noindex">' in page.text
-    index = api.get("/topics.html").text
-    assert "Not written yet" in index and 'href="/topics/sudan.html"' not in index
+    index = api.get("/topics").text
+    assert "Not written yet" in index and 'href="/topics/sudan"' not in index
     assert 'id="topics-head"' not in api.get("/").text  # the home page lists only topics with a briefing
-    assert api.get("/topics/no-such-topic.html").status_code == 404
+    assert api.get("/topics/no-such-topic").status_code == 404
 
 
 def test_the_index_the_home_page_and_the_sitemap_list_the_topics(indexed, monkeypatch):  # noqa: F811
@@ -233,19 +233,19 @@ def test_the_index_the_home_page_and_the_sitemap_list_the_topics(indexed, monkey
     api, _ = make(indexed)
     b = save_as_topic(api)
     t = topic_of(indexed, VETO)
-    index = api.get("/topics.html").text
+    index = api.get("/topics").text
     assert "<title>Topic briefings | Where Countries Stand</title>" in index and "noindex" not in index
     assert f'<a href="{t.path}">{t.title}</a>' in index and t.question in index
     assert index.count("<h2") == 2  # the two areas: countries and conflicts, and themes
     home = api.get("/").text
     topics = home[home.index('id="topics-head"'):]
     assert f'<a href="{t.path}">{t.title}</a>' in topics[:topics.index("</section>")]
-    assert '<a href="/topics.html">All topic briefings</a>' in topics
-    assert '<a href="/topics.html">Topics</a>' in home  # in the menu
+    assert '<a href="/topics">All topic briefings</a>' in topics
+    assert '<a href="/topics">Topics</a>' in home  # in the menu
     day = b.created_at[:10]
     sitemap = api.get("/sitemap-topics.xml").text
     assert sitemap.count("<url>") == 2
-    assert f"<url><loc>https://countries.example/topics.html</loc><lastmod>{day}</lastmod></url>" in sitemap
+    assert f"<url><loc>https://countries.example/topics</loc><lastmod>{day}</lastmod></url>" in sitemap
     assert f"<url><loc>https://countries.example{t.path}</loc><lastmod>{day}</lastmod></url>" in sitemap
     assert f"<sitemap><loc>https://countries.example/sitemap-topics.xml</loc><lastmod>{day}</lastmod>" in \
         api.get("/sitemap.xml").text
@@ -254,12 +254,17 @@ def test_the_index_the_home_page_and_the_sitemap_list_the_topics(indexed, monkey
 
 def test_other_forms_of_a_topics_address_are_sent_to_its_own_for_good(indexed):  # noqa: F811
     api, _ = make(indexed)
-    for asked, sent in (("/topics", "/topics.html"), ("/topics/", "/topics.html"), ("/topics.html/", "/topics.html"),
-                        ("/topics/sudan", "/topics/sudan.html"), ("/topics/sudan/", "/topics/sudan.html"),
-                        ("/topics/Sudan.html", "/topics/sudan.html"), ("/topics/sudan.html/", "/topics/sudan.html")):
+    for asked, sent in (("/topics.html", "/topics"), ("/topics/", "/topics"), ("/topics.html/", "/topics"),
+                        ("/topics/sudan.html", "/topics/sudan"), ("/topics/sudan/", "/topics/sudan"),
+                        ("/topics/Sudan.html", "/topics/sudan"), ("/topics/Sudan", "/topics/sudan"),
+                        ("/topics/sudan.html/", "/topics/sudan"),
+                        ("/topics/sudan.html?from=home", "/topics/sudan?from=home")):
         r = api.get(asked, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == sent, asked
-    assert api.get("/topics/nowhere", follow_redirects=False).status_code == 404
+    for path in ("/topics", "/topics/sudan"):
+        assert api.get(path, follow_redirects=False).status_code == 200, path
+    for path in ("/topics/nowhere", "/topics/nowhere.html"):
+        assert api.get(path, follow_redirects=False).status_code == 404, path
 
 
 # The weekly refresh
@@ -400,13 +405,13 @@ def test_a_briefing_written_by_the_refresh_is_shown_on_its_page(indexed):  # noq
     done = refresh(indexed, db, pipeline_of(indexed), api.app.state.parts, only=[slug], clock=clock,
                    progress=lambda _: None)
     bid = done.outcomes[0].briefing_id
-    page = api.get(f"/topics/{slug}.html").text
+    page = api.get(f"/topics/{slug}").text
     assert f'data-briefing="{bid}"' in page and "Briefing of 22 November 2026" in page
     assert '<li class="chip">2022 to today</li>' in page and ", Security Council, 1 March 2023</span>" in page
     saved = api.get(f"/api/briefings/{bid}")  # what the page's script opens
     assert saved.status_code == 200
     # labelled on its own page (/b/<id>) as a topic briefing, linking the topic's page, never as a reader's question
-    assert saved.json()["topic"] == {"title": topic_of(indexed, slug).title, "path": f"/topics/{slug}.html"}
+    assert saved.json()["topic"] == {"title": topic_of(indexed, slug).title, "path": f"/topics/{slug}"}
 
 
 # The timer, and the accessibility check's sample
@@ -434,5 +439,5 @@ def test_the_sample_topic_briefing_has_the_words_the_accessibility_check_looks_f
 
 def test_the_sample_is_written_as_the_first_topics_newest_version(tmp_path, monkeypatch):
     monkeypatch.setenv("WCS_DATA_DIR", str(tmp_path))
-    assert sample_topic.write(tmp_path) == "/topics/war-in-ukraine.html"
-    assert sample_topic.write(tmp_path) == "/topics/war-in-ukraine.html"  # again: the same briefing, kept once more
+    assert sample_topic.write(tmp_path) == "/topics/war-in-ukraine"
+    assert sample_topic.write(tmp_path) == "/topics/war-in-ukraine"  # again: the same briefing, kept once more
