@@ -642,6 +642,27 @@ def withdraw(briefing_id: str, reason: str = typer.Option(..., help="shown at it
         raise typer.Exit(1)
 
 
+@app.command("hide-question")
+def hide_question_of(briefing_id: str) -> None:
+    """Keep the question of a briefing that is already withdrawn off the corrections page, because it holds
+    someone's personal details. The reason and the date of withdrawal stay as they are (`wcs withdraw
+    --hide-question` on such a briefing would replace both)."""
+    from wts_core.state import iso
+
+    from wcs.state import hide_withdrawn_question
+
+    db = _state()
+    briefing = _briefings(db).get(briefing_id)
+    if briefing is None:
+        typer.echo("no briefing with that id")
+        raise typer.Exit(1)
+    if briefing.withdrawn_at is None:
+        typer.echo("that briefing has not been withdrawn: use `wcs withdraw --hide-question`")
+        raise typer.Exit(1)
+    hide_withdrawn_question(db, briefing_id, iso(_clock()))
+    typer.echo("question hidden")
+
+
 @app.command("gd-website")
 def gd_website(now: bool = typer.Option(False, "--now", help="also let the next `wcs update` read the website "
                                                             "straight away, rather than after 20 hours")) -> None:
