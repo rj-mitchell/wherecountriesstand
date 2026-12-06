@@ -308,9 +308,11 @@ def test_pages_robots_sitemap_and_link_previews(indexed, monkeypatch):  # noqa: 
     assert "Allow: /api/ask" not in robots and "Allow: /api/briefings" not in robots
     assert "Allow: /api/statements" not in robots and "Allow: /api/check" not in robots
     sitemap = api.get("/sitemap-pages.xml").text
-    for loc in ("https://countries.example/</loc>", "/privacy</loc>", "/accessibility</loc>",
-                "/terms</loc>", "/glossary</loc>"):
+    for loc in ("https://countries.example/</loc>", "/privacy</loc>", "/small-print</loc>",
+                "/use-it</loc>", "/glossary</loc>"):
         assert loc in sitemap
+    for loc in ("/accessibility</loc>", "/terms</loc>", "/press</loc>"):  # moved (decision 48)
+        assert loc not in sitemap
     home = api.get("/").text
     # the family's link card, in Record blue (the kit's head partial)
     assert '<meta property="og:image" content="https://wherecountriesstand.com/family/card.png">' in home
@@ -675,27 +677,36 @@ def test_the_home_page_says_what_the_site_is_and_who_publishes_it(indexed, monke
     assert graph["WebSite"]["url"] == "https://wherecountriesstand.com/" and graph["WebSite"]["inLanguage"] == "en-GB"
     assert graph["WebSite"]["publisher"] == {"@id": "https://wheretheystand.uk/#org"}
     assert graph["Organization"] == {"@type": "Organization", "@id": "https://wheretheystand.uk/#org",
-                                     "name": "Where They Stand", "url": "https://wheretheystand.uk/"}
+                                     "name": "Where They Stand", "url": "https://wheretheystand.uk/",
+                                     "founder": {"@id": "https://wheretheystand.uk/about#rob-mitchell"}}
+    # the maker, as the site's creator (kit 2.8.0)
+    assert graph["Person"]["name"] == "Rob Mitchell"
+    assert graph["WebSite"]["creator"] == {"@id": "https://wheretheystand.uk/about#rob-mitchell"}
     assert not {"potentialAction", "mainEntity"} & set(graph["WebSite"])
 
 
 def test_beta_notice_links_to_the_report_form(indexed):  # noqa: F811
-    """The phase banner, in the same words on every Where They Stand site (the owner, 5 December 2026): the tag
-    "Beta", a space, "This site is still being improved." and the link "Report a problem"."""
+    """The phase tag beside the site's name (the family kit's phase.html, kit 2.8.0; the owner, 5 December 2026): the
+    word "Beta", linking to the report form, with the whole of the family's banner for a screen reader, "Beta. This
+    site is still being improved. Report a problem". The strip under the header is gone. The report form's
+    introduction starts with the sentence, so a sighted reader meets it too."""
     api, _ = make(indexed, FakeClient())
-    for page in ("/", "/about", "/corrections", "/privacy", "/accessibility", "/votes", "/topics", "/countries",
+    for page in ("/", "/about", "/corrections", "/privacy", "/small-print", "/votes", "/topics", "/countries",
                  "/missing"):
-        text = " ".join(api.get(page).text.split())
-        assert ('<aside class="wts-phase" aria-label="Beta notice"> <div class="wts-wrap"> <p><strong '
-                'class="wts-phase__tag">Beta</strong> This site is still being improved. '
-                '<a href="/corrections#report">Report a problem</a></p>') in text, page
+        text = " ".join(re.sub(r"<!--.*?-->", "", api.get(page).text, flags=re.S).split())
+        assert ('<a class="wts-masthead__name" href="/">Where Countries Stand</a> <a class="wts-phase-tag" '
+                'href="/corrections#report"><span class="wts-phase-tag__word">Beta</span><span '
+                'class="wts-visually-hidden">. This site is still being improved. Report a problem</span></a>') \
+            in text, page
+        assert 'class="wts-phase"' not in text and "Beta notice" not in text, page
         assert "Alpha" not in text and "alpha" not in text.replace("ISO 3166 alpha-3", ""), page
-    assert 'id="report"' in api.get("/corrections").text
+    corrections = " ".join(api.get("/corrections").text.split())
+    assert '<form class="report" id="report"> <p class="report__intro">This site is still being improved.' in corrections
     assert "<noscript>" in api.get("/").text
 
 
 PAGES = ("/", "/about", "/methodology", "/corrections", "/named", "/privacy",
-         "/accessibility", "/terms", "/glossary", "/press", "/status", "/missing")
+         "/small-print", "/glossary", "/use-it", "/status", "/missing")
 # The family kit's short form in every footer (kit 2.5.0), and the full line on the About page (family GLOSSARY,
 # "Independence")
 INDEPENDENCE = "Independent. Not affiliated with the United Nations, and does not use the UN’s name or emblem."
@@ -717,9 +728,11 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         assert INDEPENDENCE in " ".join(footer.split()), page                                # the footer's notices
         assert INDEPENDENCE_IN_FULL not in " ".join(footer.split()), page
         # the licence led by the permission to use it ("Use and quote", the owner, 5 December 2026)
-        assert ("Quote it, share it, use it in your reporting: just say where it came from. The code is under "
-                "AGPL-3.0 and the briefings under CC BY-NC 4.0. Quotations from the UN’s records are © United "
-                "Nations.") in " ".join(footer.split()), page
+        # and the briefings under CC BY 4.0 (decision 49)
+        assert ("Quote it, share it, use it: just say where it came from. The code is under AGPL-3.0 and the "
+                'briefings under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Quotations '
+                "from the UN’s records are © United Nations.") in " ".join(footer.split()), page
+        assert "BY-NC" not in footer, page
         assert '<a class="wts-skip" href="#main">Skip to main content</a>' in text, page
         assert 'aria-label="Main"' in text and 'aria-label="About this site"' in footer, page
         assert "Where They Stand is applying to register as a charity in England and Wales." in text, page
@@ -727,14 +740,19 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
         # owner's privacy audit of 2 December 2026, but never the address)
         assert "the charity Where They Stand" not in text and "gmail.com" not in text.lower(), page
         assert '<a href="https://github.com/rj-mitchell/wherecountriesstand">Source code</a>' in text, page
-        # the family's footer links, in the family's order, and no more than six (family GLOSSARY, "Footer links")
+        # the family's footer links, in the family's order (family GLOSSARY, "Footer links", kit 2.8.0), then the
+        # maker's credit
         links = footer[footer.index('<nav aria-label="About this site">'):]
         links = re.findall(r'href="([^"]+)"', links[:links.index("</nav>")])
-        assert links == ["/about", "/methodology", "/corrections", "/accessibility", "/privacy",
+        assert links == ["/about", "/methodology", "/use-it", "/corrections", "/privacy", "/small-print", "/status",
                          "https://github.com/rj-mitchell/wherecountriesstand"], page
+        assert '<p class="wts-foot__maker">Made by <a href="https://wheretheystand.uk/about#rob-mitchell">Rob ' \
+               'Mitchell</a></p>' in footer, page
+        # the hello in the page's source (decision 48)
+        assert "<!-- Hello. You’re reading the source of Where Countries Stand." in text, page
         # the menu, in the family kit's header (decision 34): the main tasks first and About last. Methodology is in
         # the footer (above) and the glossary is linked from About (the test below)
-        assert '<header class="wts-masthead">' in text and '<aside class="wts-phase"' in text, page
+        assert '<header class="wts-masthead">' in text and '<a class="wts-phase-tag"' in text, page
         sections = text[text.index('<nav class="sections wts-nav"'):]
         assert re.findall(r'href="([^"]+)"', sections[:sections.index("</nav>")]) == \
             ["/", "/topics", "/countries", "/votes", "/about"], page
@@ -745,7 +763,7 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
 def test_pages_left_out_of_the_footer_are_linked_from_about(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     about = api.get("/about").text
-    for page in ("/named", "/terms", "/press", "/status", "/glossary"):
+    for page in ("/named", "/use-it", "/status", "/glossary"):
         assert f'<a href="{page}">' in about[about.index("<main"):], page
 
 
@@ -858,19 +876,26 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
     assert "<url><loc>https://countries.example/methodology</loc></url>" in api.get("/sitemap-pages.xml").text
     about = api.get("/about").text
     main = about[about.index("<main"):about.index("</main>")]
-    # the old anchors on About, which others may link to, are kept beside links to the new page
+    # the old anchors on About, which others may link to, are kept, and About links each part of the methodology
     for anchor, link in (("ai-briefings", "/methodology#ai-briefings"), ("how", "/methodology"),
                          ("record", "/methodology#record"), ("impartiality", "/methodology#impartiality")):
-        at = main.index(f'id="{anchor}"')
-        assert f'<a href="{link}">' in main[at:at + 400], anchor
-    assert 'id="given"' in main and 'id="checked"' in main
-    assert "<h2>In the family</h2>" in main and "Briefings are written by AI" in main
-    # the family's words (GLOSSARY): the page is named for its footer link, the full independence line, who runs it
+        assert f'id="{anchor}"' in main and f'<a href="{link}"' in main, anchor
+    assert 'id="given"' in main and 'id="checked"' in main and 'id="licences"' in main
+    assert "Briefings are written by AI" in main
+    # the family's words (GLOSSARY, "About pages"): the page is named for its footer link, opens with what the site is
+    # for, the full independence line, who runs it with the charity's status, the family, the code and mistakes
     assert "<h1>About</h1>" in main and INDEPENDENCE_IN_FULL in " ".join(main.split())
-    running = " ".join(re.sub(r"<[^>]+>", "", main[main.index('<h2 id="running">Running the site</h2>'):]).split())
-    assert ("Where Countries Stand is a Where They Stand project. Where They Stand is applying to register as a "
-            "charity in England and Wales (wheretheystand.uk). Until it is registered, the site is run by its "
-            "founder, Rob Mitchell; once it is registered, the charity will run it.") in running
+    assert main.index('<p class="wts-lede">') < main.index("<h2")
+    words = " ".join(re.sub(r"<[^>]+>", "", main).split())
+    assert ("Where They Stand is applying to register as a charity in England and Wales; until it is registered, the "
+            "site is run by its founder, Rob Mitchell, and once it is registered, the charity will run it.") in words
+    for link in ("https://wheretheystand.uk/about#rob-mitchell", "https://wheretheystand.uk/",
+                 "https://wheretheystand.uk/about", "https://wheretheystand.uk/donate",
+                 "https://github.com/rj-mitchell/wherecountriesstand", "https://wherempsstand.com/",
+                 "https://wherelivesstand.com/"):
+        assert f'<a href="{link}">' in main, link
+    for shared in ("Running the site", "In the family", "More about the site", "Who runs it"):
+        assert f">{shared}</h2>" not in main, shared
     assert '<a href="/named">If you’re named on this site</a>' in main
     corrections = api.get("/corrections").text
     assert '<a href="/named">If you’re named on this site</a>' in corrections[corrections.index("<main"):]
@@ -931,26 +956,34 @@ def test_status_keeps_the_backups_private(indexed):  # noqa: F811
     assert st.json()["last_update"]["ok"] is True and "secret detail" not in st.text and "backups" not in st.text
 
 
-def test_the_press_page(indexed):  # noqa: F811
-    """Contact, how to cite a briefing and a record, the site in brief, and logo files that are really there."""
+def test_the_use_it_page(indexed):  # noqa: F811
+    """The page for anyone who wants to quote, cite or reuse the site (family GLOSSARY, "Use it"; decision 48): it
+    opens with the owner's paragraph, then how to cite a briefing and a record, contact, the site in brief, and logo
+    files that are really there. Briefings are CC BY 4.0 (decision 49), with nothing said against republishing them."""
     import re
 
     api, _ = make(indexed, FakeClient())
-    text = api.get("/press").text
+    text = api.get("/use-it").text
+    assert "<title>Use it | Where Countries Stand</title>" in text
     main = " ".join(text[text.index("<main"):text.index("</main>")].split())
+    assert main.startswith('<main class="columns prose" id="main"> <h1>Use it</h1> <p class="wts-lede">Use it. Quote '
+                           "it, cite it, screenshot it and share it, in print, on air or online, commercial newsroom or "
+                           "not. That’s what it’s for. Just say where it came from: credit Where Countries Stand and "
+                           "link to the page.</p>")
+    assert "doesn’t allow" not in main and "BY-NC" not in main and "non-commercial" not in main
     assert "mailto:admin@wherecountriesstand.com" in main and INDEPENDENCE_IN_FULL.replace("'", "’") in main
-    assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY-NC 4.0" in text
+    assert "https://wherecountriesstand.com/b/[code]" in text and "S/PV.[number]" in text and "CC BY 4.0." in text
     # what the record covers, written in by the server as on the home page, so it reads without a script; the
     # page's own words ("from 1992") where the record can't be read
     assert 'id="coverage"' in text and "<dt>Security Council debates</dt><dd>2023 to 1 March 2023</dd>" in text
-    assert "from 1992" in (SITE / "press.html").read_text()
+    assert "from 1992" in (SITE / "use-it.html").read_text()
     # the same five sources as the home page's list, in its order, and the mark called a mark
     listed = lambda page: re.findall(r"<dt>([^<]+)</dt>", page[page.index('id="coverage"'):])[:5]  # noqa: E731
     assert listed(text) == listed(api.get("/").text) == ["General Debate", "General Assembly debates",
                                                          "Security Council debates", "General Assembly votes",
                                                          "Security Council votes"]
     assert '<a href="/icon.svg">Mark (SVG)</a>' in main and "Logo (SVG)" not in main
-    assert "[c.gd, c.ga, c.sc, c.votes, c.council_votes]" in (SITE / "press.js").read_text()
+    assert "[c.gd, c.ga, c.sc, c.votes, c.council_votes]" in (SITE / "use-it.js").read_text()
     files = re.findall(r'href="(/(?:family/)?[\w-]+\.(?:svg|png))"', main)
     assert {"/icon.svg", "/family/icon.svg", "/family/icon-512.png", "/family/card.png"} <= set(files)
     for f in files:
@@ -963,7 +996,7 @@ def test_the_status_page_reads_without_javascript(indexed):  # noqa: F811
     noscript = text[text.index("<noscript>"):text.index("</noscript>")]
     assert '<a href="/api/status">/api/status</a>' in noscript
     assert '<script src="/status.js?v=' in text and 'id="status-live"' in text
-    assert "/status</loc>" in api.get("/sitemap-pages.xml").text and "/press</loc>" in api.get("/sitemap-pages.xml").text
+    assert "/status</loc>" in api.get("/sitemap-pages.xml").text and "/use-it</loc>" in api.get("/sitemap-pages.xml").text
 
 
 def test_the_home_page_carries_the_records_dates_without_a_script(indexed):  # noqa: F811
@@ -1009,7 +1042,40 @@ def test_each_example_question_asks_what_it_says():
 
 def test_the_zoom_the_accessibility_statement_claims_is_checked():
     """400% zoom, as the family's other sites claim, backed by scripts/a11y.mjs's check at 320 pixels wide."""
-    page = " ".join((SITE / "accessibility.html").read_text().split())
+    page = " ".join((SITE / "small-print.html").read_text().split())
     assert "Text can be enlarged to 400% without loss of content or sideways scrolling" in page and "200%" not in page
     script = (SITE.parents[1] / "scripts" / "a11y.mjs").read_text()
     assert "viewport: { width: 320, height: 800 }" in script and "`320px ${path}: the page scrolls sideways" in script
+
+
+def test_briefings_are_under_cc_by_on_every_page(indexed):  # noqa: F811
+    """Briefings moved from CC BY-NC 4.0 to CC BY 4.0 on 5 December 2026 (decision 49): no page offers them under the
+    old licence or says they may not be sold or republished for profit. The small print says the change covers
+    every briefing, and that quotations from the UN's records keep the UN's own terms."""
+    api, _ = make(indexed, FakeClient())
+    for page in PAGES:
+        text = " ".join(api.get(page).text.split())
+        assert "by-nc" not in text.lower() or page == "/small-print", page
+        assert "for profit" not in text and "NonCommercial" not in text, page
+    small = " ".join(api.get("/small-print").text.split())
+    assert "Creative Commons Attribution 4.0 International licence (CC BY 4.0)" in small
+    assert "This covers every briefing, including those written before 5 December 2026" in small
+    assert "Quotations from the UN’s verbatim records, and the UN’s voting data, are © United Nations." in small
+    assert "To the extent the law allows, Where They Stand is not liable for any loss arising from use of, or " \
+           "reliance on, the site or its briefings." in small
+    for section in ('id="terms"', 'id="reuse"', 'id="accessibility"', '<a href="/status">Status</a>'):
+        assert section in small, section
+
+
+def test_the_report_form_thanks_the_reader_and_the_tab_says_how_far_a_briefing_has_got():
+    """The thank-you after a report (decision 48: every report is read by a person, docs/OPERATIONS.md), the empty
+    corrections log, and the tab's title while a briefing is written (app.js)."""
+    script = (SITE / "corrections.js").read_text()
+    assert ('"Thank you. We have your report. Every report is read by a person, and spotting mistakes is how the '
+            'record stays right."') in script
+    assert "Nothing yet. When we put something right, it’s listed here with the date." in \
+        (SITE / "corrections.html").read_text()
+    app = (SITE / "app.js").read_text()
+    for words in ('tabSays("Searching the record…")', 'tabSays("Writing…")', '"✓ Briefing ready" + SITE_TITLE',
+                  'const SITE_TITLE = " | Where Countries Stand";'):
+        assert words in app, words
