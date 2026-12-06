@@ -1297,7 +1297,7 @@ and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OP
 ## 51. Complaints, security.txt, the secret scan, restores and the measurement test
 
 The charity's privacy plan of December 2026, Part C, items 4 to 9 (5 December 2026), as Where MPs Stand's
-decision 66 did them there.
+decision 71 did them there.
 
 Complaints. The report form on the corrections page gains the family glossary's choice "A complaint about how we
 handle your information", after "Remove a private person's details" and before "Something else", with its hint
@@ -1351,7 +1351,7 @@ tidy's lines.
 ## 52. The operations mailbox's address, and how long a closed report is kept
 
 The owner, 6 December 2026, after reading the report on the privacy plan (decision 51), as Where MPs Stand's
-decision 67 did there.
+decision 72 did there.
 
 The address. The charity's operations mailbox is at Gmail, and its address is no longer in this repository, which
 is public. Here it was in one kind of place only: the records of the two letters of November 2026 under
