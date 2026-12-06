@@ -181,7 +181,7 @@ class ReportBody(BaseModel):
     # description". A statement in someone's own words has its own form (StatementBody). "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
     # "takedown" is a request to remove a private person's details, which comes first; "data-protection" is a
-    # complaint about how the site handles the sender's information (wcs.replies.COMPLAINT; decision 46).
+    # complaint about how the site handles the sender's information (wcs.replies.COMPLAINT; decision 51).
     kind: Literal["error", "unfair", "problem", "takedown", "data-protection", "other"] = "error"
     page: str = Field(default="", max_length=300)
     message: str = Field(min_length=5, max_length=4000)
@@ -922,7 +922,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         status_code, answer = check(authorization)
         if status_code == 200 and isinstance(answer.get("waiting"), dict):
             # how many of the open reports are complaints about how information is handled, which the law says
-            # are acknowledged within 30 days: a count, as the rest are (decision 46; the owner's alert reads it)
+            # are acknowledged within 30 days: a count, as the rest are (decision 51; the owner's alert reads it)
             answer["waiting"]["complaints"] = open_complaints(replies)
         return JSONResponse(answer, status_code=status_code)
 

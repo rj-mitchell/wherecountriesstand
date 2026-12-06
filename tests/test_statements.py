@@ -458,7 +458,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     for value, label in (("error", "An error"), ("unfair", "An unfair description"),
                          ("statement", "A statement in your own words"),
                          ("takedown", "Remove a private person’s details"),
-                         ("data-protection", "A complaint about how we handle your information"),  # decision 46
+                         ("data-protection", "A complaint about how we handle your information"),  # decision 51
                          ("other", "Something else")):
         assert re.search(rf'name="kind" value="{value}"( checked)?> {label}</label>', corrections), value
     # the family's words for the page, its form and its log (GLOSSARY, "The Corrections page")
@@ -476,7 +476,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
 
 def test_reports_take_the_routes_and_the_old_kind(indexed):  # noqa: F811
     api, state = make(indexed, FakeClient(), requests_per_minute=1000)
-    # (and, from decision 46, "data-protection": a complaint about how the site handles the sender's information)
+    # (and, from decision 51, "data-protection": a complaint about how the site handles the sender's information)
     for kind in ("error", "unfair", "problem", "takedown", "data-protection", "other"):
         assert api.post("/api/report", json={"kind": kind, "message": "A group label is wrong."}).status_code == 200
     assert api.post("/api/report", json={"kind": "statement", "message": "Words."}).status_code == 422

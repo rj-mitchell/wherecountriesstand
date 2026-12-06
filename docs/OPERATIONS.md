@@ -326,7 +326,7 @@ request to remove a private person's details comes first. Log each decision and 
 legal liability goes straight to the trustees.
 
 One choice on the form is "A complaint about how we handle your information"
-([decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)). It is a
+([decision 51](DECISIONS.md#51-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)). It is a
 report of the kind `data-protection`, and the law gives it a timetable of its own (Data Protection Act 2018, section
 164A): acknowledge it within 30 days of the day it arrived, keep the person told of progress, and tell them the
 outcome. `wcs reports` says so under each one that is open ("A complaint about how information is handled
@@ -443,7 +443,7 @@ wcs tidy                          # the nightly housekeeping
 3. does the right of reply's housekeeping (above);
 4. deletes what was written in a report closed more than six years ago, with the private note and the page or
    briefing it was about (`src/wcs/old_reports.py`;
-   [decision 47](DECISIONS.md#47-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
+   [decision 52](DECISIONS.md#52-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
    report's day, its kind and any public note stay, since the corrections log is made of them, and a report still
    open is never touched. Its line is "Reports: 0 closed more than 6 years ago had what was written in them
    deleted.";

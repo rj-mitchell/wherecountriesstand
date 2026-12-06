@@ -55,7 +55,7 @@ _COUNTRY = re.compile(r"^[A-Z]{3}$")
 RECORD = "record:"
 # A complaint about how the site handles someone's information: a report of a kind of its own, so that it can be
 # counted apart and acknowledged within the 30 days the law gives (Data Protection Act 2018, section 164A; the
-# family glossary, "The Corrections page"; decision 46). "unfair" is the route for an unfair description and
+# family glossary, "The Corrections page"; decision 51). "unfair" is the route for an unfair description and
 # "takedown" a request to remove something: neither is this.
 COMPLAINT = "data-protection"
 # what the owner's listing says under such a report (`wcs reports`)
@@ -78,7 +78,7 @@ REPLY_RULES = ReplyRules(
     # impartiality policy, section 7.1): "An error" and "An unfair description". "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
     # "takedown" is a request to remove something about a person, listed first for the owner. COMPLAINT,
-    # "data-protection", is a complaint about how the site handles the sender's information (decision 46).
+    # "data-protection", is a complaint about how the site handles the sender's information (decision 51).
     report_kinds={"error": "error", "unfair": "unfair", "problem": "problem", "takedown": replies.TAKEDOWN,
                   COMPLAINT: COMPLAINT, "other": "other"},
     report_kind_required=True,

@@ -188,7 +188,7 @@ since, a statement withdrawn, declined or removed since (and its confirming addr
 and a question kept off the corrections page since (`wcs withdraw --hide-question`, `wcs hide-question`), which the
 backup would list again. The site keeps a record of erasures for this, `erased.jsonl`, beside the database in the
 data folder: numbers and times only, never a name, an address or a question (`src/wcs/erased.py`;
-[decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)).
+[decision 51](DECISIONS.md#51-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)).
 `wcs restore` brings the record up to date from the database it is about to replace, and the site erases again
 whatever the record names when it starts, so the commands above are enough. To do it at once and see what was put
 back:

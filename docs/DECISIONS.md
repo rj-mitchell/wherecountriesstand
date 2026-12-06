@@ -1294,7 +1294,7 @@ flag alone: the corrections page then lists the briefing as "Question not shown"
 they were. It is refused for a briefing that is not withdrawn, where `wcs withdraw --hide-question` is the command,
 and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OPERATIONS.md says how.
 
-## 46. Complaints, security.txt, the secret scan, restores and the measurement test
+## 51. Complaints, security.txt, the secret scan, restores and the measurement test
 
 The charity's privacy plan of December 2026, Part C, items 4 to 9 (5 December 2026), as Where MPs Stand's
 decision 66 did them there.
@@ -1348,9 +1348,9 @@ Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py`
 `tests/test_statements.py`, `tests/test_parity.py` and `tests/test_import.py` where they name the kinds or the
 tidy's lines.
 
-## 47. The operations mailbox's address, and how long a closed report is kept
+## 52. The operations mailbox's address, and how long a closed report is kept
 
-The owner, 6 December 2026, after reading the report on the privacy plan (decision 46), as Where MPs Stand's
+The owner, 6 December 2026, after reading the report on the privacy plan (decision 51), as Where MPs Stand's
 decision 67 did there.
 
 The address. The charity's operations mailbox is at Gmail, and its address is no longer in this repository, which
