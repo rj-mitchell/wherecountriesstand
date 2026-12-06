@@ -668,7 +668,8 @@ def test_the_home_page_says_what_the_site_is_and_who_publishes_it(indexed, monke
     home = make(indexed, FakeClient())[0].get("/").text
     title = re.search(r"<title>(.*?)</title>", home)[1]
     assert title.startswith("Where Countries Stand: ") and len(title) > 40
-    # one heading of the first rank, in the site's words; the reader's question, when there is one, is under it
+    # one heading of the first rank, in the site's words; the reader's question, when there is one, takes its place
+    # (app.js makes the question's heading an h1 then: decision 54), so the page as served has one, never an empty one
     assert re.findall(r"<h1[ >]", home) == ["<h1 "] and '<h2 id="question"></h2>' in home
     # who publishes it: the family kit's publisher.html, on every page (kit 2.5.0)
     blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)
@@ -706,7 +707,7 @@ def test_beta_notice_links_to_the_report_form(indexed):  # noqa: F811
 
 
 PAGES = ("/", "/about", "/methodology", "/corrections", "/named", "/privacy",
-         "/small-print", "/glossary", "/use-it", "/status", "/missing")
+         "/small-print", "/glossary", "/use-it", "/status", "/data", "/missing")
 # The family kit's short form in every footer (kit 2.5.0), and the full line on the About page (family GLOSSARY,
 # "Independence")
 INDEPENDENCE = "Independent. Not affiliated with the United Nations, and does not use the UN’s name or emblem."
@@ -763,8 +764,42 @@ def test_every_page_carries_the_family_binding_and_the_standard_furniture(indexe
 def test_pages_left_out_of_the_footer_are_linked_from_about(indexed):  # noqa: F811
     api, _ = make(indexed, FakeClient())
     about = api.get("/about").text
-    for page in ("/named", "/use-it", "/status", "/glossary"):
+    for page in ("/named", "/use-it", "/status", "/glossary", "/data"):
         assert f'<a href="{page}">' in about[about.index("<main"):], page
+
+
+def test_data_and_api_says_what_each_read_only_address_returns(indexed):  # noqa: F811
+    """A short page at /data (the owner, 6 December 2026; decision 54): each public, read-only address the pages use,
+    an example, the licence and "please be gentle"; linked from About and Use it, not the footer, and in the sitemap.
+    Each address it names answers here with JSON, and robots.txt lets crawlers read the free ones."""
+    api, _ = make(indexed, FakeClient())
+    r = api.get("/data")
+    assert r.status_code == 200
+    page = r.text
+    main = page[page.index("<main"):page.index("</main>")]
+    assert re.findall(r"<h1[ >].*?</h1>", main) == ["<h1>Data and API</h1>"]
+    for address in ("/api/meta", "/api/countries", "/api/groups", "/api/corrections", "/api/status"):
+        assert f"<dt><code>{address}</code></dt>" in main, address
+        assert api.get(address).headers["content-type"].startswith("application/json"), address
+        assert f"Allow: {address}\n" in api.get("/robots.txt").text, address
+    assert "<dt><code>/api/briefings/</code> and a briefing’s code</dt>" in main
+    assert "<dt><code>/api/statements?country=KEN</code></dt>" in main
+    assert "curl https://wherecountriesstand.com/api/countries" in main
+    assert '{"code": "AFG", "name": "Afghanistan", "kind": "member_state"}' in main
+    # the licence as the small print words it: the site's own text CC BY 4.0, the UN's record under the UN's terms
+    words = " ".join(re.sub(r"<[^>]+>", " ", main).split())
+    assert "are under CC BY 4.0" in words and "is © United Nations and isn’t ours to license" in words
+    assert "(non-commercial use, with attribution)" in words
+    assert '<h2 id="gentle">Please be gentle</h2>' in main
+    assert "'" not in words  # curly apostrophes only
+    # linked from About and Use it, not from the footer (the family glossary, "Footer links")
+    assert '<a href="/data">Data and API</a>' in api.get("/use-it").text
+    footer = page[page.index("<footer>"):]
+    assert 'href="/data"' not in footer
+    assert re.search(r"<loc>[^<]*/data</loc>", api.get("/sitemap-pages.xml").text)
+    # Where MPs Stand's address for its API page is sent here
+    moved = api.get("/developers", follow_redirects=False)
+    assert (moved.status_code, moved.headers["location"]) == (301, "/data")
 
 
 def test_the_current_page_is_marked_in_the_navigation(indexed):  # noqa: F811
@@ -817,14 +852,18 @@ def test_the_family_kit_copy_matches_its_version_file():
 
 
 def test_a_saved_briefing_comes_first_on_its_own_page():
-    """On /b/<id> the script moves the briefing above the question box, under the page's heading, which becomes the
-    briefing's title, as on Where MPs Stand and Where Councils Stand. A topic briefing is labelled with its topic.
-    scripts/a11y.mjs opens saved briefings in a browser."""
+    """On /b/<id> the script moves the briefing above the question box, as on Where MPs Stand and Where Councils
+    Stand. Its question is the page's one h1 (decision 54), and the home page's display heading is not shown; while it
+    is opened, its title is. A topic briefing is labelled with its topic. scripts/a11y.mjs opens saved briefings in a
+    browser and checks the headings."""
     script = (SITE / "app.js").read_text()
     assert 'if (shared) { savedFirst(); openSaved(shared[1]); return; }' in script
     assert '$("lede").after($("result"));' in script
-    assert 'if (document.body.classList.contains("saved-first")) $("lede").textContent = ' \
-        '`Briefing from UN records, ${fmtDate(iso)}`;' in script
+    assert 'questionHeading().textContent = question || "Briefing from UN records";' in script
+    assert 'const h1 = el("h1", { id: "question" });' in script and "h.replaceWith(h1);" in script
+    assert '$("lede").textContent' not in script
+    css = (SITE / "styles.css").read_text()
+    assert ".showing-result :is(#lede, .wts-lede, #proof, .home-live, .home-top__line) { display: none; }" in css
     assert 'if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, ' \
         'b.topic.title), ":");' in script
     assert '$("asked").replaceChildren("A reader asked:");' in script  # put back for the next question

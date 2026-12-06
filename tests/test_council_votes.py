@@ -431,6 +431,27 @@ def test_the_sites_voice_is_neutral_and_compares_no_one(site):
         assert not NO_COMPARISON.search(text), (path, NO_COMPARISON.search(text))
 
 
+def jumps(page: str) -> list[tuple[str, str]]:
+    nav = re.search(r'<nav class="country-jump" aria-label="On this page"><ul>(.*?)</ul></nav>', page)
+    return re.findall(r'<li><a href="#([a-z-]+)">([^<]+)</a></li>', nav[1]) if nav else []
+
+
+def test_a_country_page_opens_with_what_is_on_it(site):
+    """"On this page", near the top, as the index has it (the owner, 6 December 2026; decision 54): each main section
+    the page has, by name only (decision 29: counts, never shares), each to a heading on the page."""
+    usa = site.get("/countries/usa").text
+    assert jumps(usa) == [("statements", "Statements"), ("votes", "General Assembly votes"),
+                          ("council-votes", "Security Council votes"), ("council-not-adopted", "Vetoes")]
+    assert usa.index('aria-label="On this page"') < usa.index('class="vote-layout"')
+    for anchor, _ in jumps(usa):
+        assert f' id="{anchor}"' in usa
+    # an elected member's drafts are not vetoes
+    assert jumps(site.get("/countries/dza").text)[-1] == ("council-not-adopted", "Drafts it voted against")
+    # one with nothing but its statements has no contents: one link would be no help
+    assert jumps(site.get("/countries/vat").text) == []
+    assert 'class="country-jump"' not in site.get("/countries/vat").text
+
+
 def test_country_pages_have_their_council_votes(site):
     page = site.get("/countries/usa").text
     section = page[page.index('id="council-votes"'):page.index("All the Council’s votes")]

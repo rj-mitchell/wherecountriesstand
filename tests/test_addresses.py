@@ -136,7 +136,8 @@ def test_an_old_link_to_a_section_of_a_page_lands_on_it():
         assert f'id="{section}"' in (SITE_DIR / f"{page}.html").read_text(encoding="utf-8"), (page, section)
 
 
-MOVED = {"/press": "/use-it", "/terms": "/small-print", "/accessibility": "/small-print#accessibility"}
+MOVED = {"/press": "/use-it", "/terms": "/small-print", "/accessibility": "/small-print#accessibility",
+         "/developers": "/data"}
 
 
 @pytest.mark.parametrize("old, new", MOVED.items())

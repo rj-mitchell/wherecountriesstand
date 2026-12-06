@@ -556,12 +556,16 @@ class CountryPages:
                  "Turkey or North Korea: the UN’s names and the other names the record uses are both found.</p>"
                  "</div>",
                  '<ul class="country-list" data-filtered>' + "".join(item(x) for x in current) + "</ul>"]
-        parts.append('<h2 id="regions">By region</h2>'
+        # the filter box narrows these too, and hides a region with no match, and the whole of "By region" when
+        # nothing matches (the owner, 6 December 2026: countries.js)
+        parts.append('<div class="country-regions" id="country-regions"><h2 id="regions">By region</h2>'
                      '<p>The same countries by their region in the UN’s M49 standard of country names and areas.</p>')
         for key, name in regions:
             here = [x for x in current if x.country.region and REGIONS.get(x.country.region) == key]
-            parts.append(f'<h3 id="region-{key.split(":")[1]}">{e(name)}</h3>'
-                         f'<ul class="country-list">' + "".join(item(x) for x in here) + "</ul>")
+            parts.append(f'<div class="country-region"><h3 id="region-{key.split(":")[1]}">{e(name)}</h3>'
+                         '<ul class="country-list" data-filtered="region">' + "".join(item(x) for x in here)
+                         + "</ul></div>")
+        parts.append("</div>")
         parts.append('<h2 id="former">Former Member States</h2>'
                      "<p>States that were Member States of the United Nations, with the years of their membership "
                      "under that name. Each page gives its record up to its last day.</p>"
@@ -802,6 +806,9 @@ class CountryPages:
 
     # The Security Council's votes (decision 30)
 
+    VETOED = "Drafts not adopted owing to its negative vote"
+    VOTED_AGAINST = "Drafts not adopted that it voted against"
+
     def council_cast(self, x: Entity) -> list[tuple[CouncilVote, str]]:
         end = x.last_day or self.today()
         return [(v, how) for v, how in self.council.cast(x.code) if v.on <= end]
@@ -867,13 +874,13 @@ class CountryPages:
             parts.append("<p>The site holds no vote of its on the Council since the voting data begins.</p>")
         if permanent:
             vetoed = [v for v in self.council.vetoed(x.code) if not period or v.on >= period.until]
-            title = "Drafts not adopted owing to its negative vote"
+            title = self.VETOED
             intro = ("<p>Drafts that were not adopted, owing to the negative vote of a permanent member of the Council "
                      "(commonly called a veto), where it voted against, newest first. Those from before the site’s "
                      "Council records begin are as the UN Dag Hammarskjöld Library’s list of vetoes gives them.</p>")
         else:
             vetoed = [v for v, how in cast if not v.adopted and how == "N"]
-            title = "Drafts not adopted that it voted against"
+            title = self.VOTED_AGAINST
             intro = "<p>Drafts the Council did not adopt where it voted against, newest first.</p>"
         if vetoed:
             parts.append(f'<h3 id="council-not-adopted">{title}</h3>{intro}<ul class="vote-index">' + "".join(
@@ -1018,6 +1025,26 @@ class CountryPages:
                 f'<li><a href="/corrections?kind=error&amp;page={page}#report">Tell us what is wrong</a></li>'
                 "</ul></aside>")
 
+    def _contents(self, statements: str, votes: str, explanations: str, council: str, period: str, topics: str,
+                  published: str) -> str:
+        """"On this page", near the top, as the index has it (the owner, 6 December 2026; decision 54): a link to
+        each of the page's main sections that it has, the votes only where there are votes to list. Names only:
+        no counts or shares in the links (decision 29)."""
+        rows = [("statements", "Statements", bool(statements)),
+                ("votes", "General Assembly votes", 'class="vote-totals' in votes),
+                ("explanations", "Explanations of vote", bool(explanations)),
+                ("council-votes", "Security Council votes", bool(council)),
+                ("council-not-adopted", "Vetoes", f">{self.VETOED}</h3>" in council),
+                ("council-not-adopted", "Drafts it voted against", f">{self.VOTED_AGAINST}</h3>" in council),
+                ("period-head", "China’s seat, 1945 to 1971", bool(period)),
+                ("topics", "Topic briefings", bool(topics)),
+                ("right-of-reply", "In their own words", bool(published))]
+        shown = [(anchor, words) for anchor, words, here in rows if here]
+        if len(shown) < 2:
+            return ""
+        return ('<nav class="country-jump" aria-label="On this page"><ul>'
+                + "".join(f'<li><a href="#{anchor}">{e(words)}</a></li>' for anchor, words in shown) + "</ul></nav>")
+
     def description(self, x: Entity) -> str:
         if x.votes:
             what = "its groups, its latest statements and its recorded votes in the General Assembly"
@@ -1057,20 +1084,23 @@ class CountryPages:
                      + "</dl>" if rows else "<p>The record holds no groups for it on this day.</p>")
                   + '<p class="vote-source">Groups as the site counts them on each date '
                   '(<a href="/methodology#record">the record</a>, on the methodology page).</p>')
+        statements, votes, explanations = self._statements(x), self._votes(x), self._explanations(x)
+        council, period, topics, published = self._council(x), self._period(x), self._topics(x), self._published(x)
         main = "".join([
             f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>',
             f"<h1>{e(x.name)}</h1>",
             *status,
+            self._contents(statements, votes, explanations, council, period, topics, published),
             '<div class="vote-layout"><div class="vote-main">',
             groups,
             self._form(x),
-            self._statements(x),
-            self._votes(x),
-            self._explanations(x),
-            self._council(x),
-            self._period(x),
-            self._topics(x),
-            self._published(x),
+            statements,
+            votes,
+            explanations,
+            council,
+            period,
+            topics,
+            published,
             self._sister(x),
             '<p class="vote-source">Written from the UN’s records and its voting data, with no AI. The UN’s names '
             "and status are used throughout.</p>",

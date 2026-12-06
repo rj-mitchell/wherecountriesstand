@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!--#include head-->
+  <title>Data and API | Where Countries Stand</title>
+  <meta name="description" content="The read-only JSON behind Where Countries Stand: what each address returns, an example, the licence, and where to get the UN’s record in bulk.">
+  <link rel="canonical" href="__SITE__/data">
+  <meta property="og:title" content="Data and API | Where Countries Stand">
+  <meta property="og:description" content="The read-only JSON behind Where Countries Stand: what each address returns, an example, the licence, and where to get the UN’s record in bulk.">
+  <meta property="og:url" content="__SITE__/data">
+</head>
+<body class="wts-base wts-headings wts-cloth--countries">
+  <!--#include header-->
+  <div class="page wts-wrap">
+
+    <main class="columns prose" id="main">
+      <!-- The owner's answer of 6 December 2026 (decision 54): a short page on the public, read-only JSON the site's
+           own pages use, linked from About and Use it, not the footer. /developers is sent here (MOVED_PAGES). -->
+      <h1>Data and API</h1>
+
+      <p class="wts-lede">The site’s own pages read a few JSON addresses, and you’re welcome to read them too. They’re
+        free, read-only and need no key or sign-up. None of them uses AI.</p>
+      <nav class="toc" aria-label="On this page">
+        <ul>
+          <li><a href="#addresses">The addresses</a></li>
+          <li><a href="#example">An example</a></li>
+          <li><a href="#licence">The licence</a></li>
+          <li><a href="#gentle">Please be gentle</a></li>
+          <li><a href="#bulk">The whole record</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="addresses">The addresses</h2>
+      <p>Each answers a plain <code>GET</code> with JSON. Dates are written as YYYY-MM-DD.</p>
+      <dl class="api-list">
+        <dt><code>/api/meta</code></dt>
+        <dd>What the record covers: for each source (<code>sc</code>, the Security Council’s debates; <code>gd</code>,
+          the General Debate; <code>ga</code>, the General Assembly’s other debates; <code>votes</code>, the Assembly’s
+          recorded votes; <code>council_votes</code>, the Security Council’s votes), its first and last date and how
+          many statements or votes it holds. Also whether briefings are being written, and the years a question
+          covers when it gives none.</dd>
+        <dt><code>/api/countries</code></dt>
+        <dd>Every Member State, non-member observer State and former Member State, by its code (ISO 3166 alpha-3,
+          or the site’s own for a former State), its name as the UN gives it, and its kind (<code>member_state</code>,
+          <code>observer_state</code> or <code>former_member_state</code>), in order of name. Each has a page at
+          <code>/countries/</code> and its code in lower case.</dd>
+        <dt><code>/api/groups</code></dt>
+        <dd>The groups a country can be counted in, each with its key and its name: regions, the UN’s regional
+          groups, the Security Council’s members, blocs such as the African Union or the Group of 77, and the World
+          Bank’s income groups.</dd>
+        <dt><code>/api/corrections</code></dt>
+        <dd>The public log of what has been put right, newest first, as the <a href="/corrections">Corrections</a>
+          page shows it: briefings withdrawn, with the reason, and the notes published after a report.</dd>
+        <dt><code>/api/status</code></dt>
+        <dd>How the site is doing, as the <a href="/status">Status</a> page shows it: when the record was last read
+          in and whether that went well, the latest record from each source, and whether new briefings are being
+          written or paused for now.</dd>
+        <dt><code>/api/briefings/</code> and a briefing’s code</dt>
+        <dd>A saved briefing, the code being the end of its address (<code>/b/</code> and the code): its question,
+          when it was written, and everything it was made of, in order (how the question was read, the sources found,
+          the text, and the checks). A briefing that has been withdrawn, or is hidden while a concern about it is
+          looked at, answers with a note instead.</dd>
+        <dt><code>/api/statements?country=KEN</code></dt>
+        <dd>Statements published under the right of reply that speak for a country, in their own words. With
+          <code>?page=</code> and a briefing’s address in place of <code>country</code>, those beside that briefing.
+          They’re never part of the record.</dd>
+      </dl>
+      <p>The vote pages and country pages are written straight from the record on the server, so they’re plain HTML
+        you can read without a script too: start from <a href="/votes">the General Assembly’s votes</a>,
+        <a href="/security-council-votes">the Security Council’s</a> or <a href="/countries">the countries</a>.</p>
+
+      <h2 id="example">An example</h2>
+      <p>Every country with a page, from a terminal:</p>
+      <pre class="api-example"><code>curl https://wherecountriesstand.com/api/countries</code></pre>
+      <p>which starts:</p>
+      <pre class="api-example"><code>[{"code": "AFG", "name": "Afghanistan", "kind": "member_state"},
+ {"code": "ALB", "name": "Albania", "kind": "member_state"},
+ …]</code></pre>
+
+      <h2 id="licence">The licence</h2>
+      <p>The site’s own words, the briefings included, are under
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: use them for anything, as long as you
+        credit Where Countries Stand and link to where they came from. What comes from the UN’s records, its
+        statements and its voting data, is © United Nations and isn’t ours to license: reuse it under the UN’s terms
+        (non-commercial use, with attribution), citing the document symbol. <a href="/small-print#reuse">The small
+        print</a> has the details, and <a href="/use-it">Use it</a> shows how to cite a briefing or the record.</p>
+
+      <h2 id="gentle">Please be gentle</h2>
+      <p>The site shares a server with its sister sites, paid for by its founder and by donations. So please make one
+        request at a time, keep what you get, and don’t ask again for the same thing within the hour: the record is
+        read in twice a day, so it doesn’t change faster than that. The addresses may change while the site is in
+        beta. If you’re building something on them, <a href="mailto:admin@wherecountriesstand.com">tell us</a>: we’d
+        love to know, and we can let you know if anything changes.</p>
+      <p>Asking questions (<code>/api/ask</code> and <code>/api/search</code>) is for the site’s own question box,
+        with limits for each visitor: please don’t script it.</p>
+
+      <h2 id="bulk">The whole record</h2>
+      <p>For whole datasets, go to the sources the site is built on rather than copying it page by page:</p>
+      <ul>
+        <li><a href="https://doi.org/10.7910/DVN/KGVSYH">UN Security Council Debates</a> (Schoenfeld and others) and
+          the <a href="https://doi.org/10.7910/DVN/0TJX8Y">UN General Debate Corpus</a> (Jankin, Baturo and Dasandi),
+          both in the public domain (CC0).</li>
+        <li>The UN Digital Library’s voting data, for the
+          <a href="https://digitallibrary.un.org/record/4060887">General Assembly</a> and the
+          <a href="https://digitallibrary.un.org/record/4055387">Security Council</a>, and the UN’s documents
+          themselves at <a href="https://digitallibrary.un.org/">digitallibrary.un.org</a>.</li>
+        <li><a href="https://github.com/rj-mitchell/wherecountriesstand">The site’s source code</a>, under AGPL-3.0,
+          which loads all of it, if you’d like to run your own copy.</li>
+      </ul>
+    </main>
+
+  </div>
+  <!--#include footer-->
+</body>
+</html>

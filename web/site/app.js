@@ -65,6 +65,19 @@ function setKind(mode, sourcesOnly) {
 }
 // "Type a question first.", in the box's status line, which a screen reader announces
 function hint(on) { $("q-hint").textContent = on ? "Type a question first." : ""; }
+// "Clear" beside "Ask" is shown only while the box has text; it, and "Try another question" under "No records found",
+// empty the box and put the cursor back in it (decision 54; the owner, 6 December 2026)
+function clearShown() { $("clear").hidden = !$("q").value; }
+function clearQuestion() {
+  $("q").value = "";
+  hint(false);
+  clearShown();
+  $("q").focus();
+}
+function tryAnother(words = "") {
+  return el("p", { class: "try-another" }, words,
+    el("button", { type: "button", class: "link-button" }, "Try another question"));
+}
 
 async function loadCoverage() {
   const list = $("coverage");
@@ -695,6 +708,7 @@ function handle(ev, st) {
     if (live) waitPlan(ev.plan);
   } else if (ev.type === "sources") {
     st.sources = ev.sources || [];
+    st.searched = true;
     showSources(st.sources);
     summary(ev.evidence);
     if (live) waitSources(ev);
@@ -726,6 +740,9 @@ function handle(ev, st) {
       }
       if (ev.answer) renderAnswer(ev.answer, st.sources, { id: ev.briefing_id || st.id || null });
       else if (st.drafting) st.drafting.remove();
+      // "No records found": in the briefing's own words, or here when only the sources were asked for
+      if (ev.answer && ev.answer.no_records) $("briefing").append(tryAnother());
+      else if (!ev.answer && st.searched && !st.sources.length) $("briefing").append(tryAnother("No records found. "));
     }
     // not for a topic's briefing, whose question is about the United Nations (decision 27)
     if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);
@@ -794,7 +811,18 @@ function tabDone(ready) {
 function written(iso) {
   $("today").textContent = `Briefing of ${fmtDate(iso)}, written by AI from the sources below.`;
   setTitle(`Briefing from UN records, ${fmtDate(iso)}${SITE_TITLE}`);
-  if (document.body.classList.contains("saved-first")) $("lede").textContent = `Briefing from UN records, ${fmtDate(iso)}`;
+}
+
+// Once a briefing is shown, the reader's question, or a saved briefing's title, is the page's one heading of the first
+// rank (decision 54; the owner, 6 December 2026), and the home page's display heading is not shown. In the page as
+// served the question's heading is an h2 in the hidden result, so the page has one h1 there too; it is made an h1
+// here, the first time a briefing is shown.
+function questionHeading() {
+  const h = $("question");
+  if (h.tagName === "H1") return h;
+  const h1 = el("h1", { id: "question" });
+  h.replaceWith(h1);
+  return h1;
 }
 
 function reset(question) {
@@ -803,7 +831,8 @@ function reset(question) {
   $("home").hidden = true;
   document.body.classList.add("showing-result");
   $("result").hidden = false;
-  $("question").textContent = question;
+  // while a saved briefing is opened, its title, so the page's heading is never empty
+  questionHeading().textContent = question || "Briefing from UN records";
   $("asked").replaceChildren("A reader asked:");
   $("asked").hidden = !question;
   $("interpretation").textContent = "";
@@ -820,12 +849,11 @@ function reset(question) {
   sisters("");
 }
 
-// A saved briefing's own page (/b/<id>) shows the briefing first, under the page's heading, which is its title
-// (decision 7), and the question box after it, as Where MPs Stand and Where Councils Stand do. Without a script the
-// page is the home page, as it was.
+// A saved briefing's own page (/b/<id>) shows the briefing first, under its question, the page's heading (decision
+// 54), and the question box after it, as Where MPs Stand and Where Councils Stand do. Without a script the page is the
+// home page, as it was.
 function savedFirst() {
   document.body.classList.add("saved-first");
-  $("lede").textContent = "Briefing from UN records";
   $("lede").after($("result"));
 }
 
@@ -848,6 +876,7 @@ async function openSaved(id) {
   if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, b.topic.title), ":");
   $("q").value = b.question;
   hint(false);
+  clearShown();
   const mode = b.options && b.options.mode === "comprehensive" ? "comprehensive" : "summary";
   setKind(mode, !!(b.options && b.options.sources_only));
   written(b.at.slice(0, 10));
@@ -914,6 +943,7 @@ function fromUrl() {
   }
   $("q").value = q;
   hint(false);
+  clearShown();
   const mode = params.get("mode") === "comprehensive" ? "comprehensive" : "summary";
   const sourcesOnly = params.get("sources") === "1";
   setKind(mode, sourcesOnly);
@@ -946,7 +976,11 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     if (!$("go").disabled) $("ask").requestSubmit($("go"));  // as Enter in a one-line box: not while a briefing is written
   });
-  $("q").addEventListener("input", () => hint(false));
+  $("q").addEventListener("input", () => { hint(false); clearShown(); });
+  $("clear").addEventListener("click", clearQuestion);
+  // "Try another question", under "No records found" (tryAnother)
+  $("result").addEventListener("click", (e) => { if (e.target.closest(".try-another button")) clearQuestion(); });
+  clearShown();  // a browser may have kept what was typed before the page was reloaded
   for (const radio of document.querySelectorAll("input[name=kind]")) radio.addEventListener("change", labelGo);
   labelGo();  // a browser may have kept the choice made before the page was reloaded
   // With nothing typed, the page says so itself (the browser's own message is for readers without scripts).

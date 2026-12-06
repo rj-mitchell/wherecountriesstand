@@ -28,7 +28,7 @@ const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
 const pages = ["/", "/about", "/methodology", "/glossary", "/corrections",
   "/corrections?kind=statement", "/named", "/small-print", "/privacy",
-  "/use-it", "/status", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes"];
+  "/use-it", "/status", "/data", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes"];
 // The pages written from the record's votes (decision 26): the index, and the first session and the first vote it
 // links to. CI starts the site with a small made-up votes file (scripts/sample_votes.py); a site with real votes
 // is checked on its own. A site with no votes fails here, as its vote pages would go unchecked.
@@ -260,6 +260,23 @@ for (const scheme of ["light", "dark"]) {
           mps && mps.text !== "Ask the same question on Where MPs Stand" && `the link to Where MPs Stand reads "${mps.text}"`,
           mps && !mps.spine && "the link to Where MPs Stand has no spine",
         ] : [(offer.shown || offer.links.length) && "a briefing that was not written offers the question to a sister site"];
+        // the question is the page's one heading of the first rank, the display heading is not shown, and no heading
+        // a reader can see or hear is empty (decision 54); "No records found" offers "Try another question"
+        const heads = await page.evaluate(() => ({
+          h1: [...document.querySelectorAll("h1")].filter((h) => h.checkVisibility()).map((h) => h.textContent),
+          empty: [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter((h) => !h.closest("[hidden]")
+            && getComputedStyle(h).display !== "none" && !h.textContent.trim()).length,
+          another: [...document.querySelectorAll(".try-another button")].filter((b) => b.checkVisibility()).length,
+        }));
+        const question = saved[path.slice(3)]?.question;
+        const want = path === `/b/${FAILED}` ? null : question;
+        [
+          want && JSON.stringify(heads.h1) !== JSON.stringify([want]) && `the page's h1 is ${JSON.stringify(heads.h1)}, not the question`,
+          heads.h1.length !== 1 && `the page has ${heads.h1.length} headings of the first rank shown`,
+          heads.empty && `${heads.empty} heading(s) shown are empty`,
+          path === `/b/${NO_RECORDS}` && heads.another !== 1 && "“No records found” does not offer “Try another question”",
+          path !== `/b/${NO_RECORDS}` && heads.another && "a written briefing offers “Try another question”",
+        ].filter(Boolean).forEach((m) => problems.push(m));
         for (const m of problems.filter(Boolean)) {
           failures++;
           console.log(`${scheme} ${width}px ${path}: ${m}`);
@@ -405,6 +422,29 @@ for (const scheme of ["light", "dark"]) {
         sent.length && "a question was sent with nothing typed",
       ].filter(Boolean).forEach(fail);
       await axeHome("with its hint");
+      // "Clear" (decision 54): not there with the box empty; once something is typed, beside Ask on the same line,
+      // at least 24 by 24 pixels, overlapping nothing; it empties the box and puts the cursor back in it
+      const hiddenFirst = await page.locator("#clear").isHidden();
+      await page.locator("#q").fill(sample.question);
+      const typed = await page.evaluate(() => {
+        const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+        return { q: rect(document.getElementById("q")), go: rect(document.getElementById("go")),
+          clear: rect(document.getElementById("clear")), name: document.getElementById("clear").textContent };
+      });
+      await page.locator("#clear").click();
+      const cleared = await page.evaluate(() => ({ value: document.getElementById("q").value,
+        focus: document.activeElement?.id, hidden: document.getElementById("clear").hidden }));
+      [
+        !hiddenFirst && "Clear is shown with nothing typed",
+        typed.name !== "Clear" && `Clear reads "${typed.name}"`,
+        (Math.abs(typed.go.t - typed.q.t) > 1 || Math.abs(typed.clear.t - typed.go.t) > 1) && "Ask or Clear drops to a line of its own",
+        (typed.clear.w < 24 || typed.clear.h < 24) && "Clear is smaller than 24 by 24 pixels",
+        typed.clear.r > w + 0.5 && "Clear runs off the side of the screen",
+        [typed.q, typed.go].some((r) => overlap(r, typed.clear)) && "Clear overlaps the box or Ask",
+        cleared.value !== "" && "Clear does not empty the box",
+        cleared.focus !== "q" && "Clear does not put the cursor back in the box",
+        !cleared.hidden && "Clear is still shown after the box is emptied",
+      ].filter(Boolean).forEach(fail);
       // each choice sends what it says, and the button says what it will do
       for (const [choice, button, mode, sourcesOnly] of [["summary", "Ask", "summary", false],
         ["comprehensive", "Ask", "comprehensive", false], ["sources", "Find", "summary", true]]) {
@@ -448,5 +488,5 @@ console.log(failures ? `${failures} accessibility problem(s) found`
     "(on its saved page and as a topic's, in the server's HTML too), only a written briefing offers the same " +
     "question on Where MPs Stand, the vote pages carry their table, the country pages their form, the header's " +
     "menu is five links on one line, the question box's three choices each send what they say, and no page " +
-    "scrolls sideways at 320 pixels");
+    "scrolls sideways at 320 pixels; a briefing's question is its page's one heading, and Clear works beside Ask");
 process.exit(failures ? 1 : 0);

@@ -22,9 +22,10 @@
       record so you can check it.</p>
     <!-- The question box, the family kit's (briefing.css, wts-ask; decision 33): one wide line that grows with the
          question, "Ask" beside it, and under them what to show, as three choices. Enter asks; Shift+Enter starts a
-         new line. Beside it from 56rem (above it on a phone, the kit's wts-ask-live), the latest recorded vote in the
-         General Assembly or the Security Council, written in by the server from the votes files (app.py,
-         latest_vote), so it is there without a script. -->
+         new line. "Clear", shown by the script while the box has text, empties it (decision 54). Beside it from
+         56rem (above it on a phone, the kit's wts-ask-live), the latest recorded vote in the General Assembly or the
+         Security Council, written in by the server from the votes files (app.py, latest_vote), so it is there
+         without a script. -->
     <div class="home-top wts-ask-live" id="home-top">
       <div class="home-top__ask">
         <form class="wts-ask" id="ask" role="search" aria-label="Ask a question">
@@ -33,6 +34,7 @@
                     enterkeyhint="go" aria-describedby="q-hint"
                     placeholder="Ask a question about what countries have said or how they have voted at the UN"></textarea>
           <button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>
+          <button type="button" class="link-button ask-clear" id="clear" aria-label="Clear the question" hidden>Clear</button>
           <div class="wts-ask__under">
             <fieldset class="wts-ask__kind" id="kinds">
               <legend class="wts-visually-hidden">What to show</legend>
@@ -118,6 +120,8 @@
       <div class="result__grid wts-briefing wts-cloth--countries" id="result-grid">
         <div class="result__head">
           <p class="asked" id="asked" hidden>A reader asked:</p>
+          <!-- the reader's question (or the saved briefing's title): the page's one heading of the first rank once
+               a briefing is shown, when app.js makes it an h1 and the display heading above is not shown -->
           <h2 id="question"></h2>
           <p class="reading"><span id="today"></span> <span id="interpretation"></span></p>
         </div>
