@@ -284,6 +284,7 @@ wcs reports close 12 --outcome dismissed --note "Checked against S/PV.9000: the 
 wcs reports close 12 --public-note "A date in one briefing was wrong; it was written again."   # shown on the corrections page
 wcs withdraw AbC123xy --reason "It attributed a statement to the wrong country."
 wcs withdraw AbC123xy --reason "It named a private person." --hide-question   # listed without its question
+wcs hide-question AbC123xy        # already withdrawn: its question comes off the list, its reason and date stay
 ```
 
 `--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. `--public-note` is what the
@@ -297,7 +298,9 @@ A withdrawn briefing's address says it was withdrawn and why, and the correction
 reason. If the question itself holds someone's personal details, add `--hide-question`: the page then lists the
 briefing as "Question not shown", with its dates and the reason, and `/api/corrections` gives no question for it
 (the privacy notice says so; the flag is kept in the site's table `withdrawn_questions_hidden`). For a briefing
-already withdrawn, run the command again with the flag; the reason and the date of withdrawal become this run's.
+already withdrawn, run `wcs hide-question <id>`: the question comes off the list, and the reason and the date of
+withdrawal stay as they are (running `wcs withdraw` again would replace both). The page shows the change within a
+minute.
 Write the reason so that it names no one either. `wcs withdraw` also drops the briefing's copy in the answer cache, so the same question asked again is
 written afresh.
 

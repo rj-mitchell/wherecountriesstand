@@ -1116,3 +1116,11 @@ everything under it moved up 28 pixels. Kit 2.7.0 gives each font stand-ins size
 when the fonts arrive. It also puts the kit's three stylesheets into one, `/family/kit.css`, which every page links
 (the kit's head does), so the home page and the record pages no longer link `briefing.css` themselves. CI's kit job
 names 2.7.0.
+
+## 45. A withdrawn briefing's question hidden on its own
+
+Left over from the privacy audit (decision 38). `wcs withdraw --hide-question` on a briefing already withdrawn
+replaced its reason and its date of withdrawal with that run's. `wcs hide-question <id>` (5 December 2026) sets the
+flag alone: the corrections page then lists the briefing as "Question not shown", and its reason and date stay as
+they were. It is refused for a briefing that is not withdrawn, where `wcs withdraw --hide-question` is the command,
+and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OPERATIONS.md says how.
