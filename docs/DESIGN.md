@@ -1,7 +1,7 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.8.1): white pages with no grey boxes, a band in the site's cloth colour
+Where They Stand family design (family kit 2.8.2): white pages with no grey boxes, a band in the site's cloth colour
 across the top of every page ending in two thin gilt lines, large confident type, Source Serif 4 for headings and
 Source Sans 3 for everything else ([decision 48](DECISIONS.md#48-kit-280-and-the-owners-new-direction-the-owner-5-december-2026)). The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
