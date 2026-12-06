@@ -55,13 +55,30 @@ def data(settings):
 
 @pytest.fixture
 def finished(tmp_path):
-    """The site's partials, with the measurement notice finished as the owner finishes it before turning it on."""
+    """The site's partials, with the measurement notice finished as it will be before measurement is turned on: the
+    charity number in the family kit's block (web/partials/privacy/measurement/controller.html, where the notice
+    takes "Data controller" from since kit 2.9.0, decision 53; the kit will have the number and be synced again), and
+    the date in the notice itself. In a copy: the kit's folder in the repository is never edited."""
     folder = tmp_path / "partials"
     shutil.copytree(PARTIALS_DIR, folder)
-    draft = folder / "privacy-measurement.html"
-    text = draft.read_text().replace("NNNNNNN", "1234567")
-    draft.write_text(re.sub(r"Last updated [^<]*\(draft[^<]*\)\.", "Last updated 1 March 2027.", text))
+    finish_number(folder)
+    finish_date(folder)
     return folder
+
+
+def finish_number(partials: Path) -> None:
+    block = partials / "privacy" / "measurement" / "controller.html"
+    text = block.read_text(encoding="utf-8")
+    assert text.count("NNNNNNN") == 1
+    block.write_text(text.replace("NNNNNNN", "1234567"), encoding="utf-8")
+
+
+def finish_date(partials: Path) -> None:
+    draft = partials / "privacy-measurement.html"
+    text, n = re.subn(r"Last updated [^<]*\(draft[^<]*\)\.", "Last updated 1 March 2027.",
+                      draft.read_text(encoding="utf-8"))
+    assert n == 1
+    draft.write_text(text, encoding="utf-8")
 
 
 def every_page(api: TestClient) -> dict[str, str]:
@@ -153,11 +170,22 @@ def test_on_the_privacy_page_is_the_measurement_version(data, finished):
     assert "privacy-measurement" not in api.get("/sitemap-pages.xml").text
 
 
-def test_on_the_site_refuses_to_start_with_the_notice_unfinished(data):
-    for draft in ((PARTIALS_DIR / "privacy-measurement.html").read_text(),):
-        assert "NNNNNNN" in draft and "(draft" in draft
+def test_on_the_site_refuses_to_start_with_the_notice_unfinished(data, tmp_path):
+    """Since kit 2.9.0 (decision 53) the charity number is in the family kit's "Data controller" block, which the
+    notice includes, and the "(draft" is still in the notice's own date: the site refuses the notice as it is put
+    together, so either one left unfinished stops it. (Before, both were in the notice's own file, and this test
+    read them there.)"""
+    draft = (PARTIALS_DIR / "privacy-measurement.html").read_text(encoding="utf-8")
+    assert "(draft" in draft and "NNNNNNN" not in draft   # the number is the kit's to give, not the notice's
+    assert "NNNNNNN" in (PARTIALS_DIR / "privacy" / "measurement" / "controller.html").read_text(encoding="utf-8")
     with pytest.raises(RuntimeError, match="NNNNNNN"):
         create_app(switched(data, True))
+    for name, finish in (("number", finish_number), ("date", finish_date)):   # one of the two is not enough
+        folder = tmp_path / name
+        shutil.copytree(PARTIALS_DIR, folder)
+        finish(folder)
+        with pytest.raises(RuntimeError, match="NNNNNNN"):
+            create_app(switched(data, True, partials=str(folder)))
     create_app(switched(data, False))   # off, the draft is never read
 
 

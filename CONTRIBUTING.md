@@ -45,8 +45,8 @@ intended, update the recording or list the change in the test, and say so in the
 - Wording shared across the Where They Stand sites follows the family glossary (`family/GLOSSARY.md` in the
   charity's private repository). The site's own wording rules are
   [decision 7](docs/DECISIONS.md#7-neutral-wording).
-- Don't edit `web/site/family/`; it is a copy of the family kit
-  ([docs/DEPLOY.md](docs/DEPLOY.md#pages-and-the-family-kit)).
+- Don't edit `web/site/family/` or `web/partials/privacy/`; they are copies of the family kit, the second its
+  blocks of the privacy notice ([docs/DEPLOY.md](docs/DEPLOY.md#pages-and-the-family-kit)).
 - Behaviour shared with the sister sites belongs in [wts-core](https://github.com/rj-mitchell/wts-core).
 - Code is checked with ruff (`pyproject.toml`). Keep comments short and about the code as it is.
 - A product decision goes in [docs/DECISIONS.md](docs/DECISIONS.md).

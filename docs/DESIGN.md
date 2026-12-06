@@ -1,7 +1,7 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.8.2): white pages with no grey boxes, a band in the site's cloth colour
+Where They Stand family design (family kit 2.9.0): white pages with no grey boxes, a band in the site's cloth colour
 across the top of every page ending in two thin gilt lines, large confident type, Source Serif 4 for headings and
 Source Sans 3 for everything else ([decision 48](DECISIONS.md#48-kit-280-and-the-owners-new-direction-the-owner-5-december-2026)). The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
@@ -15,8 +15,9 @@ source cards are the kit's classes (`wts-skip`, `wts-visually-hidden`, `wts-butt
 `wts-panel`, `wts-ask`, `wts-source`), so `styles.css` holds only what is this site's own
 ([decision 36](DECISIONS.md#36-the-family-kit-250)). The header (with its phase tag) and the footer are written once in
 [`web/partials/`](../web/partials/) and included in each page by the server. The family kit is copied into
-`web/site/family/` by the kit's `sync.mjs`; don't edit those copies (see [`DEPLOY.md`](DEPLOY.md), "Pages and the
-family kit").
+`web/site/family/` by the kit's `sync.mjs`, and the blocks the privacy notice shares with the family's other
+notices into `web/partials/privacy/`, which is not served ([decision 53](DECISIONS.md#53-the-privacy-notices-shared-blocks-come-from-the-family-kit));
+don't edit those copies (see [`DEPLOY.md`](DEPLOY.md), "Pages and the family kit").
 
 ## The United Nations' name and emblem
 
@@ -424,7 +425,8 @@ of the page's main content until the reader chooses: one sentence saying what is
 "Accept" and "Reject", the same button in the same style, and "Read the privacy notice". It is not a dialog, and it
 moves nothing the page's script draws (the briefing, the wait and the record beside it are all drawn inside the main
 content, below it). The footer's line "Measurement choices", after the notices, opens it again. The privacy page is
-the measurement version, `web/partials/privacy-measurement.html`.
+the measurement version, `web/partials/privacy-measurement.html`, whose section on measurement is the kit's
+(`web/partials/privacy/measurement/measurement.html`), as are the other blocks it shares with the family.
 
 The places a conversion happens carry the kit's marks whether the switch is on or off: the check details at the end
 of a finished briefing (`briefing_read`, with the briefing's id), the source chips and every link to the record

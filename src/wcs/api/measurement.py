@@ -6,7 +6,8 @@ in deploy/.env), off as it ships. Off, nothing here changes a page: the pages ca
 kit's inert ``data-wts-conversion`` marks, and ``/family/measure.js`` is not served. On, with a valid tag, every
 page loads the kit's ``measure.js`` in its head (``with_measurement``), which asks the reader first and loads the
 Google tag only if they accept; the footer gains "Measurement choices"; and the privacy page is the measurement
-version, ``web/partials/privacy-measurement.html`` (``privacy_draft``), refused while it is unfinished.
+version, ``web/partials/privacy-measurement.html`` (``privacy_draft``), refused while it is unfinished. The blocks
+it shares with the family's other notices are the kit's, in ``web/partials/privacy/measurement/`` (decision 53).
 
 The site sets no content security policy of its own: on the shared server the front door sets it, and must add the
 kit's hosts (``web/site/family/measure-csp.json``) for this site before the switch is turned on (docs/DEPLOY.md,
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from wcs.config import Settings
@@ -63,12 +65,14 @@ def with_measurement(page: str, tag: str) -> str:
     return page[:after] + choices + page[after:]
 
 
-def privacy_draft(partials: Path) -> Path:
+def privacy_draft(partials: Path, whole: Callable[[str], str]) -> Path:
     """The measurement version of the privacy page, served at /privacy while measuring. A draft until the
     charity is registered: the site refuses to start with it while it still says NNNNNNN for the charity number or
-    "(draft" in its date."""
+    "(draft" in its date. ``whole`` gives the notice with what it includes put in: the charity number is in a block
+    of the family kit's (``privacy/measurement/controller.html``; decision 53), the date in the notice itself."""
     path = partials / DRAFT
-    if _UNFINISHED.search(path.read_text(encoding="utf-8")):
-        raise RuntimeError(f"[ads] measurement is on, but {path} isn't finished: put in the charity number for "
-                           "NNNNNNN and the date it was last updated")
+    if _UNFINISHED.search(whole(path.read_text(encoding="utf-8"))):
+        raise RuntimeError(f"[ads] measurement is on, but {path} isn't finished: it still says NNNNNNN for the "
+                           "charity number (the family kit's blocks in privacy/measurement/: sync the kit that has "
+                           "the number) or \"(draft\" in the date it was last updated")
     return path
