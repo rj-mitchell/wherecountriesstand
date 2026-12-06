@@ -27,8 +27,8 @@ const SAMPLE = "a11ysample";
 const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
 const pages = ["/", "/about", "/methodology", "/glossary", "/corrections",
-  "/corrections?kind=statement", "/named", "/accessibility", "/privacy", "/terms",
-  "/press", "/status", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes"];
+  "/corrections?kind=statement", "/named", "/small-print", "/privacy",
+  "/use-it", "/status", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes"];
 // The pages written from the record's votes (decision 26): the index, and the first session and the first vote it
 // links to. CI starts the site with a small made-up votes file (scripts/sample_votes.py); a site with real votes
 // is checked on its own. A site with no votes fails here, as its vote pages would go unchecked.

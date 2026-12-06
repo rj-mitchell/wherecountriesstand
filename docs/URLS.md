@@ -14,9 +14,9 @@ the tests together.
 |---|---|
 | `/` | The home page: the question box, what the record covers and the topic briefings |
 | `/?q=<question>` | A question's briefing, written or opened from the cache by the page's script. `&mode=comprehensive` for the detailed briefing, `&sources=1` for sources only (no AI) |
-| `/b/<id>` | A saved briefing, at its permanent address (the address the press page tells people to cite) |
+| `/b/<id>` | A saved briefing, at its permanent address (the address the Use it page tells people to cite) |
 | `/b/<id>/card.png` | A saved briefing's share card |
-| `/about`, `/methodology`, `/glossary`, `/corrections`, `/named`, `/accessibility`, `/privacy`, `/terms`, `/press`, `/status` | The site's own pages (`web/site/<name>.html`) |
+| `/about`, `/methodology`, `/glossary`, `/corrections`, `/named`, `/privacy`, `/small-print`, `/use-it`, `/status` | The site's own pages (`web/site/<name>.html`). The small print holds the terms (`#terms`, with `#reuse`) and the accessibility statement (`#accessibility`) |
 | `/corrections?kind=error&page=<address>#report` | The report form, filled in. `kind` is `error`, `unfair`, `takedown`, `statement` or `other` |
 | `/votes` | The General Assembly's recorded votes: the latest, then every session |
 | `/votes/session-<n>` | A session's votes (`session-79`, `session-es-11`, `session-s-8`, `session-other`) |
@@ -54,6 +54,22 @@ and the browser keeps it, so `/about.html#ai-briefings` lands on `/about#ai-brie
 | `/countries.html`, `/countries/afg.html`, `/countries/AFG`, `/countries/afg/` | `/countries`, `/countries/afg` |
 | `/countries/chn/votes.html`, `/countries/CHN/votes/` | `/countries/chn/votes` |
 
+### Pages that moved
+
+On 5 December 2026 the Press page became Use it, and Terms and Accessibility became sections of The small print
+([decision 48](DECISIONS.md#48-kit-280-and-the-owners-new-direction-the-owner-5-december-2026)). Each old address,
+in each of its forms, is sent to the new one in one permanent redirect (301), keeping the query; the new address
+names the section, so a browser opens it there. A link that named a section of its own (`/terms#reuse`) keeps it only
+where the redirect names none, as browsers do: `/terms#reuse` lands on `/small-print#terms`, a few lines above the
+section, which is still `#reuse` there. (`MOVED_PAGES` in `src/wcs/api/app.py`.)
+
+| Asked for | Sent to |
+|---|---|
+| `/press`, `/press.html`, `/press/`, `/press.html/` | `/use-it` |
+| `/terms`, `/terms.html`, `/terms/`, `/terms.html/` | `/small-print#terms` |
+| `/accessibility`, `/accessibility.html`, `/accessibility/`, `/accessibility.html/` | `/small-print#accessibility` |
+| `/press.html?from=x` | `/use-it?from=x` |
+
 An address with `.html` that was never a page's (`/nope.html`, `/countries/zzz.html`) is not found (404). The
 pages' files in `web/site/` are never served as they are.
 
@@ -61,6 +77,7 @@ pages' files in `web/site/` are never served as they are.
 
 | Address | What |
 |---|---|
+| `/humans.txt` | Who makes the site, and where its code is |
 | `/robots.txt` | Lets crawlers read every page and the free, read-only API answers the pages are drawn from; keeps them out of the rest of `/api/` |
 | `/sitemap.xml` | An index of `/sitemap-pages.xml`, `/sitemap-votes.xml`, `/sitemap-council-votes.xml`, `/sitemap-topics.xml` and `/sitemap-countries.xml` |
 | `/styles.css?v=<hash>`, `/app.js?v=<hash>` and the other scripts | The site's stylesheet and scripts, each address carrying a hash of its content |
