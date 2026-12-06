@@ -185,18 +185,18 @@ def words(page: str) -> str:
 
 
 def test_a_vote_page_lists_the_explanations_of_vote(site):
-    page = site.get("/votes/a-res-es-11-1.html").text
+    page = site.get("/votes/a-res-es-11-1").text
     assert '<h2 id="explanations">Explanations of vote</h2>' in page
     section = page[page.index('id="explanations"'):page.index("</ol>", page.index('id="explanations"'))]
     assert "23 statements" in section
     # each country's vote beside its explanation, so a reader need not look back up the page; nothing where the
     # voting data has no vote for it (the test's data lists a few countries)
-    assert '<a href="/countries/chn.html">China</a> (abstained). After the vote, A/ES-11/PV.5' in section
-    assert '<a href="/countries/tun.html">Tunisia</a>. After the vote, A/ES-11/PV.5' in section
+    assert '<a href="/countries/chn">China</a> (abstained). After the vote, A/ES-11/PV.5' in section
+    assert '<a href="/countries/tun">Tunisia</a>. After the vote, A/ES-11/PV.5' in section
     assert "Russian Federation</a> (voted against). Before the vote, A/ES-11/PV.5" in section
     assert 'data-wts-conversion="source_opened">Read it in A/ES-11/PV.5</a>' in section
     # a vote at another meeting whose record names the meeting wrongly: linked by its resolution, not its meeting
-    page = site.get("/votes/a-res-79-81.html").text
+    page = site.get("/votes/a-res-79-81").text
     section = page[page.index('id="explanations"'):]
     assert section.count('class="country-statement"') == 4  # Iran before; Germany, Canada and Australia after
     assert "On behalf of the European Union" not in section  # its explanation is of 79/83, which has no page here
@@ -204,15 +204,15 @@ def test_a_vote_page_lists_the_explanations_of_vote(site):
 
 
 def test_a_countrys_page_has_its_plenary_statements_and_its_explanations_of_vote(site):
-    page = site.get("/countries/can.html").text
+    page = site.get("/countries/can").text
     assert '<h2 id="explanations">Its explanations of vote</h2>' in page
     section = page[page.index('id="explanations"'):page.index("</ol>", page.index('id="explanations"'))]
-    assert "3 December 2024, after the vote on <a href=\"/votes/a-res-79-81.html\">A/RES/79/81</a>" in section
+    assert "3 December 2024, after the vote on <a href=\"/votes/a-res-79-81\">A/RES/79/81</a>" in section
     latest = page[page.index('id="statements"'):page.index('id="votes"')]
     assert "General Assembly, 79th session, 46th plenary meeting" in latest
     assert "Agenda item 35: Question of Palestine" in latest
     # a group's explanation is the group's, not the member's that spoke for it (decision 7)
-    assert 'id="explanations"' not in site.get("/countries/hun.html").text
+    assert 'id="explanations"' not in site.get("/countries/hun").text
 
 
 def test_no_two_pages_share_a_title_with_the_plenary_record_loaded(site):

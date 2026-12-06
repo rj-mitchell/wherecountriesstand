@@ -255,12 +255,12 @@ def words(page: str) -> str:
 
 
 def test_a_vetoed_draft_has_a_page_with_the_records_words(site):
-    r = site.get("/votes/s-2024-239.html")
+    r = site.get("/votes/s-2024-239")
     assert r.status_code == 200
     page = r.text
     assert title_of(page) == "S/2024/239: draft resolution not adopted | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>S/2024/239: draft resolution not adopted</h1>"]
-    assert f'<link rel="canonical" href="{BASE}/votes/s-2024-239.html">' in page
+    assert f'<link rel="canonical" href="{BASE}/votes/s-2024-239">' in page
     text = words(page)
     assert "“The draft resolution received 11 votes in favour, 3 against and 1 abstention. The draft resolution was " \
            "not adopted, owing to the negative vote of a permanent member of the Council.” (the meeting record)" in text
@@ -273,24 +273,24 @@ def test_a_vetoed_draft_has_a_page_with_the_records_words(site):
     # each member under how it voted, the permanent members marked in words, linked to their pages
     lists = dict(re.findall(r'<h3 id="[a-z-]+">(.*?)</h3><ul class="vote-list"[^>]*>(.*?)</ul>', page))
     assert set(lists) == {"In favour (11)", "Against (3)", "Abstaining (1)"}
-    assert lists["Against (3)"] == ('<li><a href="/countries/dza.html">Algeria</a></li><li><a href="/countries/chn.html">'
-                                    'China</a> <span class="vote-list__p5">(permanent member)</span></li><li><a href="/countries/rus.html">Russian '
+    assert lists["Against (3)"] == ('<li><a href="/countries/dza">Algeria</a></li><li><a href="/countries/chn">'
+                                    'China</a> <span class="vote-list__p5">(permanent member)</span></li><li><a href="/countries/rus">Russian '
                                     "Federation</a> <span class=\"vote-list__p5\">(permanent member)</span></li>")
     assert "If you’re named" in page and "<!--statements-->" not in page
 
 
 def test_a_resolution_page_and_one_adopted_without_a_vote(site):
-    page = site.get("/votes/s-res-2728-2024.html").text
+    page = site.get("/votes/s-res-2728-2024").text
     assert title_of(page) == "S/RES/2728(2024): Ceasefire in the Gaza Strip during Ramadan | Where Countries Stand"
     text = words(page)
     assert "Adopted as resolution 2728 (2024): 14 votes in favour, none against and 1 abstention" in text
     assert "Draft S/2024/254" in text and "Meeting record S/PV.9586" in text
     assert "United States of America (permanent member)" in text.split("Abstaining (1)")[1]
-    page = site.get("/votes/s-res-735-1992.html").text
+    page = site.get("/votes/s-res-735-1992").text
     assert "adopted without a vote, so no member’s vote is recorded" in words(page)
     assert '<table class="vote-totals"' not in page
     # 1950: the USSR was not represented, as the voting data notes
-    page = site.get("/votes/s-res-83-1950.html").text
+    page = site.get("/votes/s-res-83-1950").text
     text = words(page)
     assert "The UN’s voting data notes: “Egypt and India did not participate in the voting; USSR was not " \
            "represented”" in text
@@ -298,7 +298,7 @@ def test_a_resolution_page_and_one_adopted_without_a_vote(site):
 
 
 def test_a_veto_from_before_the_records_is_as_the_list_gives_it(site):
-    page = site.get("/votes/s-17354-rev-1.html").text
+    page = site.get("/votes/s-17354-rev-1").text
     text = words(page)
     assert "Not adopted, owing to the negative vote of a permanent member of the Council (the United Kingdom of Great " \
            "Britain and Northern Ireland and the United States of America voted against). (the UN Library’s list of " \
@@ -308,7 +308,7 @@ def test_a_veto_from_before_the_records_is_as_the_list_gives_it(site):
 
 
 def test_the_index_and_a_years_list(site):
-    page = site.get("/security-council-votes.html").text
+    page = site.get("/security-council-votes").text
     assert title_of(page) == "Votes in the Security Council | Where Countries Stand"
     assert re.findall(r"<h1[ >].*?</h1>", page) == ["<h1>Votes in the Security Council</h1>"]
     failed = page[page.index('id="not-adopted"'):page.index('id="years"')]
@@ -318,18 +318,18 @@ def test_the_index_and_a_years_list(site):
     # a draft says what it was about, as a resolution's title does: its agenda item
     assert ('S/2024/239: draft resolution not adopted</a><span class="vote-index__meta">22 March 2024. The situation '
             "in the Middle East, including the Palestinian question. Not adopted") in failed
-    assert '<a href="/security-council-votes/2024.html">2024</a>' in page
-    year = site.get("/security-council-votes/2024.html")
+    assert '<a href="/security-council-votes/2024">2024</a>' in page
+    year = site.get("/security-council-votes/2024")
     assert year.status_code == 200 and title_of(year.text) == "Votes in the Security Council, 2024 | Where Countries Stand"
-    assert '<a href="/votes/s-2024-239.html">' in year.text and '<a href="/votes/s-res-2728-2024.html">' in year.text
+    assert '<a href="/votes/s-2024-239">' in year.text and '<a href="/votes/s-res-2728-2024">' in year.text
     # the General Assembly's index keeps its own title, and points here
-    ga = site.get("/votes.html").text
+    ga = site.get("/votes").text
     assert title_of(ga) == "Recorded votes in the General Assembly | Where Countries Stand"
-    assert '<a href="/security-council-votes.html">Votes in the Security Council</a>' in ga
+    assert '<a href="/security-council-votes">Votes in the Security Council</a>' in ga
     home = site.get("/").text
-    assert '<a href="/security-council-votes.html">Votes in the Security Council</a>' in home
-    assert re.search(r'<a href="/security-council-votes.html">Votes in the Security\s+Council</a>',
-                     site.get("/methodology.html").text)
+    assert '<a href="/security-council-votes">Votes in the Security Council</a>' in home
+    assert re.search(r'<a href="/security-council-votes">Votes in the Security\s+Council</a>',
+                     site.get("/methodology").text)
 
 
 def test_votes_in_the_menu_leads_to_both_bodies_votes(site):
@@ -343,37 +343,43 @@ def test_votes_in_the_menu_leads_to_both_bodies_votes(site):
         nav = text[text.index('<nav class="sections wts-nav"'):]
         return nav[:nav.index("</nav>")]
 
-    ga, sc = site.get("/votes.html").text, site.get("/security-council-votes.html").text
-    for text, here in ((ga, "/votes.html"), (sc, "/security-council-votes.html")):
+    ga, sc = site.get("/votes").text, site.get("/security-council-votes").text
+    for text, here in ((ga, "/votes"), (sc, "/security-council-votes")):
         assert bodies_nav(here) in text
         assert text.index("<h1>") < text.index('<nav class="vote-bodies" aria-label="Votes by body">')
-    assert ('<nav class="vote-bodies" aria-label="Votes by body"><ul><li><a href="/votes.html" aria-current="page">'
-            'Recorded votes in the General Assembly</a></li><li><a href="/security-council-votes.html">Votes in the '
+    assert ('<nav class="vote-bodies" aria-label="Votes by body"><ul><li><a href="/votes" aria-current="page">'
+            'Recorded votes in the General Assembly</a></li><li><a href="/security-council-votes">Votes in the '
             "Security Council</a></li></ul></nav>") in ga
-    assert '<a href="/security-council-votes.html" aria-current="page">Votes in the Security Council</a>' in sc
-    for path in ("/votes.html", "/security-council-votes.html", "/security-council-votes/2024.html",
-                 "/votes/s-res-2728-2024.html", "/votes/s-2024-239.html"):
-        assert re.findall(r'<a href="([^"]+)" aria-current="page">', menu(site.get(path).text)) == ["/votes.html"], path
-    assert 'aria-current' not in menu(site.get("/topics.html").text).replace(
-        '<a href="/topics.html" aria-current="page">', "")
-    assert '<a href="/votes.html" aria-current="page">' not in site.get("/countries.html").text
-    assert '<a href="/votes.html">Votes</a>' in site.get("/").text
+    assert '<a href="/security-council-votes" aria-current="page">Votes in the Security Council</a>' in sc
+    for path in ("/votes", "/security-council-votes", "/security-council-votes/2024",
+                 "/votes/s-res-2728-2024", "/votes/s-2024-239"):
+        assert re.findall(r'<a href="([^"]+)" aria-current="page">', menu(site.get(path).text)) == ["/votes"], path
+    assert 'aria-current' not in menu(site.get("/topics").text).replace(
+        '<a href="/topics" aria-current="page">', "")
+    assert '<a href="/votes" aria-current="page">' not in site.get("/countries").text
+    assert '<a href="/votes">Votes</a>' in site.get("/").text
 
 
 def test_other_forms_of_an_address_are_sent_to_the_one_address(site):
-    for asked, to in (("/votes/S-2024-239.html", "/votes/s-2024-239.html"), ("/votes/S/2024/239", "/votes/s-2024-239.html"),
-                      ("/votes/s-2024-239/", "/votes/s-2024-239.html"), ("/votes/s-2024-239", "/votes/s-2024-239.html"),
-                      ("/votes/S/RES/2728(2024)", "/votes/s-res-2728-2024.html"),
-                      ("/security-council-votes", "/security-council-votes.html"),
-                      ("/security-council-votes/2024", "/security-council-votes/2024.html"),
-                      ("/security-council-votes/2024/", "/security-council-votes/2024.html")):
+    for asked, to in (("/votes/S-2024-239.html", "/votes/s-2024-239"), ("/votes/S/2024/239", "/votes/s-2024-239"),
+                      ("/votes/s-2024-239/", "/votes/s-2024-239"), ("/votes/s-2024-239.html", "/votes/s-2024-239"),
+                      ("/votes/S/RES/2728(2024)", "/votes/s-res-2728-2024"),
+                      ("/security-council-votes.html", "/security-council-votes"),
+                      ("/security-council-votes/", "/security-council-votes"),
+                      ("/security-council-votes/2024.html", "/security-council-votes/2024"),
+                      ("/security-council-votes/2024/", "/security-council-votes/2024"),
+                      ("/countries/usa/security-council-votes.html", "/countries/usa/security-council-votes")):
         r = site.get(asked, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == to, asked
     undl = next(i for i, s in site.app.state.council.catalog().by_id.items() if s == "s-res-2728-2024")
     r = site.get(f"/votes/{undl}", follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"] == "/votes/s-res-2728-2024.html"
-    for asked in ("/votes/s-2024-999.html", "/security-council-votes/1900.html", "/security-council-votes/x.html",
-                  "/countries/fji/security-council-votes.html"):
+    assert r.status_code == 301 and r.headers["location"] == "/votes/s-res-2728-2024"
+    for asked in ("/security-council-votes", "/security-council-votes/2024", "/votes/s-2024-239",
+                  "/countries/usa/security-council-votes"):
+        assert site.get(asked, follow_redirects=False).status_code == 200, asked
+    for asked in ("/votes/s-2024-999", "/votes/s-2024-999.html", "/security-council-votes/1900",
+                  "/security-council-votes/1900.html", "/security-council-votes/x.html",
+                  "/countries/fji/security-council-votes", "/countries/fji/security-council-votes.html"):
         assert site.get(asked, follow_redirects=False).status_code == 404, asked
 
 
@@ -396,12 +402,12 @@ def test_every_council_page_is_in_the_sitemap_and_no_two_pages_share_a_title(sit
     index = site.get("/sitemap.xml").text
     assert f"<loc>{BASE}/sitemap-council-votes.xml</loc><lastmod>2026-09-17</lastmod>" in index
     paths = sitemap_paths(site)
-    for p in ("/security-council-votes.html", "/security-council-votes/2024.html", "/votes/s-2024-239.html",
-              "/votes/s-res-2728-2024.html", "/votes/s-17354-rev-1.html", "/countries/usa/security-council-votes.html",
-              "/countries/dza/security-council-votes.html"):
+    for p in ("/security-council-votes", "/security-council-votes/2024", "/votes/s-2024-239",
+              "/votes/s-res-2728-2024", "/votes/s-17354-rev-1", "/countries/usa/security-council-votes",
+              "/countries/dza/security-council-votes"):
         assert p in paths, p
     xml = site.get("/sitemap-council-votes.xml").text
-    assert f"<url><loc>{BASE}/votes/s-2024-239.html</loc><lastmod>2024-03-22</lastmod></url>" in xml
+    assert f"<url><loc>{BASE}/votes/s-2024-239</loc><lastmod>2024-03-22</lastmod></url>" in xml
     seen: dict[str, str] = {}
     for path in paths:
         page = site.get(path)
@@ -426,25 +432,25 @@ def test_the_sites_voice_is_neutral_and_compares_no_one(site):
 
 
 def test_country_pages_have_their_council_votes(site):
-    page = site.get("/countries/usa.html").text
+    page = site.get("/countries/usa").text
     section = page[page.index('id="council-votes"'):page.index("All the Council’s votes")]
     assert "A permanent member of the Council." in section
     assert '<h3 id="council-not-adopted">Drafts not adopted owing to its negative vote</h3>' in section
-    assert '<a href="/votes/s-2020-852.html">' in section and '<a href="/votes/s-17354-rev-1.html">' in section
+    assert '<a href="/votes/s-2020-852">' in section and '<a href="/votes/s-17354-rev-1">' in section
     assert "Its 7 most recent Council votes" not in section  # counted and listed as the votes are
     assert re.search(r"<caption>Its votes in its last \d+ years on the Council \(", section)
-    assert '<a href="/countries/usa/security-council-votes.html">Every Security Council vote of the United States of ' \
+    assert '<a href="/countries/usa/security-council-votes">Every Security Council vote of the United States of ' \
            "America, by year</a>" in section
     # an elected member: its terms, from the voting data, and the drafts it voted against
-    page = site.get("/countries/dza.html").text
+    page = site.get("/countries/dza").text
     assert "Elected member in 2024 to 2025, as the Council’s voting data shows it" in page
     section = page[page.index('id="council-votes"'):page.index("All the Council’s votes")]
     assert "Its terms on the Council, as its voting data shows them: 2024 to 2025." in section
     assert '<h3 id="council-not-adopted">Drafts not adopted that it voted against</h3>' in section
-    assert '<a href="/votes/s-2024-239.html">' in section
+    assert '<a href="/votes/s-2024-239">' in section
     # a country that has never sat on it has no such section
-    assert 'id="council-votes"' not in site.get("/countries/fji.html").text
-    full = site.get("/countries/dza/security-council-votes.html")
+    assert 'id="council-votes"' not in site.get("/countries/fji").text
+    full = site.get("/countries/dza/security-council-votes")
     assert full.status_code == 200
     assert title_of(full.text) == "Algeria: votes in the Security Council | Where Countries Stand"
     assert '<details class="vote-group" id="year-2024" open><summary>2024, ' in full.text and "22 March 2024: Against. The situation in the Middle East, " \

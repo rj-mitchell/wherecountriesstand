@@ -1,4 +1,4 @@
-# Topic briefings (decision 27): standing questions, each with a page of its own at /topics/<slug>.html, written
+# Topic briefings (decision 27): standing questions, each with a page of its own at /topics/<slug>, written
 # afresh every week by `wcs topics refresh` (deploy/wcs-topics.timer) through the same pipeline and checks as a
 # reader's question.
 #
@@ -9,7 +9,7 @@
 #   slug         the page's address: lower-case words joined by hyphens. Never change it once published
 #   title        the page's heading and title, and its name in lists
 #   question     what is asked each time the briefing is written, shown on the page and on its share card
-#   area         the heading it is listed under on /topics.html
+#   area         the heading it is listed under on /topics
 #   description  one line under its name in lists, in the site's own words
 #   date_from    the earliest date of the record searched (YYYY-MM-DD), whatever the question is read as
 #   date_to      the latest (optional; none: up to the latest record)

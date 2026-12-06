@@ -1,0 +1,10 @@
+/* TEAM */
+Maker: Rob Mitchell
+LinkedIn: https://www.linkedin.com/in/rj-mitchell
+Contact: admin@wheretheystand.uk
+
+/* SITE */
+Part of Where They Stand: https://wheretheystand.uk
+Typefaces: Source Serif 4 and Source Sans 3
+Records: the UN's verbatim records, voting data and the UN Digital Library
+Source code: https://github.com/rj-mitchell/wherecountriesstand

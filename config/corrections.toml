@@ -1,4 +1,4 @@
-# The corrections log: the end of /corrections.html, written from /api/corrections (docs/DECISIONS.md, 16 and 41).
+# The corrections log: the end of /corrections, written from /api/corrections (docs/DECISIONS.md, 16 and 41).
 #
 # Withdrawn briefings left off the log, each with the reason it is left off. A briefing listed here stays withdrawn,
 # and its address (/b/<id>) still says it was withdrawn, with its reason; it is only not listed in the log. Read when

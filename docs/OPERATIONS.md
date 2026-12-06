@@ -273,7 +273,7 @@ alert email, even when the backup timer itself has stopped.
 ## Problems, corrections and withdrawn briefings
 
 Every written briefing is saved at its own address (`/b/<id>`), with a link to report a problem with it. Reports
-sent through the corrections page (`/corrections.html`) are kept in `data/state.db`.
+sent through the corrections page (`/corrections`) are kept in `data/state.db`.
 
 ```bash
 wcs waiting                       # how many reports and statements are waiting, and how long the oldest has waited
@@ -321,12 +321,12 @@ The form offers the charity's three routes (impartiality policy, section 7.1;
 ("An error"), `unfair` ("An unfair description"), `takedown` ("Remove a private person's details"),
 `data-protection` ("A complaint about how we handle your information") or `other`; older reports may say
 `problem`, which means `error`. Reply within 5 working days and decide within 20, as the corrections page and the
-"If you're named" page (`/named.html`) promise. Anything that may be unlawful or harmful is dealt with sooner, and a
+"If you're named" page (`/named`) promise. Anything that may be unlawful or harmful is dealt with sooner, and a
 request to remove a private person's details comes first. Log each decision and its reason, since the trustees review the log at each meeting. A letter claiming
 legal liability goes straight to the trustees.
 
 One choice on the form is "A complaint about how we handle your information"
-([decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)). It is a
+([decision 51](DECISIONS.md#51-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)). It is a
 report of the kind `data-protection`, and the law gives it a timetable of its own (Data Protection Act 2018, section
 164A): acknowledge it within 30 days of the day it arrived, keep the person told of progress, and tell them the
 outcome. `wcs reports` says so under each one that is open ("A complaint about how information is handled
@@ -344,7 +344,7 @@ This is not a withdrawal: nothing is listed on the corrections page, and `wcs un
 ```bash
 wcs hide /b/AbC123xy --note "Hidden while a concern about it is looked into."
 wcs hide record:sc:S/PV.9000:0005 --note "Hidden while a concern about this record is looked into."
-wcs hide /votes/a-res-79-81.html --note "Hidden while a concern about this page is looked into."
+wcs hide /votes/a-res-79-81 --note "Hidden while a concern about this page is looked into."
 wcs hidden                        # what is hidden now, and the note shown in its place
 wcs unhide /b/AbC123xy
 ```
@@ -354,7 +354,7 @@ has been withdrawn, the command says so, hides nothing and exits 1.
 
 * A saved briefing, by its address. Its page says "Briefing hidden for now" and shows the note. A statement beside
   it is hidden with it, and its copy in the answer cache is dropped.
-* A vote's page (`/votes/<symbol>.html`, decision 26), by its address. It shows the vote's symbol and the note,
+* A vote's page (`/votes/<symbol>`, decision 26), by its address. It shows the vote's symbol and the note,
   and nothing of the vote; it is marked noindex and left out of the sitemap, and a statement beside it is hidden
   with it.
 * A record of the archive (one speech), by `record:` and the `record_id` on its source card (in the JSON of
@@ -387,7 +387,7 @@ wcs would-lapse                                 # what has waited three months a
    government publishes. Do the same before an update or withdrawal the author asks for. When publishing, say how
    the sender was confirmed (`--checked`, required). The note is kept in the statement's log and never shown. Leave
    the sender's email address out of it: a note containing the address is refused.
-2. Check it against the rules (policy 7.2; `/named.html` gives them in plain words): up to 150 words, about the
+2. Check it against the rules (policy 7.2; `/named` gives them in plain words): up to 150 words, about the
    briefing it sits beside, nothing defamatory or abusive, nothing about a private individual or another person's
    conduct, no personal data about anyone else, and no appeals for votes, money or support.
 3. Publish it as written, or decline it with the reason and tell the author. Never edit it. If something in it breaks
@@ -443,7 +443,7 @@ wcs tidy                          # the nightly housekeeping
 3. does the right of reply's housekeeping (above);
 4. deletes what was written in a report closed more than six years ago, with the private note and the page or
    briefing it was about (`src/wcs/old_reports.py`;
-   [decision 47](DECISIONS.md#47-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
+   [decision 52](DECISIONS.md#52-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
    report's day, its kind and any public note stay, since the corrections log is made of them, and a report still
    open is never touched. Its line is "Reports: 0 closed more than 6 years ago had what was written in them
    deleted.";

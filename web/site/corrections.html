@@ -4,10 +4,10 @@
   <!--#include head-->
   <title>Corrections | Where Countries Stand</title>
   <meta name="description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the log of corrections.">
-  <link rel="canonical" href="__SITE__/corrections.html">
+  <link rel="canonical" href="__SITE__/corrections">
   <meta property="og:title" content="Corrections | Where Countries Stand">
   <meta property="og:description" content="How to report something wrong or unfair on Where Countries Stand, add a statement in your own words, and the log of corrections.">
-  <meta property="og:url" content="__SITE__/corrections.html">
+  <meta property="og:url" content="__SITE__/corrections">
   <script src="/corrections.js" defer></script>
 </head>
 <body class="wts-base wts-headings wts-cloth--countries">
@@ -29,11 +29,13 @@
         record, the counts above a briefing, and the links it makes to sister sites. Mistakes in the UN’s records
         themselves can only be corrected by the United Nations.</p>
       <p>If you speak for a country at the United Nations, or you are named in its records,
-        <a href="/named.html">If you’re named on this site</a> sets out the routes for errors, unfair descriptions and
+        <a href="/named">If you’re named on this site</a> sets out the routes for errors, unfair descriptions and
         statements in your own words, how we confirm who you are, and how to appeal a decision.</p>
 
       <h2>Report a problem</h2>
       <form class="report" id="report">
+        <p class="report__intro">This site is still being improved. Reports like yours are how it gets better: tell us
+          what’s wrong and where, and we’ll look into it.</p>
         <fieldset aria-describedby="kind-hint">
           <legend>What is wrong?</legend>
           <label class="wts-choice"><input type="radio" name="kind" value="error" checked> An error</label>
@@ -56,7 +58,7 @@
           <label class="wts-label" for="contact">Your email (optional, only so we can reply)</label>
           <input class="wts-field" id="contact" name="contact" type="email" maxlength="200" autocomplete="email" aria-describedby="contact-note">
           <p class="wts-hint" id="contact-note">The address is used only to reply to you, and deleted when the report is
-            dealt with (see the <a href="/privacy.html">privacy notice</a>).</p>
+            dealt with (see the <a href="/privacy">privacy notice</a>).</p>
         </fieldset>
 
         <fieldset class="report__part" id="statement-fields" hidden disabled>
@@ -64,7 +66,7 @@
           <p class="wts-hint">A statement is shown beside the briefing or vote it is about, as you wrote it, once we have
             confirmed who sent it. It can be up to 150 words, in your own name; it can’t be defamatory or abusive, be about a
             private individual or another person’s conduct, or appeal for votes, money or support. See
-            <a href="/named.html">If you’re named on this site</a>.</p>
+            <a href="/named">If you’re named on this site</a>.</p>
           <label class="wts-label" for="st-page">The address of the briefing or vote page it is about</label>
           <input class="wts-field" id="st-page" name="st-page" type="text" inputmode="url" autocomplete="off" spellcheck="false"
                  maxlength="300" required placeholder="https://wherecountriesstand.com/b/k3m7q2xwpa">
@@ -86,7 +88,7 @@
           <p class="wts-hint" id="st-email-note">An address at your permanent mission or foreign ministry is quickest. It
             is used only to confirm who you are and to let you update or withdraw the statement; it is kept while the
             statement is waiting or shown, and deleted three months after it is withdrawn, declined or removed (see the
-            <a href="/privacy.html">privacy notice</a>).</p>
+            <a href="/privacy">privacy notice</a>).</p>
         </fieldset>
 
         <button type="submit" class="wts-button" id="send">Send report</button>
@@ -100,7 +102,7 @@
 
       <h2 id="log">Corrections log</h2>
       <p>Briefings that have been withdrawn, and corrections made after a report, newest first.</p>
-      <div id="corrections"><p>None so far.</p></div>
+      <div id="corrections"><p>Nothing yet. When we put something right, it’s listed here with the date.</p></div>
     </main>
 
   </div>

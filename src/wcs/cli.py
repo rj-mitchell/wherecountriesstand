@@ -313,7 +313,7 @@ def _reapply_erased() -> dict[str, int]:
 
 def _tidy_old_reports() -> list[str]:
     """The nightly step: what was written in a report closed more than six years ago is deleted
-    (``wcs.old_reports``; decision 47)."""
+    (``wcs.old_reports``; decision 52)."""
     from wcs import old_reports
 
     return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
@@ -385,7 +385,7 @@ def usage(days: int = typer.Option(7, help="list each day's spend for today and 
 # (wts-core 0.3.0; ``OLD_NAME`` below). Nothing of the site's own reads that: its timers run none of them.
 
 def _vote_exists(votes: Any) -> Any:
-    """Whether a vote has a page at /votes/<slug>.html: the General Assembly's (decision 26) or the Security
+    """Whether a vote has a page at /votes/<slug>: the General Assembly's (decision 26) or the Security
     Council's (decision 30)."""
     from wcs.api.council_votes import CouncilVotePages
 
@@ -424,7 +424,7 @@ def _report_lines(r: Mapping[str, Any]) -> list[str]:
     if r["contact"]:
         lines.append(f"    reply to: {r['contact']}")
     if r["kind"] == COMPLAINT and not r["closed_at"]:
-        # the law's timetable for it (Data Protection Act 2018, section 164A; decision 46)
+        # the law's timetable for it (Data Protection Act 2018, section 164A; decision 51)
         lines.append(f"    {COMPLAINT_LABEL}")
     if r["closed_at"] and (r["resolution"] or r["public_note"]):
         lines.append(f"    {r['status']}" + (f": {r['resolution']}" if r["resolution"] else "")
@@ -583,8 +583,8 @@ app.add_typer(replies_commands(_replies, REPLIES_COMMANDS, REPLIES_WORDING, abou
 # a cached answer after the hours the site keeps one, the copy of the database made before the move once it is
 # older than the backups), then does the right of reply's housekeeping (a statement's confirming address three
 # months after it ends, what nobody decided in three months), then deletes what was written in a report closed more
-# than six years ago (``wcs.old_reports``; decision 47), then erases again whatever a restore from a backup brought
-# back and notes the day's erasures (``wcs.erased``; decision 46), then keeps the old tables within the same
+# than six years ago (``wcs.old_reports``; decision 52), then erases again whatever a restore from a backup brought
+# back and notes the day's erasures (``wcs.erased``; decision 51), then keeps the old tables within the same
 # promises, and last writes the file out afresh, so that nothing deleted is left in it. The order and all but the
 # lines of the site's three steps are the package's (wts-core 0.3.0). `wcs propose-questions` writes readers' questions that found no
 # records, or whose briefings the checks or a reader marked down, to a file for the owner to read: never one whose
@@ -622,7 +622,7 @@ app.add_typer(stats_commands(
     names=StatsNames(stats="briefing-stats", weekly_report="weekly-report", tidy="tidy"),
     backup_days=BACKUPS.keep_offsite,  # nothing that holds old rows outlives the backups
     # the site's three steps of its own: the right of reply's deletions; then the words of reports closed more than
-    # six years ago (``wcs.old_reports``; decision 47); then the record of erasures (``wcs.erased``; decision 46),
+    # six years ago (``wcs.old_reports``; decision 52); then the record of erasures (``wcs.erased``; decision 51),
     # where what a restore brought back is erased again and the day's erasures are noted. The command does the rest
     # itself, and after these steps goes over the old tables and writes the file out afresh
     also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],

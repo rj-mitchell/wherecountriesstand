@@ -1,5 +1,5 @@
 """security.txt, SECURITY.md, the security headers and the check of the tests' email addresses (the charity's privacy
-plan of December 2026, Part C, items 5 to 7; docs/DECISIONS.md, 46)."""
+plan of December 2026, Part C, items 5 to 7; docs/DECISIONS.md, 51)."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def test_the_tests_hold_no_email_address_that_could_be_a_real_persons():
 
 def test_no_tracked_file_holds_the_charitys_mailbox_or_any_gmail_address_of_the_sites_own():
     """The charity's operations mailbox is at Gmail, and its address is in the server's mail settings and the
-    charity's own operations notes, never in this repository, which is public (decision 47). So no tracked file
+    charity's own operations notes, never in this repository, which is public (decision 52). So no tracked file
     holds a Gmail address. The one exception is not the site's to change: the UN's own record of the General
     Debate, kept in data_static/ as the UN published it, where a mission gives its own address. The charity's
     address is in no tracked file at all, the UN's records included."""

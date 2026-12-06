@@ -26,55 +26,55 @@ const base = process.argv[2] ?? "http://localhost:8000";
 const SAMPLE = "a11ysample";
 const NO_RECORDS = "a11ynorecords";
 const FAILED = "a11yfailed";
-const pages = ["/", "/about.html", "/methodology.html", "/glossary.html", "/corrections.html",
-  "/corrections.html?kind=statement", "/named.html", "/accessibility.html", "/privacy.html", "/terms.html",
-  "/press.html", "/status.html", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes.html"];
+const pages = ["/", "/about", "/methodology", "/glossary", "/corrections",
+  "/corrections?kind=statement", "/named", "/small-print", "/privacy",
+  "/use-it", "/status", "/no-such-page", `/b/${SAMPLE}`, `/b/${NO_RECORDS}`, `/b/${FAILED}`, "/votes"];
 // The pages written from the record's votes (decision 26): the index, and the first session and the first vote it
 // links to. CI starts the site with a small made-up votes file (scripts/sample_votes.py); a site with real votes
 // is checked on its own. A site with no votes fails here, as its vote pages would go unchecked.
-const votesIndex = await fetch(`${base}/votes.html`).then((r) => r.text());
-const sessionPage = votesIndex.match(/href="(\/votes\/session-[a-z0-9-]+\.html)"/)?.[1];
-const votePage = votesIndex.match(/href="(\/votes\/(?!session-)[a-z0-9-]+\.html)"/)?.[1];
+const votesIndex = await fetch(`${base}/votes`).then((r) => r.text());
+const sessionPage = votesIndex.match(/href="(\/votes\/session-[a-z0-9-]+)"/)?.[1];
+const votePage = votesIndex.match(/href="(\/votes\/(?!session-)[a-z0-9-]+)"/)?.[1];
 if (!sessionPage || !votePage) {
   console.log("The site has no vote pages to check: start it with a votes file (python scripts/sample_votes.py <data folder>)");
   process.exit(1);
 }
 pages.push(sessionPage, votePage);
 // An Assembly vote with explanations of vote (decision 31): CI's sample gives the first of its two votes two.
-const explainedVote = votesIndex.includes('href="/votes/a-res-80-901.html"') ? "/votes/a-res-80-901.html" : null;
+const explainedVote = votesIndex.includes('href="/votes/a-res-80-901"') ? "/votes/a-res-80-901" : null;
 if (explainedVote && explainedVote !== votePage) pages.push(explainedVote);
 // The Security Council's votes (decision 30): the index, its first year, a resolution's page and a vetoed draft's.
 // CI writes three made-up Council votes with the Assembly's (scripts/sample_votes.py).
-const councilIndex = await fetch(`${base}/security-council-votes.html`).then((r) => r.text());
-const councilYear = councilIndex.match(/href="(\/security-council-votes\/\d{4}\.html)"/)?.[1];
-const councilVote = councilIndex.match(/href="(\/votes\/s-res-[a-z0-9-]+\.html)"/)?.[1];
+const councilIndex = await fetch(`${base}/security-council-votes`).then((r) => r.text());
+const councilYear = councilIndex.match(/href="(\/security-council-votes\/\d{4})"/)?.[1];
+const councilVote = councilIndex.match(/href="(\/votes\/s-res-[a-z0-9-]+)"/)?.[1];
 const notAdopted = councilIndex.slice(councilIndex.indexOf('id="not-adopted"'));
-const councilDraft = notAdopted.match(/href="(\/votes\/s-(?!res-)[a-z0-9-]+\.html)"/)?.[1];
+const councilDraft = notAdopted.match(/href="(\/votes\/s-(?!res-)[a-z0-9-]+)"/)?.[1];
 if (!councilYear || !councilVote || !councilDraft) {
   console.log("The site has no Security Council vote pages to check: start it with them (python scripts/sample_votes.py <data folder>)");
   process.exit(1);
 }
-pages.push("/security-council-votes.html", councilYear, councilVote, councilDraft);
+pages.push("/security-council-votes", councilYear, councilVote, councilDraft);
 // The topic briefings (decision 27): the index and the first topic it links to. CI writes the same made-up briefing
 // as the sample below into the site's data as a topic's (scripts/sample_topic.py), so its page is written by the
 // server, then shown again by its script: every mark is checked on it as on the saved briefing, and in the page's own
 // HTML, with no script, as a search engine reads it.
-const topicsIndex = await fetch(`${base}/topics.html`).then((r) => r.text());
-const topicPage = topicsIndex.match(/href="(\/topics\/[a-z0-9-]+\.html)"/)?.[1];
+const topicsIndex = await fetch(`${base}/topics`).then((r) => r.text());
+const topicPage = topicsIndex.match(/href="(\/topics\/[a-z0-9-]+)"/)?.[1];
 if (!topicPage) {
   console.log("The site has no topic briefing to check: write one (python scripts/sample_topic.py <data folder>)");
   process.exit(1);
 }
-pages.push("/topics.html", topicPage);
+pages.push("/topics", topicPage);
 // The country pages (decision 29): the index, a Member State with votes (and a topic that cites it), its list of
 // votes, China (with its section for the Republic of China's seat), an observer State of each kind, a former Member
 // State and Kosovo. Each is written on the server; the country's page is checked for one heading of the first rank,
 // its form to the home page and only breadcrumbs as structured data.
-const countryPage = "/countries/ken.html";
-pages.push("/countries.html", countryPage, "/countries/ken/votes.html", "/countries/chn.html", "/countries/pse.html",
-  "/countries/vat.html", "/countries/sun.html", "/countries/xkx.html",
+const countryPage = "/countries/ken";
+pages.push("/countries", countryPage, "/countries/ken/votes", "/countries/chn", "/countries/pse",
+  "/countries/vat", "/countries/sun", "/countries/xkx",
   // with their votes in the Security Council (decision 30): a permanent member, and an elected member's full list
-  "/countries/usa.html", "/countries/dza/security-council-votes.html");
+  "/countries/usa", "/countries/dza/security-council-votes");
 const CHECKED = "adaptation finance must reach the most vulnerable";
 const BESIDE = "climate finance is far too slow";
 const UNSUPPORTED = "Most delegations agreed.";
@@ -272,8 +272,8 @@ for (const scheme of ["light", "dark"]) {
           lists: document.querySelectorAll("ul.vote-list li").length,
           explanations: document.querySelectorAll("#explanations + p + ol li").length,
           totals: document.querySelectorAll("table.vote-totals tbody tr").length,
-          named: !!document.querySelector('.vote-side a[href="/named.html"]')
-            && document.querySelector('.vote-side a[href="/named.html"]').textContent === "If you’re named on this site",
+          named: !!document.querySelector('.vote-side a[href="/named"]')
+            && document.querySelector('.vote-side a[href="/named"]').textContent === "If you’re named on this site",
           data: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent))
             .map((d) => d["@type"] || (d["@graph"] ? "publisher" : null)),
         }));

@@ -192,9 +192,12 @@ After changing `memberships.csv` or `groups.csv`, `wcs regroup` updates the grou
 
 ## Licence of briefings
 
-Briefings built on UN material are licensed CC BY-NC 4.0 ([decision 8](DECISIONS.md#8-licence)), because the UN's
-own terms are non-commercial with attribution. The two corpora are CC0, so they add no conditions. Quotations from
-the records are credited to the UN, with the document symbol and page.
+Briefings are licensed CC BY 4.0, as every Where They Stand site's own text is
+([decision 49](DECISIONS.md#49-briefings-under-cc-by-40-the-owner-5-december-2026); CC BY-NC 4.0 until
+5 December 2026, decision 8). The licence covers the site's own words, and every briefing, earlier ones included,
+since the site is the sole author of them. The words a briefing quotes from the UN's records are not the site's to
+license: they stay © United Nations, under the UN's terms (non-commercial use, with attribution), and are credited to
+the UN with the document symbol and page. The two corpora are CC0, so they add no conditions.
 
 ## Possible future sources
 

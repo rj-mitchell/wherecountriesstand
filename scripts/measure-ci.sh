@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The browser test for measurement, on this site with its switch on in a test build (the charity's
-# family/MEASUREMENT.md, "Tests"; docs/DECISIONS.md, 46). CI's "measurement" job runs it; so can a maintainer:
+# family/MEASUREMENT.md, "Tests"; docs/DECISIONS.md, 51). CI's "measurement" job runs it; so can a maintainer:
 #
 #   uv sync --frozen && bash scripts/measure-ci.sh
 #
@@ -46,11 +46,11 @@ for _ in $(seq 1 60); do
 done
 curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { cat "$work/serve.log" >&2; exit 1; }
 # the switch is on in this build, and the notice served is the measurement version, finished
-curl -fsS "http://127.0.0.1:$PORT/privacy.html" | grep -q 'id="measurement"' \
+curl -fsS "http://127.0.0.1:$PORT/privacy" | grep -q 'id="measurement"' \
   || { echo "the site started without its measurement switch on" >&2; exit 1; }
 
 failed=0
-for page in /privacy.html /; do
+for page in /privacy /; do
   node scripts/measure-check.mjs "http://127.0.0.1:$PORT$page" || failed=1
   echo
 done

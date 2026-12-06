@@ -5,7 +5,6 @@
   --ink: var(--wts-ink);
   --ink-muted: var(--wts-ink-muted);
   --page: var(--wts-paper-light);
-  --panel: var(--wts-paper);
   --rule: var(--wts-rule);
   --rule-faint: var(--wts-rule-faint);
   --target: var(--wts-target-min);
@@ -22,8 +21,8 @@
 body { overflow-wrap: break-word; }
 .page { padding-block: 2rem 4rem; }
 
-/* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, wts-phase), which decides its sizes,
-   gaps, the menu, the phone layout and the alpha notice's strip. The mark is the kit's tile (cream seats, gilt
+/* Header: the family kit's (family.css, "The header": wts-masthead, wts-nav, and since kit 2.8.0 the phase tag
+   beside the name, wts-phase-tag), which decides its sizes, gaps, the menu and the phone layout. The mark is the kit's tile (cream seats, gilt
    table and frame on the site's cloth), in its dark version in dark mode, as the band is. */
 .wts-masthead__mark :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; }
 /* "Ask" is a little under 24px wide at the phone's size: no link in the menu is narrower than the smallest target */
@@ -32,8 +31,9 @@ body { overflow-wrap: break-word; }
 /* Buttons, fields, notes and panels are the kit's (wts-button, wts-field, wts-label, wts-hint, wts-choice,
    wts-note, wts-panel); the question box is briefing.css's wts-ask. */
 
-/* Home page: the question box (the kit's wts-ask, decision 33), the panel that shows the checking straight under it
-   (the kit's wts-proof, with the family's line on AI briefings and the fold-out on how they are checked), then the
+/* Home page (kit 2.8.0; decision 48): the one display heading and the lede, the question box (the kit's wts-ask,
+   decision 33) with the latest vote beside it (the kit's wts-ask-live and wts-live, written in by the server), the
+   proof (the kit's wts-proof: the pair, then one line, then the fold-out on how briefings are checked), then the
    example questions beside the record */
 
 .home-grid {
@@ -41,29 +41,38 @@ body { overflow-wrap: break-word; }
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 1.5rem 3rem;
   align-items: start;
+  margin-block-start: 3rem;
 }
 @media (max-width: 56rem) {
   .home-grid { grid-template-columns: minmax(0, 1fr); }
 }
-.home-grid h2 { margin-block-start: 1rem; font-size: 1.375rem; }
-.home-top { display: grid; gap: 0.75rem; }
-.showing-result .home-top { margin-block-end: 2rem; }
+.home-grid h2 { margin-block-start: 1rem; }
+#lede.wts-display { margin: 0 0 1rem; max-inline-size: 18ch; }
+.home-top { margin-block-end: 3rem; }
+.home-top__ask { display: grid; gap: 0.75rem; min-inline-size: 0; }
+.home-top__line { margin: 0; color: var(--ink-muted); font-size: 1rem; max-inline-size: var(--wts-reading); }
+.home-live__result { font-size: 1rem; }
+.showing-result .home-top { margin-block-end: 2rem; grid-template-columns: minmax(0, 1fr); }
 .saved-first .home-top { margin-block: 2.5rem 2rem; }  /* a saved briefing's page: the question box after the briefing */
-.showing-result :is(.wts-lede, #proof) { display: none; }
+.showing-result :is(.wts-lede, #proof, .home-live, .home-top__line) { display: none; }
+/* the page's heading names the briefing once one is shown (app.js), for screen readers; the eye has the question */
+.showing-result #lede {
+  position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 
 /* a page's first paragraph is the kit's wts-lede, held to the reading measure */
-.wts-lede { max-inline-size: var(--wts-reading); margin: 0 0 1.25rem; }
+.wts-lede { max-inline-size: var(--wts-reading); margin: 0 0 1.5rem; }
 
-/* The checking, shown, on a panel straight under the question box: the kit's wts-proof (two cards of the same
-   height side by side from 48rem, one above the other on phones), with the heading and the family's line on AI
-   briefings at its head, and the fold-out and the methodology link at its foot */
-.proof { margin-block: 1.25rem 2rem; }
-.proof__head { display: grid; gap: 0.25rem; }
-.proof h2 { margin: 0; font-size: 1.375rem; }
-.proof__line { margin: 0; max-inline-size: var(--wts-reading); font-size: 1rem; }
-.proof__foot { display: grid; gap: 0.4rem; font-size: 1rem; }
-.proof__more { margin: 0; }
+/* The proof, set apart by the kit's spine down its edge (wts-panel): the heading and a line at its head, the pair,
+   the kit's line with "How it's checked", and the fold-out at its foot */
+.proof { margin-block: 0 2rem; }
+.proof__head { display: grid; gap: 0.5rem; }
+.proof h2 { margin: 0; }
+.proof__intro { margin: 0; max-inline-size: var(--wts-reading); }
 .proof .wts-chip { cursor: default; }
+.why { font-size: 1rem; }
+.why p { margin: 0.25rem 0 0; }
 .why summary {
   inline-size: fit-content;
   padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
@@ -395,15 +404,23 @@ body { overflow-wrap: break-word; }
 .report .report__part { display: grid; gap: 0.5rem; }
 .report .report__part[hidden] { display: none; }
 
-.cite-template { margin: 0.5rem 0 1rem; padding: 0.75rem 1rem; background: var(--panel); overflow-wrap: anywhere; }
+/* how to cite: set apart by a rule and the serif of the record, not a grey box (kit 2.8.0) */
+.cite-template { margin: 0.5rem 0 1.25rem; padding: 0.5rem 0 0; border-block-start: 1px solid var(--rule);
+  font-family: var(--wts-serif); overflow-wrap: anywhere; }
 .cite-template p { margin: 0.4rem 0; }
+
+/* the contents of a long page (the small print) */
+.toc ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.toc a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+.prose h3 { margin-block: 1.75rem 0.5rem; }
+.report__intro { margin: 0 0 0.5rem; }
 
 @media (prefers-contrast: more) {
   :root { --ink-muted: var(--ink); --rule-faint: var(--rule); }
 }
 
 @media (forced-colors: active) {
-  .cite-template, .chip { border: 1px solid CanvasText; }
+  .chip { border: 1px solid CanvasText; }
   .wts-source:is(:target, .is-shown) { outline-color: Highlight; }
 }
 

@@ -1,8 +1,9 @@
 # Design
 
 How the site looks and behaves, and the rules it follows on the UN's name and emblem. Where Countries Stand uses the
-Where They Stand family design (family kit 2.7.0): white pages, light grey panels, a band in the site's cloth colour
-across the top of every page, Source Serif 4 for headings and Source Sans 3 for everything else. The family's rules
+Where They Stand family design (family kit 2.8.2): white pages with no grey boxes, a band in the site's cloth colour
+across the top of every page ending in two thin gilt lines, large confident type, Source Serif 4 for headings and
+Source Sans 3 for everything else ([decision 48](DECISIONS.md#48-kit-280-and-the-owners-new-direction-the-owner-5-december-2026)). The family's rules
 are in the charity's glossary (`family/GLOSSARY.md`, "Design", in the charity's private repository,
 wheretheystand-charity); this document records what is particular to this site.
 
@@ -12,7 +13,7 @@ The pages are in [`web/site/`](../web/site/) and the stylesheet is
 and the footer at the foot, and the skip link, hidden text, buttons, fields, notes, panels, the question box and the
 source cards are the kit's classes (`wts-skip`, `wts-visually-hidden`, `wts-button`, `wts-field`, `wts-note`,
 `wts-panel`, `wts-ask`, `wts-source`), so `styles.css` holds only what is this site's own
-([decision 36](DECISIONS.md#36-the-family-kit-250)). The header, the alpha notice and the footer are written once in
+([decision 36](DECISIONS.md#36-the-family-kit-250)). The header (with its phase tag) and the footer are written once in
 [`web/partials/`](../web/partials/) and included in each page by the server. The family kit is copied into
 `web/site/family/` by the kit's `sync.mjs`; don't edit those copies (see [`DEPLOY.md`](DEPLOY.md), "Pages and the
 family kit").
@@ -30,7 +31,7 @@ the Secretary-General's authorisation. The site therefore follows these rules:
 - UN document symbols (`S/PV.7565`) appear only as citations of real UN documents. Briefings carry no reference
   numbers that could pass for UN ones.
 - Every page says, in the footer, that the site is independent and not affiliated with the United Nations (the
-  family's short form, decision 35). The About, Press and Terms pages carry the full line: that it is not affiliated
+  family's short form, decision 35). The About and Use it pages carry the full line: that it is not affiliated
   with or endorsed by the United Nations, and does not use the UN's name or emblem.
 - A screenshot of the site must never pass for a UN document.
 
@@ -46,7 +47,6 @@ system setting.
 | Token in `styles.css` | Kit token | Use |
 |---|---|---|
 | `--page` | `--wts-paper-light` | The page: white in light mode |
-| `--panel` | `--wts-paper` | Panels, source cards, notes and the footer: light grey |
 | `--ink`, `--ink-muted` | `--wts-ink`, `--wts-ink-muted` | Text, and secondary text such as dates and notes |
 | `--rule`, `--rule-faint` | `--wts-rule`, `--wts-rule-faint` | Hairlines between rows of lists and tables |
 | (none) | `--wts-band`, `--wts-link`, `--wts-focus` | Set by the kit's `wts-cloth--countries` on `<body>`: the header band in the site's cloth (`#1F5F8B`, `#22699A` in dark mode), and links, buttons, the radio accent and the focus ring in the cloth's text colour (the cloth in light mode, a lighter blue in dark mode) |
@@ -80,21 +80,24 @@ Every block lines up to the kit's 72rem column (`wts-wrap`, `--wts-page`) as the
 gutter (16px on a phone, 48px on a computer). Running text is held to the kit's reading width of 46rem
 (`--wts-reading`); panels, grids and tables use the full column.
 
-- The header is the family kit's (`wts-masthead`, `wts-nav` and `wts-phase` in `family.css`, since kit 2.4.0;
+- The header is the family kit's (`wts-masthead` and `wts-nav` in `family.css`, since kit 2.4.0;
   [decision 34](DECISIONS.md#34-the-familys-header-and-a-menu-of-four)), the same on every Where They Stand site: a
-  band in the site's cloth (`--wts-band`) holding the site's tile mark (a link home), the site's name, the family
-  endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes,
+  band in the site's cloth (`--wts-band`), ending in two thin gilt lines, holding the site's tile mark (a link home),
+  the site's name, the phase tag beside it (the kit's `phase.html`: a small "Beta" linking to the report form, which
+  a screen reader hears as "Beta. This site is still being improved. Report a problem"), the family endorsement ("A Where They Stand project", with the site's spine) and the menu: Ask, Topics, Countries, Votes,
   About. On a computer the menu is on the right; on a phone it is one line under the name, at 360 pixels too. The kit
   sets the sizes, the gaps, the mark of the current page and the phone layout; `styles.css` keeps only a smallest
   width for a link in the menu.
-- Under the band, the alpha notice is the kit's grey strip, with an "Alpha" tag and a link to the report form.
-- On the home page, the question box comes first, as on Where MPs Stand
+- There is no strip under the band: the grey beta notice (decision 45) became the phase tag in kit 2.8.0, and the
+  report form's introduction starts with its sentence, "This site is still being improved."
+- The home page opens with its one display heading (the kit's `wts-display`, 40 to 72px), "Every country, on the
+  record.", and the lede. Then the question box, as on Where MPs Stand
   ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
   under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
-  only (no AI)"; on a phone two to a row, without the bracketed notes). Straight under it is the panel that shows
-  the checking ([below](#the-home-pages-proof)), with the family's line at its head and the "How the briefings are
-  checked" disclosure at its foot, then the example questions beside a short list of what the record covers. Below
-  56rem the grids become a single column.
+  only (no AI)"; on a phone two to a row, without the bracketed notes), and the family's line on AI briefings under
+  it. Beside the box from 56rem, and under it on a phone (the kit's `wts-ask-live`), is the latest vote at the UN
+  ([below](#the-latest-vote)). Then the proof ([below](#the-home-pages-proof)), then the example questions beside a
+  short list of what the record covers. Below 56rem the grids become a single column.
 - A briefing puts the reader's question in a wide column with the filters used in a panel beside it, then the check
   strip across both, then the briefing with the record beside it on wide screens
   ([below](#checked-briefings)). The sources follow as the kit's numbered cards (`wts-source`), two to a row on
@@ -102,13 +105,16 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
 - Text pages (About, Methodology, Glossary, Privacy and the others) use the reading width; the glossary sets each
   term beside its meaning across the full column.
 - The footer is the family shelf, then the kit's `footer.html`: the links "About this site" (About, Methodology,
-  Corrections, Accessibility, Privacy, Source code, in the family's order) at 15px, and the kit's line on
-  independence followed by the site's own notices on translations and licences (`web/partials/notices.html`, put
-  in the kit's `<!-- wts:notices -->` slot as the page is served).
+  Use it, Corrections, Privacy, The small print, Status, Source code, in the family's order) at 15px, the kit's line
+  on independence followed by the site's own notices (`web/partials/notices.html`, put in the kit's
+  `<!-- wts:notices -->` slot as the page is served: "Quote it, share it, use it: just say where it came from.",
+  the licences, and the note on translations), and last the maker's credit, "Made by Rob Mitchell".
 
-Panels have square corners and no shadow. Buttons and fields are the kit's: at least 44px tall with a 3px radius, a
+Panels have square corners and no shadow, and no grey ground: since kit 2.8.0 a panel (`wts-panel`) is set apart by
+a book's spine down its left edge, in the site's cloth with gilt bands, and a note (`wts-note`) by a rule above it.
+The citation templates on Use it sit under a rule, in the record's serif. Buttons and fields are the kit's: at least 44px tall with a 3px radius, a
 button filled with the link colour (in dark mode a light button with dark words), a field edged in muted ink. There
-are no coloured stripes down the side of boxes, double rules, small tracked capitals or gold text; gold appears only
+are no plain coloured stripes down the side of boxes (a stripe is a spine, with its bands), double rules, small tracked capitals or gold text; gold appears only
 in the bands on the book spines and in the mark's table and frame.
 
 ## The mark
@@ -126,11 +132,11 @@ are drawn with nine larger seats, to stay clear at 16 and 32 pixels.
 A statement in someone's own words ([decision 16](DECISIONS.md#16-corrections-and-the-right-of-reply)) is the one
 text on the site that is neither the record nor the site's own. It follows the briefing's notes in a box with a
 dashed border, headed "Statement from [name], [date]" with the author's role beneath, and ends "In their own words.
-Not checked or endorsed by Where Countries Stand." The "If you're named" page (`/named.html`) shows an example.
+Not checked or endorsed by Where Countries Stand." The "If you're named" page (`/named`) shows an example.
 
 ## Pages for each recorded vote
 
-The index of recorded votes (`/votes.html`), each session's list and each vote's page
+The index of recorded votes (`/votes`), each session's list and each vote's page
 ([decision 26](DECISIONS.md#26-a-page-for-each-recorded-vote-in-the-general-assembly)) are written on the server
 into `web/partials/record-page.html`, which carries the same head, header and footer as every other page, by
 [`src/wcs/api/votes.py`](../src/wcs/api/votes.py). They need no script.
@@ -139,7 +145,7 @@ into `web/partials/record-page.html`, which carries the same head, header and fo
   breadcrumb trail. The heading is the vote's symbol and title; the line under it gives the date, the session and the
   result in words.
 - On screens 64rem wide and over, the facts (a label beside each value, on one rule each) and the lists sit in the
-  main column with the "If you're named" panel (light grey) beside them; on narrower screens the panel follows the
+  main column with the "If you're named" panel (the kit's, with its spine) beside them; on narrower screens the panel follows the
   facts. Running text keeps to the reading width.
 - The totals are a small table. Every Member State is listed under how it voted, in columns about 10rem wide (two
   on a phone, four on a computer), each name on its own hairline. Nothing is coloured by how a country voted.
@@ -192,7 +198,7 @@ on 22 November 2026, with the real voting data and records of 2022 to 2026.
 
 ## Topic briefings
 
-The topics' index (`/topics.html`) and each topic's page (`/topics/<slug>.html`,
+The topics' index (`/topics`) and each topic's page (`/topics/<slug>`,
 [decision 27](DECISIONS.md#27-topic-briefings)) are written on the server into the same frame as the vote pages
 (`web/partials/record-page.html`), by [`src/wcs/api/topic_pages.py`](../src/wcs/api/topic_pages.py).
 
@@ -219,8 +225,8 @@ wide were looked at on 21 November 2026, with a made-up briefing that has each k
 
 ## Country pages
 
-The index of countries (`/countries.html`), each country's page (`/countries/<code>.html`) and each country's list of
-votes (`/countries/<code>/votes.html`) ([decision 29](DECISIONS.md#29-a-page-for-each-country-in-the-record)) are
+The index of countries (`/countries`), each country's page (`/countries/<code>`) and each country's list of
+votes (`/countries/<code>/votes`) ([decision 29](DECISIONS.md#29-a-page-for-each-country-in-the-record)) are
 written on the server into the vote pages' frame (`web/partials/record-page.html`), by
 [`src/wcs/api/country_pages.py`](../src/wcs/api/country_pages.py), with "Countries" marked in the menu. They need no
 script.
@@ -228,7 +234,7 @@ script.
 - A country's page has the vote pages' layout: the link back to "Countries in the record" above the heading, the
   status line as the lede, then the main column with the "If you're named" panel beside it on screens 64rem wide and
   over (after it on narrower ones). The groups are facts, a label beside each value. The question about the country
-  is a question box in a grey panel, prefilled with the start of a question that names it ("What has Italy said
+  is a question box in a panel, prefilled with the start of a question that names it ("What has Italy said
   about "), with "Ask" beside it and the home page's three choices under it ("Executive summary (AI)", "Detailed
   briefing (AI, longer)" and "Sources only (no AI)"; the owner, 4 December 2026), in the home page's markup. It is a
   plain GET form to `/` that needs no script: the choice is sent as `kind`, and the server sends the request on
@@ -367,18 +373,32 @@ reader's is labelled "A reader asked:" (decision 41).
 
 ## The home page's proof
 
-Straight under the question box, a static block in the page's HTML (the kit's `wts-proof`), on a grey panel, seen
-without a script: "Every briefing, checked against the UN record", the family's line on AI briefings, three steps
-("Searches only the UN's records", "AI writes only from what was found", "Every citation and quotation is checked
-before you see it"), then a real
+Under the question box, a static block in the page's HTML (the kit's `wts-proof`), set apart by the spine down its
+edge and seen without a script ([decision 48](DECISIONS.md#48-kit-280-and-the-owners-new-direction-the-owner-5-december-2026);
+the family glossary's "The proof on a home page"): the heading "AI that shows its working" and a line, then a real
 sentence from saved briefing kGfKBI3cRLw (18 November 2026) with its record quotation and chip, beside the passage
-from S/PV.10043 (Resumption 1) it came from, the same words highlighted, and a link to the methodology page. The
-first step says "the UN's records" rather than the family's "the official record", as the site's other wording does
-(decision 17). Since kit 2.3.0 (22 November 2026) the sentence and the passage are two cards of the same height,
-labelled "In a briefing written by AI" and "In the record it cites", side by side from 48rem and one above the other
-on phones, joined by a rule across the gutter at their middle; the sentence's card ends with the day the briefing
-was prepared. The earlier layout pushed the sentence down to the level of the passage's highlight, which left a tall
-empty space above it at computer widths; it needed a script to measure it, and has gone with it.
+from S/PV.10043 (Resumption 1) it came from, the same words highlighted, then the kit's one line, "Every quotation is
+checked word for word against the record before you see it.", with the link "How it’s checked" to the methodology's
+`#checked`, and last the "How the briefings are checked" disclosure, ending with a link to the methodology's AI
+briefings. The three numbered steps it had until 5 December 2026 are gone. Since kit 2.3.0 (22 November 2026) the
+sentence and the passage are two cards of the same height, labelled "In a briefing written by AI" and "In the
+record it cites", side by side from 48rem and one above the other on phones, joined by a rule across the gutter at
+their middle; the sentence's card ends with the day the briefing was prepared.
+
+## The latest vote
+
+Beside the question box, the kit's `wts-live` strip in the site's cloth, "Latest vote at the UN": the newest vote in
+the General Assembly's or the Security Council's voting data (the Council's when both voted on the same day), with
+its body and date ("Security Council, 30 October 2026"), its symbol and what it was on, linked to its page, its
+result in the record's words ("Adopted as resolution 2801 (2026): 13 votes in favour, none against and 2
+abstentions"), and a link to that body's list of votes. The server writes it into the page (`latest_vote` in
+`src/wcs/api/app.py`, from the same catalogues as the vote pages, at most a minute old), so it is there without a
+script and for a search engine. A vote whose page is hidden while a concern is decided is passed over; with no votes
+read in, there is no strip and the box takes the column. Nothing in it moves, and it holds no running count.
+
+While a briefing is written, the tab's title follows it: "Searching the record… | Where Countries Stand", then
+"Writing… | Where Countries Stand", then "✓ Briefing ready | Where Countries Stand", which gives way to the page's
+own title four seconds after the reader is back on the page (`app.js`).
 
 ## Share cards
 

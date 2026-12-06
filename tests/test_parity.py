@@ -823,7 +823,7 @@ VOTE_PAGES_TOO = {
         "There is no briefing or vote page at that address. Check the address of the page the statement is about.",
 }
 WAS_READ_BY_THE_PAGE = ("id", "at", "question", "withdrawn_at", "reason")  # what corrections.js reads of an entry
-# The report form gained a kind, a complaint about how the site handles the sender's information (decision 46,
+# The report form gained a kind, a complaint about how the site handles the sender's information (decision 51,
 # 5 December 2026), so the refusal of a kind there is not names six where it named five.
 A_KIND_THERE_IS_NOT = "a report of a kind there is not"
 KINDS_WERE, KINDS_ARE = ("'error', 'unfair', 'problem', 'takedown' or 'other'",

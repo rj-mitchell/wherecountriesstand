@@ -104,7 +104,7 @@ def hidden_questions(db: StateDB) -> set[str]:
         return {r[0] for r in con.execute("SELECT briefing_id FROM withdrawn_questions_hidden")}
 
 
-# What a restore from a backup must not undo, of this site's own (``wcs.erased``, its ``extra``; decision 46): a
+# What a restore from a backup must not undo, of this site's own (``wcs.erased``, its ``extra``; decision 51): a
 # question kept off the corrections page after the backup was made would be listed again. The record of erasures
 # names the briefing by its id and the time it was written, with the time its question was hidden, and never the
 # question.

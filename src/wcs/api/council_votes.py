@@ -1,9 +1,9 @@
 """A page for each Security Council vote, a page for each year's votes, and their index (decision 30).
 
-    /security-council-votes.html         the index: the latest votes, the drafts not adopted, and every year
-    /security-council-votes/2024.html    a year's votes, newest first
-    /votes/s-res-2728-2024.html          a resolution: its symbol, by decision 26's rule
-    /votes/s-2024-239.html               a draft not adopted: its draft symbol
+    /security-council-votes         the index: the latest votes, the drafts not adopted, and every year
+    /security-council-votes/2024    a year's votes, newest first
+    /votes/s-res-2728-2024          a resolution: its symbol, by decision 26's rule
+    /votes/s-2024-239               a draft not adopted: its draft symbol
 
 The vote pages share ``/votes/`` with the General Assembly's (``wcs.api.votes``): every Assembly symbol begins "A/"
 and every Council symbol "S/", so no address can be both (a test checks it). Every page is written on the server
@@ -51,9 +51,9 @@ from wcs.api.votes import (
 from wcs.reference.countries import Countries
 from wcs.store.parquet import council_votes_path
 
-INDEX_PATH = COUNCIL_INDEX_PATH  # "/security-council-votes.html"
+INDEX_PATH = COUNCIL_INDEX_PATH  # "/security-council-votes"
 INDEX_NAME = COUNCIL_INDEX_NAME  # "Votes in the Security Council"
-YEAR_PATH = "/security-council-votes/{year}.html"
+YEAR_PATH = "/security-council-votes/{year}"
 LATEST = 20
 KEEP = 600
 TITLE_SUBJECT_MAX = 70
@@ -111,7 +111,7 @@ class CouncilVote:
 
     @property
     def path(self) -> str:
-        return f"/votes/{self.slug}.html"
+        return f"/votes/{self.slug}"
 
     @property
     def listed(self) -> bool:
@@ -266,7 +266,7 @@ class CouncilVotePages:
     def linked(self, code: str, on: date) -> str:
         name = e(self.name(code, on))
         if self.countries.kind(code) in COUNTRY_PAGE_KINDS:
-            return f'<a href="/countries/{code.lower()}.html">{name}</a>'
+            return f'<a href="/countries/{code.lower()}">{name}</a>'
         return name
 
     def vetoed_names(self, v: CouncilVote, link: bool = True, sentence: bool = False) -> str:
@@ -341,7 +341,7 @@ class CouncilVotePages:
                          + ", with how each member voted. Vetoes from before then are listed as the UN Dag "
                          "Hammarskjöld Library’s list of vetoes gives them: the draft, the meeting and the permanent "
                          "members voting against.</p>")
-            parts.append('<p>The General Assembly’s votes are in <a href="/votes.html">Recorded votes in the General '
+            parts.append('<p>The General Assembly’s votes are in <a href="/votes">Recorded votes in the General '
                          "Assembly</a>.</p>")
             parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
                          + "".join(self._line(v) for v in votes[:LATEST]) + "</ul>")
@@ -366,7 +366,7 @@ class CouncilVotePages:
                 "non-commercial purposes with attribution; drafts not adopted from the Council’s meeting records, "
                 'checked against the Library’s <a href="https://research.un.org/en/docs/sc/quick/veto"'
                 f"{OPENED}>list of vetoes</a>. How the record is read in: "
-                '<a href="/methodology.html#record">The record</a>, on the methodology page.</p>')
+                '<a href="/methodology#record">The record</a>, on the methodology page.</p>')
 
     def year_page(self, year: int) -> str | None:
         vs = self.catalog().years.get(year)

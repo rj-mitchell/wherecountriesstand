@@ -60,6 +60,9 @@ model never sees text presented as a briefing that the site did not write.
 The code is licensed under AGPL-3.0, as Where MPs Stand's is. Briefing text is licensed under CC BY-NC 4.0, because
 the UN's terms for its documents are non-commercial.
 
+Replaced on 5 December 2026 by [decision 49](#49-briefings-under-cc-by-40-the-owner-5-december-2026): briefings are
+under CC BY 4.0.
+
 ## 9. Hosting and budget
 
 The site runs on the charity's shared server, beside Where MPs Stand, which had room for it. Its AI spending has caps
@@ -1091,6 +1094,7 @@ are given as the brief's, and how each was carried out is the maintainer's choic
   move to addresses without `.html`: the `.html` addresses stay the canonical ones, and the other forms are still sent
   to them. The `.html` addresses of decisions 26, 29 and 30 had followed the site's original layout, and were not the
   owner's choice until now.
+  (The owner reversed this on 5 December 2026: decision 46.)
 - **No question to Where MPs Stand from a topic.** The owner decided, after the advantages and drawbacks were put to
   them, that topic pages and topic briefings carry no "Ask the same question on Where MPs Stand" link, as decision 27
   has it.
@@ -1117,7 +1121,172 @@ when the fonts arrive. It also puts the kit's three stylesheets into one, `/fami
 (the kit's head does), so the home page and the record pages no longer link `briefing.css` themselves. CI's kit job
 names 2.7.0.
 
-## 45. A withdrawn briefing's question hidden on its own
+## 45. Beta, not Alpha (the owner, 5 December 2026)
+
+The owner: every Where They Stand site goes to Beta, with the same banner. The phase banner is what Where MPs Stand
+shows: the tag "Beta", a space, "This site is still being improved." and the link "Report a problem" to this site's
+report form (`/corrections#report`). Every place the site said it was in alpha now says beta: the banner and its
+label for screen readers ("Beta notice"), the README, `docs/DESIGN.md` and the test that pins the banner, which now
+also checks that no page says "Alpha". This replaces the alpha notice's words in decision 35. The site's About,
+Press and Glossary pages and its meta descriptions did not name the phase, so they had nothing to change; the
+family glossary and the charity's `projects.json` (`"status": "alpha"` for this site) are in the charity's
+repository, and change there.
+
+## 46. Addresses without `.html` (the owner, 5 December 2026)
+
+The owner reversed the choice recorded in decision 41 ("Addresses keep `.html`"): the address without `.html` is the
+canonical one and is served with a 200 (`/about`, `/countries/afg`, `/topics/war-in-ukraine`,
+`/countries/chn/votes`), and every `.html` address is sent to its form without it with one permanent redirect (301),
+keeping the query; the browser keeps the part after `#`, so `/about.html#ai-briefings` lands on
+`/about#ai-briefings`. The home page stays `/`. Every internal link, canonical link, `og:url`, breadcrumb, sitemap
+entry, share card, API answer that gives a page's address (`topic.path` from `/api/briefings/<id>`, `page` from
+`/api/statements`), the page scripts and the accessibility check use the new addresses. The press page's citation
+form for a briefing, `https://wherecountriesstand.com/b/[code]`, had no `.html` and is unchanged. `docs/URLS.md`
+lists every address.
+
+The maintainer's choices:
+
+- **Where.** The app serves every page and makes every redirect itself, so the change is in `src/wcs/api/app.py`
+  (the site's own pages, and the indexes) and in each kind of record page's `path` and `moved`
+  (`src/wcs/api/votes.py`, `council_votes.py`, `topic_pages.py`, `country_pages.py`, and `src/wcs/topics.py`). The
+  front door (Caddy, in Where MPs Stand's repository) only passes requests on, and Cloudflare has no rule for
+  addresses, so neither changes. `moved` already took a page's address in any case, without `.html` or with a
+  trailing slash; it now gives the address without `.html`, so an old address, in whatever form, reaches its page in
+  one step, never two. An address with `.html` that was never a page's is not found (404), and a page's file in
+  `web/site/` is never served as it is.
+- **Index pages.** `/votes`, `/topics`, `/countries` and `/security-council-votes` are the canonical forms, without a
+  trailing slash, like every other address; `/topics/` and the others are sent to them, as before.
+- **The family kit's footer.** The kit's `footer.html` is synced from the charity's `projects.json`, which still gives
+  this site's footer links with `.html`, and is not edited here. The server writes any link to one of the site's own
+  pages without `.html` as it puts the kit's pieces into a page (`OWN_HTML_LINK` in `app.py`), so no link on a page is
+  redirected. Once `projects.json` gives the new addresses (its `pages`, `checkPage` and `crawlerPages` for this site)
+  and the kit is synced again, the rewrite has nothing left to do.
+- **The state database.** Statements beside a vote's page, and a vote's page hidden while a concern is decided, are
+  filed under the page's address before this change, `/votes/<symbol>.html` (`vote_item` in `src/wcs/replies.py`),
+  so that nothing filed before it is lost and no migration is needed. It is a name there, never shown as a link: the
+  pages and the API give `/votes/<symbol>`. The report form, `/api/statements` and `wcs hide` take either form.
+- **Tests.** `tests/test_addresses.py` builds a site with every kind of page and checks that each page in the
+  sitemaps is served with a 200 at an address without `.html`, that its canonical link and `og:url` give that
+  address, that the address with `.html` is sent there in one 301 with its query kept (and the address it is sent
+  to answers 200), and that no link on any page has `.html`, is redirected or is not found. The tests of each kind
+  of page check their own other forms.
+- **After deploying.** Search engines learn the new addresses from the redirects and the sitemaps; resubmitting
+  `/sitemap.xml` in Google Search Console (and Bing Webmaster Tools, if used) speeds that up. Links from the sister
+  sites (Where Lives Stand links `/countries/<code>.html`) still work through the redirect, and can be changed there.
+
+## 47. Make it obvious people can use and quote it (the owner, 5 December 2026)
+
+The owner: "make it obvious that people can use and quote this, that's the point of the site." The licence stays as
+it is (decision 8: briefings under CC BY-NC 4.0, because the UN's terms for its documents are non-commercial; the
+owner may revisit that separately).
+
+- The footer's licence sentence starts with "Quote it, share it, use it in your reporting: just say where it came
+  from.", before "The code is under …" (`web/partials/notices.html`).
+- The Press page opens, straight after its heading, with the owner's paragraph: "Use it. Quote it, cite it,
+  screenshot it and share it, in print, on air or online, commercial newsroom or not. That's what it's for. Just say
+  where it came from: credit Where Countries Stand and link to the page. The one thing the licence doesn't allow is
+  selling the briefings, or republishing them whole for profit."
+- The maintainer's changes elsewhere, to lead with the permission and stay accurate: the About page's "Licences"
+  section is "Using and quoting the site" (its anchor, `#licences`, is kept for old links), opening with the
+  permission and a link to how to cite; the Terms' short version and their section on reuse ("Using and quoting
+  briefings", `#reuse`) open with the permission, then give the licence, and say that what it does not allow is
+  selling the briefings, or republishing them, or large parts of them, for profit (quoting with credit being
+  allowed wherever it is published); the Press page's note on the licence under "Citing the site", and the Press and
+  Terms pages' descriptions, lead with quoting and sharing. Methodology mentions the licences only for the code, and
+  is unchanged.
+
+## 48. Kit 2.8.0 and the owner's new direction (the owner, 5 December 2026)
+
+The owner's direction for the whole family: it should feel like a talented developer doing good work in their own
+way, not like a government department, a think tank or a charity's template site. Playfulness is welcome, but the
+accuracy of the data and the checking of sources never give way to it, and nothing makes fun of anyone named on the
+site. The owner approved each of the following for every site; the family kit 2.8.0 (2.8.1 since, which changes
+nothing here) and the family glossary have the shared parts.
+
+- **Kit 2.8.1**, synced into `web/site/family/`; CI's kit job names 2.8.1.
+- **The phase tag.** "Beta", small, beside the site's name in the header (the kit's `phase.html`), linking to the
+  report form; a screen reader hears "Beta. This site is still being improved. Report a problem". The grey strip under
+  the header is gone (it replaces the strip of decision 45). The report form's introduction starts "This site is
+  still being improved."
+- **Fewer grey boxes, bigger type.** The kit's panels have a book's spine down their edge instead of a grey ground,
+  notes a rule above them, and headings are larger. The site's own grey box, the citation templates on Use it, is a
+  rule and the record's serif instead.
+- **The home page.** One display heading, the proof without its three numbered steps (the pair, then "Every
+  quotation is checked word for word against the record before you see it." and "How it’s checked"), and beside the
+  question box something live from the site's own data: the latest vote at the UN.
+- **Use it.** The Press page is "Use it", at `/use-it`, opening with the owner's paragraph of decision 47; `/press`
+  is sent there with a 301.
+- **The small print.** Terms and Accessibility are one page, "The small print", at `/small-print`, with `#terms`
+  (and `#reuse`, which old links name) and `#accessibility`, and a link to Status; `/terms` and `/accessibility` are
+  sent to its sections with a 301. Nothing legally or factually needed was dropped: the licence and reuse terms, the
+  liability line, the accessibility statement's known limitations and its record of testing.
+- **The footer** is the kit's: About, Methodology, Use it, Corrections, Privacy, The small print, Status, Source
+  code, then "Made by Rob Mitchell", linking to his note on the hub's About page.
+- **About** is the site's own, with no shared headings: what it is for, what is particular to it, who makes it (with
+  a link to Rob Mitchell's note), the charity, the sister sites and how the sites are paid for, on the hub.
+- **The voice.** Warmer, plainer and more direct, on the pages a first-time visitor sees: the home page, About, Use
+  it, the small print, the 404 page, the report form and the empty corrections log. The messages of the briefing flow itself
+  (`src/wcs/messages.py`) are unchanged: the parity tests compare them with the goldens recorded before the move to
+  wts-core, so rewording them is a change of its own. Figures,
+  findings, the method's meaning, quotations and anything about real people are unchanged, and so are the exact
+  sentences the family keeps the same on every site (independence, the charity's status, the response times, the
+  liability line, the points on AI briefings).
+- **The README** says what the site is, how it works, how to run and test it, and its licences, with a credit line.
+- **The owner's lighter touches**, added the same day: the 404 page's own line after the family's words, "This page
+  is not on the agenda."; the report form's thank-you, "Thank you. We have your report. Every report is read by a
+  person, and spotting mistakes is how the record stays right." (true: reports are kept in the state database, the
+  server's alert emails the maintainer when one arrives, and the maintainer reads each with `wcs reports show`;
+  docs/OPERATIONS.md); a hello in every page's source (`web/partials/head.html`) and `/humans.txt`; and the tab's
+  title while a briefing is written: "Searching the record…", "Writing…", then "✓ Briefing ready", each with
+  "| Where Countries Stand", then the page's own title again.
+
+The implementer's choices:
+
+- **The display heading** is "Every country, on the record." The page's one `<h1>`, so a saved briefing's page
+  still names the briefing there for screen readers (`app.js`), hidden from the eye once a briefing is shown.
+- **The latest vote** is the newest in the General Assembly's or the Security Council's voting data, the Council's
+  when both voted on the same day, written into the page by the server (`latest_vote` in `src/wcs/api/app.py`,
+  remembered for a minute), so it works without JavaScript: the body and date, the symbol and what it was on, linked
+  to the vote's page, the result in the record's words, and a link to that body's list. A vote whose page is hidden
+  while a concern is decided is passed over; with no votes read in, there is no strip. It uses the site's own words
+  for results ("adopted by 157 votes to 8, with 7 abstentions"), not a tally such as "13–0–2", as the vote pages do.
+- **Redirects.** Every form of an old address (`/press`, `/press.html`, `/press/`, `/press.html/`) goes to the new
+  address in one 301, keeping the query; the Accessibility redirect names its section (`/small-print#accessibility`).
+  A link that named its own section keeps it only where the redirect names none, which is how browsers work, so
+  `/terms` goes to `/small-print` itself, whose first section is the terms, and `/terms#reuse` lands on `#reuse`
+  (6 December 2026; at first it went to `#terms`, and an old link's section was lost).
+- **The kit's footer** gives this site's addresses without `.html` since kit 2.8.0, so the server's rewrite of
+  such links (`OWN_HTML_LINK`, decision 46) has nothing left to do. It is kept as a harmless guard; a test checks the
+  kit's footer needs none.
+- **Measurement choices**, while measurement is on, go after the footer's notices and before the maker's credit,
+  which stays last.
+- **About's anchors.** `#licences` and `#ai-briefings` (named by the methodology page and by `docs/URLS.md`), and
+  `#given`, `#checked`, `#record`, `#how`, `#impartiality`, `#running` and `#pages` are all kept, on the nearest new
+  paragraph or heading.
+- **The proof's link** "How it’s checked" goes to the methodology's `#checked`, the section of that name; the
+  disclosure under it ends with a link to the methodology's AI briefings.
+
+## 49. Briefings under CC BY 4.0 (the owner, 5 December 2026)
+
+The owner: briefings move from CC BY-NC 4.0 to CC BY 4.0, like the other sites' own text. This reverses
+[decision 8](#8-licence)'s licence for briefings, which was an implementer's reading of the UN's terms: those terms
+cover the UN's documents, not the site's own words about them.
+
+- Every briefing is under CC BY 4.0, including those written before 5 December 2026: the site is the sole author of
+  its own text, so it can offer the earlier ones under the new licence too, and the small print says so.
+- The words a briefing quotes from the UN's records are not the site's to license. They stay © United Nations,
+  under the UN's terms (non-commercial use, with attribution), as does the UN Digital Library's voting data, and every
+  page that talks about the licence says so without implying otherwise. The vote pages' source lines ("© United
+  Nations, used for non-commercial purposes with attribution") are about the UN's data, and are unchanged.
+- The footer's licence line is the family's standard one, "Quote it, share it, use it: just say where it came from.",
+  without this site's "in your reporting" variant (decision 47), then "The code is under AGPL-3.0 and the briefings
+  under CC BY 4.0. Quotations from the UN’s records are © United Nations."
+- The Use it page drops "The one thing the licence doesn't allow is selling the briefings, or republishing them whole
+  for profit." and keeps "commercial newsroom or not"; the small print, About, `docs/DATA.md`, the README and the
+  citation example on Use it say CC BY 4.0. No page, share card, API answer or structured data carried the licence
+  otherwise.
+
+## 50. A withdrawn briefing's question hidden on its own
 
 Left over from the privacy audit (decision 38). `wcs withdraw --hide-question` on a briefing already withdrawn
 replaced its reason and its date of withdrawal with that run's. `wcs hide-question <id>` (5 December 2026) sets the
@@ -1125,10 +1294,10 @@ flag alone: the corrections page then lists the briefing as "Question not shown"
 they were. It is refused for a briefing that is not withdrawn, where `wcs withdraw --hide-question` is the command,
 and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OPERATIONS.md says how.
 
-## 46. Complaints, security.txt, the secret scan, restores and the measurement test
+## 51. Complaints, security.txt, the secret scan, restores and the measurement test
 
 The charity's privacy plan of December 2026, Part C, items 4 to 9 (5 December 2026), as Where MPs Stand's
-decision 66 did them there.
+decision 71 did them there.
 
 Complaints. The report form on the corrections page gains the family glossary's choice "A complaint about how we
 handle your information", after "Remove a private person's details" and before "Something else", with its hint
@@ -1141,7 +1310,7 @@ acknowledged within 30 days. A kind there is not is refused, as before.
 
 Headers. This site sends no content security policy, `Permissions-Policy` or other security header of its own, so
 nothing here was changed: on the shared server the front door sets the family's set for every site, in place of
-whatever a site sent (Where MPs Stand's `deploy/Caddyfile`, which its decision 66 brought to the family's set, and
+whatever a site sent (Where MPs Stand's `deploy/Caddyfile`, which its decision 71 brought to the family's set, and
 its `tests/test_security.py` holds). `tests/test_security.py` here checks that the site still sends none, so that
 there is never a second policy to fall out of step. Run without the front door (on a maintainer's computer), the
 site has no such headers.
@@ -1179,10 +1348,10 @@ Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py`
 `tests/test_statements.py`, `tests/test_parity.py` and `tests/test_import.py` where they name the kinds or the
 tidy's lines.
 
-## 47. The operations mailbox's address, and how long a closed report is kept
+## 52. The operations mailbox's address, and how long a closed report is kept
 
-The owner, 6 December 2026, after reading the report on the privacy plan (decision 46), as Where MPs Stand's
-decision 67 did there.
+The owner, 6 December 2026, after reading the report on the privacy plan (decision 51), as Where MPs Stand's
+decision 72 did there.
 
 The address. The charity's operations mailbox is at Gmail, and its address is no longer in this repository, which
 is public. Here it was in one kind of place only: the records of the two letters of November 2026 under

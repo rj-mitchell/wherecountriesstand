@@ -3,9 +3,13 @@ site's own addresses, limits and words.
 
 A country's delegation or permanent mission, its government, a person named in the UN's records, or someone acting
 for them, can add a short statement in their own words beside a saved briefing (``/b/<id>``) or a General Assembly
-vote's page (``/votes/<symbol>.html``, ``wcs.api.votes``; decision 26). A statement can be given the country it
+vote's page (``/votes/<symbol>``, ``wcs.api.votes``; decision 26). A statement can be given the country it
 speaks for (``wcs statements publish 3 --checked "…" --country KEN``), and the country's page then shows it
-(``/countries/ken.html``, ``wcs.api.country_pages``; decision 29), as ``GET /api/statements?country=KEN`` lists it.
+(``/countries/ken``, ``wcs.api.country_pages``; decision 29), as ``GET /api/statements?country=KEN`` lists it.
+
+A vote's page is filed in the state database under the address it had until 5 December 2026, ``/votes/<symbol>.html``
+(``vote_item``), though its address is now ``/votes/<symbol>`` (decision 46): the name is only a name there, never
+shown as a link, and keeping it keeps every statement and hidden item filed before then where it was.
 
 The rules and the data are the Where They Stand sites' shared ones (wts-core, ``wts_core.replies``; its
 docs/adr/0008): what a statement may be, its life (received, then published or declined; a published one withdrawn
@@ -41,7 +45,7 @@ MAX_WORDS = 150
 MAX_CHARS = 1500
 NOT_ENDORSED = f"In their own words. Not checked or endorsed by {SITE.name}."
 # A saved briefing's address, as app.shared_briefing accepts it, and a vote page's (its symbol in lower case, with
-# hyphens: wcs.api.votes.slug_of), with or without ".html". A session's list of votes is not an item.
+# hyphens: wcs.api.votes.slug_of), with or without its old ".html". A session's list of votes is not an item.
 _BRIEFING = re.compile(r"^/b/([A-Za-z0-9_-]{6,20})$")
 _VOTE_PAGE = re.compile(r"^/votes/((?!session-)[a-z0-9]+(?:-[a-z0-9]+)*)(?:\.html)?$")
 VOTE_PAGES = "/votes/"
@@ -51,7 +55,7 @@ _COUNTRY = re.compile(r"^[A-Z]{3}$")
 RECORD = "record:"
 # A complaint about how the site handles someone's information: a report of a kind of its own, so that it can be
 # counted apart and acknowledged within the 30 days the law gives (Data Protection Act 2018, section 164A; the
-# family glossary, "The Corrections page"; decision 46). "unfair" is the route for an unfair description and
+# family glossary, "The Corrections page"; decision 51). "unfair" is the route for an unfair description and
 # "takedown" a request to remove something: neither is this.
 COMPLAINT = "data-protection"
 # what the owner's listing says under such a report (`wcs reports`)
@@ -74,7 +78,7 @@ REPLY_RULES = ReplyRules(
     # impartiality policy, section 7.1): "An error" and "An unfair description". "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
     # "takedown" is a request to remove something about a person, listed first for the owner. COMPLAINT,
-    # "data-protection", is a complaint about how the site handles the sender's information (decision 46).
+    # "data-protection", is a complaint about how the site handles the sender's information (decision 51).
     report_kinds={"error": "error", "unfair": "unfair", "problem": "problem", "takedown": replies.TAKEDOWN,
                   COMPLAINT: COMPLAINT, "other": "other"},
     report_kind_required=True,
@@ -133,14 +137,27 @@ def briefing_id(address: str | None) -> str | None:
     return found.removeprefix("/b/") if found.startswith("/b/") else None
 
 
+def vote_item(slug: str) -> str:
+    """The name a vote's page is filed under in the state database, for its statements and for hiding it:
+    ``/votes/<slug>.html``, its address until 5 December 2026, kept so that nothing filed before then is lost. Its
+    address is ``/votes/<slug>`` (decision 46)."""
+    return f"{VOTE_PAGES}{slug}.html"
+
+
+def item_page(item: str) -> str:
+    """The address of the page an item is on, as a link to it is written: a vote's page without the ``.html`` it is
+    filed under (``vote_item``; decision 46), a briefing's as it is."""
+    return item.removesuffix(".html") if item.startswith(VOTE_PAGES) else item
+
+
 def vote_slug(address: str) -> str | None:
-    """The vote a vote page's address (``/votes/<slug>.html``, as ``SiteItems.address`` gives it) is for."""
+    """The vote a vote page's filed name (``/votes/<slug>.html``, as ``SiteItems.address`` gives it) is for."""
     return address.removeprefix(VOTE_PAGES).removesuffix(".html") if address.startswith(VOTE_PAGES) else None
 
 
 class SiteItems:
     """Where a statement may sit on this site (``replies.Items``): beside a saved briefing, at ``/b/<id>``, or a
-    General Assembly vote's page, at ``/votes/<symbol>.html`` (decision 26). ``vote_exists`` says whether a vote has
+    General Assembly vote's page, at ``/votes/<symbol>`` (decision 26) and filed as ``vote_item`` gives it. ``vote_exists`` says whether a vote has
     a page; without it no vote page is an item that is there."""
 
     def __init__(self, briefings: SavedBriefings, vote_exists: Callable[[str], bool] | None = None) -> None:
@@ -151,8 +168,8 @@ class SiteItems:
 
     @staticmethod
     def address(pasted: str, hosts: tuple[str, ...] = SITE.hosts) -> str:
-        """The briefing or vote a statement is about, as its path on this site (``/b/<id>``, or
-        ``/votes/<symbol>.html``). Accepts a full address or a path; raises ``Refused``, with words for the reader,
+        """The briefing or vote a statement is about, as it is filed (``/b/<id>``, or a vote's ``vote_item``,
+        ``/votes/<symbol>.html``), whether its address is given with ``.html`` or without. Accepts a full address or a path; raises ``Refused``, with words for the reader,
         otherwise. ``hosts`` are the names the site answers to (a route adds the address the request itself came
         to)."""
         a = (pasted or "").strip()
@@ -167,7 +184,7 @@ class SiteItems:
             return f"/b/{m[1]}"
         m = _VOTE_PAGE.match(path.lower())
         if m:
-            return f"{VOTE_PAGES}{m[1]}.html"
+            return vote_item(m[1])
         raise Refused("The address must be a briefing or a vote page on this site, such as "
                       "https://wherecountriesstand.com/b/… or https://wherecountriesstand.com/votes/…", "bad_item")
 
@@ -225,7 +242,8 @@ def note_in_place(briefing_id: str | None, events: Iterable[Mapping[str, Any]],
 def hideable(items: SiteItems, record_exists: Callable[[str], bool]) -> Callable[[str], str]:
     """This site's one spelling for each thing that can be hidden while a concern about it is decided, whatever
     the owner typed (``wts_core.replies.Replies(hideable=…)``): a saved briefing, filed as ``/b/<id>`` (its full
-    address, with or without a trailing slash, will do); a vote's page, filed as ``/votes/<symbol>.html``; or a record of the archive, filed as ``record:<id>``,
+    address, with or without a trailing slash, will do); a vote's page, filed as ``/votes/<symbol>.html`` (``vote_item``),
+    whether given with ``.html`` or without; or a record of the archive, filed as ``record:<id>``,
     the id being the ``record_id`` on its source card. Anything else, and a briefing or record that is not there,
     is refused in words for the owner: a command that takes an address must not say "hidden" for nothing."""
 
@@ -281,7 +299,8 @@ def open_complaints(replies_: Replies) -> int:
 
 def as_shown(statement: dict) -> dict:
     """A published statement under the names this site's pages have always read: what the public sees of it, and
-    nothing else (never its author's email address, the reason it ended or the owner's log)."""
-    return {"id": statement["id"], "page": statement["item"], "country": statement["about"],
+    nothing else (never its author's email address, the reason it ended or the owner's log). ``page`` is the
+    address of the page it is beside (``item_page``)."""
+    return {"id": statement["id"], "page": item_page(statement["item"]), "country": statement["about"],
             "name": statement["name"], "role": statement["role"], "text": statement["text"],
             "link": statement["link"] or "", "shown_on": statement["date"]}

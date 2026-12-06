@@ -188,7 +188,7 @@ since, a statement withdrawn, declined or removed since (and its confirming addr
 and a question kept off the corrections page since (`wcs withdraw --hide-question`, `wcs hide-question`), which the
 backup would list again. The site keeps a record of erasures for this, `erased.jsonl`, beside the database in the
 data folder: numbers and times only, never a name, an address or a question (`src/wcs/erased.py`;
-[decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)).
+[decision 51](DECISIONS.md#51-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)).
 `wcs restore` brings the record up to date from the database it is about to replace, and the site erases again
 whatever the record names when it starts, so the commands above are enough. To do it at once and see what was put
 back:
@@ -264,9 +264,12 @@ pages are then as they were, and readers' stored choices do nothing.
 `WCS_SITE_URL`, or `[site] url` in `config/settings.toml`). Crawlers are kept out of `/api/`, so one that runs the
 page's script cannot ask for briefings.
 
-Each page's address is the one its canonical link gives: `/about.html`, and `/` for the home page. `/about`,
-`/about/`, `/about.html/` and `/index.html` are sent there with a 301, as a path (so the browser keeps the https it
-asked with). The sitemap gives the day each page last changed (`<lastmod>`): `update.sh` reads the date of the last
+Each page's address is the one its canonical link gives, without `.html`: `/about`, `/votes/a-res-79-81`,
+`/countries/chn/votes`, and `/` for the home page ([decision 46](DECISIONS.md#46-addresses-without-html-the-owner-5-december-2026);
+every address is listed in [URLS.md](URLS.md)). The old address with `.html` (`/about.html`), and `/about/` and
+`/about.html/`, are sent there with one 301, keeping the query, as a path (so the browser keeps the https it asked
+with); so are `/index`, `/index.html` and `/index/` to `/`. The app makes these redirects itself (`src/wcs/api/app.py`
+and the record pages' `moved`): the front door and Cloudflare need no rule for them. The sitemap gives the day each page last changed (`<lastmod>`): `update.sh` reads the date of the last
 commit to each `web/site/<page>.html` from git and builds it into the image (`WCS_PAGE_DATES`). An image built
 without it, as CI's and `compose.yaml`'s are, gives no dates rather than wrong ones.
 

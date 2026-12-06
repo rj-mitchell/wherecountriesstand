@@ -1,5 +1,5 @@
 """A restore from a backup does not bring back what was erased after the backup was made (wcs/erased.py; the
-charity's privacy plan of December 2026, Part C, item 8; docs/DECISIONS.md, 46).
+charity's privacy plan of December 2026, Part C, item 8; docs/DECISIONS.md, 51).
 
 The scenario is the one the plan names: a backup is made; then a report is closed (its contact address deleted), a
 statement is withdrawn by its author, a briefing is withdrawn, and, this site's own, the questions of two withdrawn
@@ -219,7 +219,7 @@ def test_the_site_erases_again_when_it_starts_and_the_nightly_tidy_says_what_it_
     replies.close(closed, outcome="resolved")
     assert run("hide-question", "--", "Private01") == "question hidden\n"
     hidden_at = flags(site)
-    # the night's tidy notes both, after the right of reply's own line and old reports' (decision 47, which put
+    # the night's tidy notes both, after the right of reply's own line and old reports' (decision 52, which put
     # its step between the two: the place looked at here moved one line down for it)
     said = run("tidy").splitlines()
     noted = "Nothing erased had come back: no restore to make good. 2 new erasure(s) noted in erased.jsonl."

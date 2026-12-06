@@ -254,7 +254,7 @@ def test_the_familys_check_gets_counts_ages_and_the_weeks_totals_and_nothing_a_r
     body = answer.json()
     assert set(body) == {"site", "at", "versions", "waiting", "backups", "figures", "weekly"}
     assert body["site"] == "wcs" and body["versions"]["package"] == PACKAGE
-    # (``complaints``, from decision 46: how many of the open reports are complaints about how information is
+    # (``complaints``, from decision 51: how many of the open reports are complaints about how information is
     # handled; the test below holds it)
     assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0, "complaints": 0}
     assert body["weekly"] == {"week": None, "figures": {}}  # no weekly report has been written yet
@@ -287,7 +287,7 @@ def test_the_familys_check_gets_counts_ages_and_the_weeks_totals_and_nothing_a_r
 
 def test_a_complaint_about_how_information_is_handled_is_a_report_of_its_own_kind_counted_apart(site, monkeypatch):
     """The report form's choice "A complaint about how we handle your information" (the family glossary, "The
-    Corrections page"; decision 46): stored as the kind ``data-protection``, counted apart in the family's check
+    Corrections page"; decision 51): stored as the kind ``data-protection``, counted apart in the family's check
     (``waiting.complaints``) while it is open, as a number and never a word of it, and named with the law's 30 days
     in the owner's listing. A kind there is not is still refused."""
     from wcs.replies import COMPLAINT, COMPLAINT_LABEL, REPLY_RULES

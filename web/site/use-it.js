@@ -1,4 +1,4 @@
-// Where Countries Stand: the press page (press.html). Fills in the record's coverage, as of today, from /api/meta;
+// Where Countries Stand: the Use it page (use-it.html). Fills in the record's coverage, as of today, from /api/meta;
 // without JavaScript the page says where each source starts.
 "use strict";
 

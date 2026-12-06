@@ -1,10 +1,10 @@
 """A page for each country in the UN's record, and their index (decision 29).
 
-    /countries.html                  the index: the Member States and observer States from A to Z, then by region,
-                                     then the former Member States and the others named in the records
-    /countries/ita.html              one country: its ISO 3166 alpha-3 code in lower case (a former Member State's
-                                     code from data_static/states.csv: ``/countries/sun.html``)
-    /countries/ita/votes.html        every recorded vote of the General Assembly it is listed in, by session
+    /countries              the index: the Member States and observer States from A to Z, then by region,
+                            then the former Member States and the others named in the records
+    /countries/ita          one country: its ISO 3166 alpha-3 code in lower case (a former Member State's
+                            code from data_static/states.csv: ``/countries/sun``)
+    /countries/ita/votes    every recorded vote of the General Assembly it is listed in, by session
 
 Which places have a page follows the UN's own lists and record (decision 29): the 193 Member States, the two
 non-member observer States, the former Member States in ``states.csv``, and Kosovo, which speaks in the Security
@@ -57,7 +57,7 @@ from wcs.api.votes import (
 from wcs.rag.sources import VOTE_LABEL
 from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country, norm
 
-INDEX_PATH = "/countries.html"
+INDEX_PATH = "/countries"
 INDEX_NAME = "Countries in the record"
 LIVES = "https://wherelivesstand.com/country/"
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three"}
@@ -119,15 +119,15 @@ def search_path(place: str) -> str:
 
 
 def path_of(code: str) -> str:
-    return f"/countries/{code.lower()}.html"
+    return f"/countries/{code.lower()}"
 
 
 def votes_path_of(code: str) -> str:
-    return f"/countries/{code.lower()}/votes.html"
+    return f"/countries/{code.lower()}/votes"
 
 
 def council_path_of(code: str) -> str:
-    return f"/countries/{code.lower()}/security-council-votes.html"
+    return f"/countries/{code.lower()}/security-council-votes"
 
 
 def terms(years: list[int]) -> list[str]:
@@ -578,7 +578,7 @@ class CountryPages:
                          f'<li><h3 id="no-page-{slug}">{e(name)}</h3><p>{e(sentence)}</p>'
                          f'<p><a href="{e(search_path(name))}">Search the records about {e(name)}</a> '
                          "(sources only, no AI)</p></li>" for slug, name, sentence in UNLISTED) + "</ul>")
-        parts.append('<p class="vote-named">Named on these pages? See <a href="/named.html">If you’re named on this '
+        parts.append('<p class="vote-named">Named on these pages? See <a href="/named">If you’re named on this '
                      "site</a> to tell us something is wrong or unfair, or to add a statement in your own words.</p>")
         parts.append('<script src="/countries.js" defer></script>')
         description = ("A page for each Member State and observer State of the United Nations, and the former "
@@ -884,7 +884,7 @@ class CountryPages:
             parts.append(f'<p class="record-more"><a href="{x.council_path}">Every Security Council vote of '
                          f"{e(in_a_sentence(x.name))}, by year</a>: {_plural(len(self.council_cast(x)), 'vote', 'votes')}"
                          f", from {e(long_date(self.council_cast(x)[-1][0].on))}.</p>")
-        parts.append('<p class="vote-source">All the Council’s votes: <a href="/security-council-votes.html">Votes in '
+        parts.append('<p class="vote-source">All the Council’s votes: <a href="/security-council-votes">Votes in '
                      "the Security Council</a>.</p>")
         return "".join(parts)
 
@@ -1014,8 +1014,8 @@ class CountryPages:
                 "<p>A country’s delegation, permanent mission or government can tell us that something on this page "
                 "is wrong or unfair. We reply within 5 working days, and decide within 20 working days.</p>"
                 '<ul class="plain-list">'
-                '<li><a href="/named.html">If you’re named on this site</a></li>'
-                f'<li><a href="/corrections.html?kind=error&amp;page={page}#report">Tell us what is wrong</a></li>'
+                '<li><a href="/named">If you’re named on this site</a></li>'
+                f'<li><a href="/corrections?kind=error&amp;page={page}#report">Tell us what is wrong</a></li>'
                 "</ul></aside>")
 
     def description(self, x: Entity) -> str:
@@ -1056,7 +1056,7 @@ class CountryPages:
                   + ('<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
                      + "</dl>" if rows else "<p>The record holds no groups for it on this day.</p>")
                   + '<p class="vote-source">Groups as the site counts them on each date '
-                  '(<a href="/methodology.html#record">the record</a>, on the methodology page).</p>')
+                  '(<a href="/methodology#record">the record</a>, on the methodology page).</p>')
         main = "".join([
             f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>',
             f"<h1>{e(x.name)}</h1>",
@@ -1119,7 +1119,7 @@ class CountryPages:
     # Addresses
 
     def moved(self, rest: str) -> str | None:
-        """Where another form of a country's address is sent for good: any case, no ``.html``, a trailing slash."""
+        """Where another form of a country's address is sent for good: any case, with ``.html``, a trailing slash."""
         asked = re.sub(r"(?:\.html)?/*$", "", rest.strip().strip("/"), flags=re.I).lower()
         if not asked:
             return INDEX_PATH

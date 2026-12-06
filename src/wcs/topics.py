@@ -1,5 +1,5 @@
 """Topic briefings (decision 27): standing questions on what the UN keeps returning to, each written afresh every
-week and shown at a fixed address, ``/topics/<slug>.html``, for first-time visitors and search engines.
+week and shown at a fixed address, ``/topics/<slug>``, for first-time visitors and search engines.
 
 The topics are listed in ``config/topics.toml`` (``[topics] file``). ``refresh`` writes each one's briefing through
 the site's own pipeline, with every check a reader's briefing has: the question is read, the topic's own filters
@@ -55,7 +55,7 @@ class Topic:
 
     @property
     def path(self) -> str:
-        return f"/topics/{self.slug}.html"
+        return f"/topics/{self.slug}"
 
     @property
     def filters(self) -> dict[str, Any]:
