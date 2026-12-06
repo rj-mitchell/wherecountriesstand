@@ -1232,8 +1232,8 @@ nothing here) and the family glossary have the shared parts.
   sentences the family keeps the same on every site (independence, the charity's status, the response times, the
   liability line, the points on AI briefings).
 - **The README** says what the site is, how it works, how to run and test it, and its licences, with a credit line.
-- **The owner's lighter touches**, added the same day: the 404 page's own line after the family's words, "This page
-  is not on the agenda."; the report form's thank-you, "Thank you. We have your report. Every report is read by a
+- **The owner's lighter touches**, added the same day: the 404 page's own line, "This page
+  is not on the agenda." (after the family's words until 6 December 2026, then in their place; the owner); the report form's thank-you, "Thank you. We have your report. Every report is read by a
   person, and spotting mistakes is how the record stays right." (true: reports are kept in the state database, the
   server's alert emails the maintainer when one arrives, and the maintainer reads each with `wcs reports show`;
   docs/OPERATIONS.md); a hello in every page's source (`web/partials/head.html`) and `/humans.txt`; and the tab's

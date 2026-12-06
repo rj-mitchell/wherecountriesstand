@@ -450,9 +450,9 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     assert times in corrections and '<a href="/named">If you’re named on this site</a>' in corrections
     assert times in " ".join(api.get("/small-print").text.split())   # the same promise there (GLOSSARY)
     missing = " ".join(api.get("/missing").text.split())
-    # the family's words for the new voice (GLOSSARY, "404 page"), and the site's own line (decision 48)
-    assert "We can’t find a page at this address. It may have been mistyped, or the page may have moved." in missing
-    assert "This page is not on the agenda." in missing
+    # the site's own line (decision 48), in place of the standard wording (GLOSSARY, "404 page"; the owner, 6 December 2026)
+    assert '<p class="wts-lede">This page is not on the agenda.</p>' in missing
+    assert "We can’t find a page at this address" not in missing
     assert ('If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.'
             in missing)
     for value, label in (("error", "An error"), ("unfair", "An unfair description"),
