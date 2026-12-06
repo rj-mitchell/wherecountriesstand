@@ -198,7 +198,18 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert '<label for="q" class="wts-visually-hidden">Your question</label>' in box
     assert '<textarea class="wts-field wts-ask__box" id="q" name="q"' in box
     assert 'placeholder="Ask a question about what countries have said or how they have voted at the UN"' in box
-    assert box.count("<button") == 1 and '<button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>' in box
+    assert box.count("<button") == 2 and '<button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>' in box
+    # and "Clear" beside it, text rather than a second button's look, hidden until the script sees the box has text
+    # (the owner, 6 December 2026, in place of decision 33's one button: decision 54)
+    assert box.index('id="go"') < box.index('<button type="button" class="link-button ask-clear" id="clear" '
+                                            'aria-label="Clear the question" hidden>Clear</button>')
+    script = (SITE_DIR / "app.js").read_text()
+    assert 'function clearShown() { $("clear").hidden = !$("q").value; }' in script
+    assert '$("clear").addEventListener("click", clearQuestion);' in script
+    assert '$("q").value = "";' in script and '$("q").focus();' in script
+    # "No records found" offers "Try another question", which does the same
+    assert 'el("button", { type: "button", class: "link-button" }, "Try another question")' in script
+    assert 'if (ev.answer && ev.answer.no_records) $("briefing").append(tryAnother());' in script
     # the box's own line for "Type a question first.", empty in the page, which the textarea is described by
     assert '<p class="wts-ask__hint" id="q-hint" role="status"></p>' in box and 'aria-describedby="q-hint"' in box
     assert '<link rel="stylesheet" href="/family/kit.css?v=' in home  # the kit's briefing parts are in kit.css

@@ -54,12 +54,23 @@ body { overflow-wrap: break-word; }
 .home-live__result { font-size: 1rem; }
 .showing-result .home-top { margin-block-end: 2rem; grid-template-columns: minmax(0, 1fr); }
 .saved-first .home-top { margin-block: 2.5rem 2rem; }  /* a saved briefing's page: the question box after the briefing */
-.showing-result :is(.wts-lede, #proof, .home-live, .home-top__line) { display: none; }
-/* the page's heading names the briefing once one is shown (app.js), for screen readers; the eye has the question */
-.showing-result #lede {
-  position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+/* once a briefing is shown, the reader's question is the page's one h1 (app.js; decision 54), so the display heading
+   goes with the rest of the home page's introduction */
+.showing-result :is(#lede, .wts-lede, #proof, .home-live, .home-top__line) { display: none; }
+/* Clear, beside Ask while the box has text (decision 54): text, not a second button, as tall as Ask. The box's
+   own width before it grows is made smaller than the kit's, so that on a phone Clear fits beside Ask and neither
+   drops to a line of its own. */
+#ask .wts-ask__box.wts-field { flex-basis: 7rem; }
+.link-button {
+  padding: 0; border: 0; background: none; color: var(--wts-link); font: inherit;
+  text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer;
 }
+.link-button:hover { text-decoration-thickness: 2px; }
+.ask-clear.link-button {
+  flex: none; min-block-size: calc(1lh + 1.4rem + 2px); min-inline-size: var(--target); padding-inline: 0.25rem;
+}
+.ask-clear[hidden] { display: none; }
+.try-another .link-button { min-block-size: var(--target); }
 
 /* a page's first paragraph is the kit's wts-lede, held to the reading measure */
 .wts-lede { max-inline-size: var(--wts-reading); margin: 0 0 1.5rem; }
@@ -85,6 +96,10 @@ body { overflow-wrap: break-word; }
 
 .examples { margin: 0; padding-inline-start: 1.2em; }
 .examples li { margin-block-end: 0.5rem; }
+/* each a target of its own: 44 pixels tall on a touch screen, and never under 24 (as the other lists, below) */
+:is(.examples, .topic-list, .record-more) a {
+  display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2));
+}
 
 /* Label and value on one line, the value dropping under the label where there is no room */
 .facts { margin: 0; }
@@ -122,8 +137,8 @@ body { overflow-wrap: break-word; }
   #result-grid { grid-template-columns: minmax(0, 1fr) var(--wts-record-width); grid-template-areas: "head side" "strip strip" "main record"; }
 }
 .result__head { grid-area: head; }
-/* the reader's question: as large as a page's heading, under the page's own heading in the site's words */
-.result__head h2 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
+/* the reader's question, the page's heading (decision 54), as a topic's title is on its page */
+.result__head h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
 .result__side { grid-area: side; }
 .result__strip { grid-area: strip; }
 .result__strip:empty { display: none; }
@@ -298,6 +313,8 @@ body { overflow-wrap: break-word; }
 
 .country-jump ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; font-size: 1rem; }
 .country-jump a { display: inline-block; padding-block: max(2px, calc((var(--target) - 1.55em) / 2)); }
+/* the kit's space between the items of a plain list would drop all but the first of a row below it */
+:is(.country-jump, .toc, .vote-bodies) ul > li { margin: 0; }
 .country-jump .session-index { display: block; columns: 14rem; column-gap: 2rem; }
 /* A country's full lists of votes (the owner, 4 December 2026): the sessions or years by decade at the top, then each
    decade's, the newest three open and the rest folded. The date and vote of each line are styled by the list, not by
@@ -362,7 +379,6 @@ body { overflow-wrap: break-word; }
 .topic-list li { margin-block-end: 0.5rem; }
 .topic-list__when { color: var(--ink-muted); font-size: 1rem; white-space: nowrap; }
 .home-grid__first > section + section { margin-block-start: 1.5rem; }
-.topic .result__head h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); margin: 0 0 0.5em; }
 .topic__question { margin: 0 0 0.5rem; max-inline-size: var(--wts-reading); }
 .topic-others { margin-block-start: 2rem; }
 .topic-others h2 { font-size: 1.375rem; }
@@ -408,6 +424,14 @@ body { overflow-wrap: break-word; }
 .cite-template { margin: 0.5rem 0 1.25rem; padding: 0.5rem 0 0; border-block-start: 1px solid var(--rule);
   font-family: var(--wts-serif); overflow-wrap: anywhere; }
 .cite-template p { margin: 0.4rem 0; }
+
+/* the Data and API page: each address beside what it returns, and an example that wraps rather than scrolls */
+.api-list { margin: 0 0 1rem; }
+.api-list dt { margin-block-start: 0.9rem; font-weight: 600; }
+.api-list dd { margin: 0.2rem 0 0; }
+.prose code { font-size: 0.9em; overflow-wrap: anywhere; }
+.api-example { margin: 0.5rem 0 1rem; padding: 0.5rem 0 0; border-block-start: 1px solid var(--rule);
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; }
 
 /* the contents of a long page (the small print) */
 .toc ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }

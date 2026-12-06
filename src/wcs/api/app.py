@@ -21,6 +21,8 @@ Endpoints:
 * ``GET /api/check``: counts and ages for the charity's nightly check of its sites, to whoever holds the check
   token (``WCS_CHECK_TOKEN`` in deploy/.env; wts-core docs/adr/0010). With no token set, the address isn't there.
 * ``GET /api/countries``, ``GET /api/groups``: for the filters.
+* The read-only addresses (meta, countries, groups, corrections, status, a briefing and the statements) are
+  described for readers on ``/data`` (``web/site/data.html``; decision 54).
 * ``GET /api/health``.
 * ``GET /robots.txt``, ``GET /sitemap.xml``, and the pages, with the site's address filled in for link previews
   (``[site] url``, or ``WCS_SITE_URL``, or ``https://`` and ``DOMAIN``). A page's address is ``/<name>``, without
@@ -28,7 +30,8 @@ Endpoints:
   ``/<name>.html/`` are sent there for good (301) in one step, with the query kept, as are ``/index``,
   ``/index.html`` and ``/index/`` to ``/``. Pages that moved (``MOVED_PAGES``: ``/press`` to ``/use-it``, ``/terms``
   and ``/accessibility`` to sections of ``/small-print``) are sent there in one step from any form of their old
-  address. The home page has the latest vote beside its question box (``latest_vote``). The sitemap gives the day each page last changed, from
+  address; ``/developers``, where Where MPs Stand documents its API, is sent to ``/data``. The home page has the
+  latest vote beside its question box (``latest_vote``). The sitemap gives the day each page last changed, from
   ``WCS_PAGE_DATES`` (``page_dates``), and no day for a page it has none for. The pages share one header and footer:
   ``<!--#include header-->`` is replaced by ``web/partials/header.html``, and ``<!--#include family/shelf-->`` by the
   Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). The
@@ -154,7 +157,8 @@ TOPICS_HERE = "<!--#topics-->"
 LATEST_VOTE_HERE = "<!--#latest-vote-->"
 # The pages that moved on 5 December 2026 (decision 48): each old address, in each of its forms, is sent to the new
 # one with one permanent redirect, keeping the query. Terms and Accessibility are sections of The small print.
-MOVED_PAGES = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility"}
+MOVED_PAGES = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility",
+               "developers": "/data"}
 PAGE_DATE = re.compile(r"([a-z0-9-]{1,40}):(\d{4}-\d{2}-\d{2})")
 
 

@@ -16,7 +16,7 @@ the tests together.
 | `/?q=<question>` | A question's briefing, written or opened from the cache by the page's script. `&mode=comprehensive` for the detailed briefing, `&sources=1` for sources only (no AI) |
 | `/b/<id>` | A saved briefing, at its permanent address (the address the Use it page tells people to cite) |
 | `/b/<id>/card.png` | A saved briefing's share card |
-| `/about`, `/methodology`, `/glossary`, `/corrections`, `/named`, `/privacy`, `/small-print`, `/use-it`, `/status` | The site's own pages (`web/site/<name>.html`). The small print holds the terms (`#terms`, with `#reuse`) and the accessibility statement (`#accessibility`) |
+| `/about`, `/methodology`, `/glossary`, `/corrections`, `/named`, `/privacy`, `/small-print`, `/use-it`, `/status`, `/data` | The site's own pages (`web/site/<name>.html`). The small print holds the terms (`#terms`, with `#reuse`) and the accessibility statement (`#accessibility`); `/data`, Data and API, describes the read-only API |
 | `/corrections?kind=error&page=<address>#report` | The report form, filled in. `kind` is `error`, `unfair`, `takedown`, `statement` or `other` |
 | `/votes` | The General Assembly's recorded votes: the latest, then every session |
 | `/votes/session-<n>` | A session's votes (`session-79`, `session-es-11`, `session-s-8`, `session-other`) |
@@ -69,6 +69,7 @@ section, which is still `#reuse` there. (`MOVED_PAGES` in `src/wcs/api/app.py`.)
 | `/terms`, `/terms.html`, `/terms/`, `/terms.html/` | `/small-print#terms` |
 | `/accessibility`, `/accessibility.html`, `/accessibility/`, `/accessibility.html/` | `/small-print#accessibility` |
 | `/press.html?from=x` | `/use-it?from=x` |
+| `/developers`, `/developers.html`, `/developers/`, `/developers.html/` | `/data` (6 December 2026, decision 54: Where MPs Stand's address for its API page) |
 
 An address with `.html` that was never a page's (`/nope.html`, `/countries/zzz.html`) is not found (404). The
 pages' files in `web/site/` are never served as they are.
@@ -83,7 +84,7 @@ pages' files in `web/site/` are never served as they are.
 | `/styles.css?v=<hash>`, `/app.js?v=<hash>` and the other scripts | The site's stylesheet and scripts, each address carrying a hash of its content |
 | `/family/…` | The family kit's files (`web/site/family/`, synced from the kit; never edited here) |
 | `/favicon.ico` | The kit's icon |
-| `/api/…` | The API (`src/wcs/api/app.py` lists it). `/api/briefings/<id>` gives a topic briefing's page as `topic.path` (`/topics/<slug>`), and `/api/statements` each statement's page as `page` (`/b/<id>` or `/votes/<symbol>`) |
+| `/api/…` | The API (`src/wcs/api/app.py` lists it, and `/data` describes the read-only part for readers). `/api/briefings/<id>` gives a topic briefing's page as `topic.path` (`/topics/<slug>`), and `/api/statements` each statement's page as `page` (`/b/<id>` or `/votes/<symbol>`) |
 
 ## Inside the state database
 

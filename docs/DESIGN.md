@@ -93,13 +93,14 @@ gutter (16px on a phone, 48px on a computer). Running text is held to the kit's 
   report form's introduction starts with its sentence, "This site is still being improved."
 - The home page opens with its one display heading (the kit's `wts-display`, 40 to 72px), "Every country, on the
   record.", and the lede. Then the question box, as on Where MPs Stand
-  ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it, and
-  under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
+  ([decision 33](DECISIONS.md#33-the-question-box-as-on-where-mps-stand)): one wide line with "Ask" beside it,
+  "Clear" after it, as underlined text, while the box has text (decision 54), and under them what to show, as three choices ("Executive summary (AI)", "Detailed briefing (AI, longer)" and "Sources
   only (no AI)"; on a phone two to a row, without the bracketed notes), and the family's line on AI briefings under
   it. Beside the box from 56rem, and under it on a phone (the kit's `wts-ask-live`), is the latest vote at the UN
   ([below](#the-latest-vote)). Then the proof ([below](#the-home-pages-proof)), then the example questions beside a
   short list of what the record covers. Below 56rem the grids become a single column.
-- A briefing puts the reader's question in a wide column with the filters used in a panel beside it, then the check
+- A briefing puts the reader's question, the page's one `h1` (the display heading and the lede are then not shown;
+  decision 54), in a wide column with the filters used in a panel beside it, then the check
   strip across both, then the briefing with the record beside it on wide screens
   ([below](#checked-briefings)). The sources follow as the kit's numbered cards (`wts-source`), two to a row on
   wide screens and one on narrow ones.
@@ -233,7 +234,9 @@ written on the server into the vote pages' frame (`web/partials/record-page.html
 script.
 
 - A country's page has the vote pages' layout: the link back to "Countries in the record" above the heading, the
-  status line as the lede, then the main column with the "If you're named" panel beside it on screens 64rem wide and
+  status line as the lede, a line of links to the sections it has ("On this page": statements, the Assembly's votes,
+  explanations of vote, the Council's votes, vetoes or the drafts it voted against, China's seat to 1971, topic
+  briefings, statements in their own words; the index's `country-jump`, decision 54), then the main column with the "If you're named" panel beside it on screens 64rem wide and
   over (after it on narrower ones). The groups are facts, a label beside each value. The question about the country
   is a question box in a panel, prefilled with the start of a question that names it ("What has Italy said
   about "), with "Ask" beside it and the home page's three choices under it ("Executive summary (AI)", "Detailed
@@ -257,7 +260,8 @@ script.
 - The index has a line of links to its sections, then the Member States and observer States from A to Z in columns
   about 15rem wide (two narrower columns on a phone), an observer State marked "non-member observer State" in words;
   the same countries by M49 region; the former Member States with their years; Kosovo; and the places with no page,
-  each with its sentence and a link to a search of the records, sources only.
+  each with its sentence and a link to a search of the records, sources only. The filter box narrows every list
+  but the last, the regions too, and hides a region with no match (decision 54).
 - A country's full lists of votes, the Assembly's by session and the Council's by year, stay one page each, at one
   address (the owner, 4 December 2026). The newest three sessions (or years) are open; each earlier one is a native
   `<details>` disclosure, which opens without a script, its line ("44th session, 61 votes") in the link colour and

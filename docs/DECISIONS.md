@@ -708,7 +708,8 @@ page, and above a briefing:
   a question about what Parliament has said or done"); "how they have voted" because statements and votes are all
   the record holds. On a phone the placeholder runs to three lines, and the box is that tall until something is
   typed.
-- One button, "Ask", beside the box. Enter asks, and Shift+Enter starts a new line, as before.
+- One button, "Ask", beside the box. Enter asks, and Shift+Enter starts a new line, as before. (Superseded on
+  6 December 2026: the owner added "Clear" beside "Ask", decision 54.)
 - What to show is three choices under the box, in a fieldset whose legend is "What to show": "Executive summary
   (AI)", the default; "Detailed briefing (AI, longer)"; and "Sources only (no AI)". They replace the two buttons
   ("Prepare briefing" and "Sources only (no AI)") and the two radio buttons ("Summary" and "Comprehensive").
@@ -1232,8 +1233,8 @@ nothing here) and the family glossary have the shared parts.
   sentences the family keeps the same on every site (independence, the charity's status, the response times, the
   liability line, the points on AI briefings).
 - **The README** says what the site is, how it works, how to run and test it, and its licences, with a credit line.
-- **The owner's lighter touches**, added the same day: the 404 page's own line after the family's words, "This page
-  is not on the agenda."; the report form's thank-you, "Thank you. We have your report. Every report is read by a
+- **The owner's lighter touches**, added the same day: the 404 page's own line, "This page
+  is not on the agenda." (after the family's words until 6 December 2026, then in their place; the owner); the report form's thank-you, "Thank you. We have your report. Every report is read by a
   person, and spotting mistakes is how the record stays right." (true: reports are kept in the state database, the
   server's alert emails the maintainer when one arrives, and the maintainer reads each with `wcs reports show`;
   docs/OPERATIONS.md); a hello in every page's source (`web/partials/head.html`) and `/humans.txt`; and the tab's
@@ -1244,6 +1245,7 @@ The implementer's choices:
 
 - **The display heading** is "Every country, on the record." The page's one `<h1>`, so a saved briefing's page
   still names the briefing there for screen readers (`app.js`), hidden from the eye once a briefing is shown.
+  (Replaced on 6 December 2026: the question is the `<h1>` once a briefing is shown, decision 54.)
 - **The latest vote** is the newest in the General Assembly's or the Security Council's voting data, the Council's
   when both voted on the same day, written into the page by the server (`latest_vote` in `src/wcs/api/app.py`,
   remembered for a minute), so it works without JavaScript: the body and date, the symbol and what it was on, linked
@@ -1426,3 +1428,67 @@ CI's kit job names 2.9.0. Tests: `tests/test_privacy_blocks.py` (the folder is t
 `VERSION` and hash; each notice as served holds each block's words from `privacy.json` once, where it was; no file
 of the folder is served; the include step), `tests/test_measure.py` (the refusal, with the number or the date left
 unfinished) and `tests/test_privacy.py`, which reads the notices as the site puts them together.
+
+## 54. After the live UI/UX audit of 6 December 2026
+
+On 6 December 2026 an outside tool inspected the family's live sites, and every finding was checked against the code
+(the charity's `plans/2026-12-06-audit-plan.md`). What follows is this site's part: the owner's answers to the
+plan's questions 5, 6, 7 and 8 (the owner, 6 December 2026), and the fixes that needed no question, which are the
+implementer's.
+
+- **A briefing's heading** (question 7; the owner, 6 December 2026). Once a briefing is shown, at `/?q=…` or a saved
+  briefing's `/b/<id>`, the reader's question is the page's one visible `<h1>`, under "A reader asked:" (or a topic
+  briefing's label), and the home page's display heading is not shown at all, where it was hidden from the eye and
+  left for screen readers (decision 48). A saved briefing that can't be shown has its title there instead ("Briefing
+  withdrawn", "Briefing hidden for now", "Briefing not found"), and while it is being opened, "Briefing from UN
+  records", so no heading a reader can see or hear is ever empty. The implementer's choice: in the page as served the
+  question's heading stays an empty `<h2>` inside the hidden result, so the page a crawler reads has one `<h1>`, the
+  display heading, and no empty one; the script makes it an `<h1>` the first time a briefing is shown
+  (`questionHeading` in `app.js`). The page's title is unchanged: the site's words and the date, never the question
+  (decision 7).
+- **Clear** (question 6; the owner, 6 December 2026, replacing decision 33's "one button"). A small "Clear", set as
+  underlined text rather than a second button, follows "Ask" while the box has text; it empties the box and puts the
+  cursor back in it, and is hidden again. It is as tall as "Ask", at least 24 pixels wide and 44 on a touch screen.
+  So that it never pushes "Ask" onto a line of its own on a phone, the box's starting width on the home page is
+  smaller than the kit's (7rem, not 12rem); it still grows to fill the line. "Clear" needs the script, so without it
+  there is none. "No records found", from a briefing or when only the sources were asked for and none were found, is
+  followed by "Try another question", which does the same. A country's page keeps its question box as it was: its
+  box is prefilled with the start of a question, and "Clear" there was not asked for.
+- **Counts only on country pages** (question 5; the owner, 6 December 2026): as decision 29, no percentages or
+  shares in a country's vote totals. A country's page gains "On this page" under its status line, the index's
+  `country-jump` links, to each of its main sections that it has: "Statements", "General Assembly votes" (where it
+  has votes to list), "Explanations of vote", "Security Council votes", "Vetoes" for a permanent member's drafts not
+  adopted owing to its negative vote, or "Drafts it voted against" for an elected member's, "China’s seat, 1945 to
+  1971", "Topic briefings" and "In their own words". Names only, no counts. A page with fewer than two of them has
+  none (the Holy See's, which has only its statements). The implementer's choices: the labels, and leaving out the
+  groups and the question box, which come straight after it.
+- **Data and API** (question 8; the owner, 6 December 2026). A short page at `/data`, "Data and API", on the public,
+  read-only JSON the pages use: `/api/meta`, `/api/countries`, `/api/groups`, `/api/corrections` and
+  `/api/status` (the five `robots.txt` opens to crawlers), and a saved briefing (`/api/briefings/<id>`) and the
+  published statements (`/api/statements`), each with what it returns; an example with `curl`; the licence as the
+  small print and Use it put it (the site's own words, the briefings included, CC BY 4.0; what comes from the UN's
+  records and voting data © United Nations, under the UN's terms); "Please be gentle" (one request at a time, keep
+  what you get, no more than hourly; the question box's own addresses are not for scripts); and where to get the
+  whole record (the two corpora, the UN Digital Library's voting data, the source code). It is linked from About and
+  Use it, not the footer (the family glossary, "Footer links"), and is in `/sitemap-pages.xml` as every page in
+  `web/site/` is. `/developers`, Where MPs Stand's address for its API page, is sent to `/data` with a 301 in every
+  form of its address (`MOVED_PAGES`). The implementer's choices: listing the briefing and statements addresses as
+  well as the five, which are public and read-only, and the page's words.
+- **The countries' index filters the regions too** (the implementer's, from the audit's WCO-05). Typing in "Find a
+  country" narrows the lists by region as it narrows the A to Z list, hides a region with no match (and its link at
+  the top), and hides "By region" whole when nothing matches, so the page never shows a place under a line that says
+  "No place with a page matches". A place is counted once in "n places match", though it is listed under its region
+  too (the regions' lists are marked `data-filtered="region"`).
+- **Targets** (the implementer's, from WCO-03): the example questions, the topic briefings listed on the home page
+  and the "more" links under the record's facts (`.examples a`, `.topic-list a`, `.record-more a`) take the padding
+  the site's other lists use, so each is at least 24 pixels tall, and 44 on a touch screen. The kit's space between
+  the items of a plain list no longer drops all but the first link of a row in the index's links, the small print's
+  contents and the votes' choice of body.
+
+Nothing here sets a `style` attribute in the HTML the server sends or adds a `<style>` element, so the front door's
+policy can drop `'unsafe-inline'` (the plan's batch 5). Tests: `tests/test_api.py` (the home page as served, a saved
+briefing's heading, the Data and API page), `tests/test_checked_briefings.py` (Clear and "Try another question"),
+`tests/test_council_votes.py` and `tests/test_country_pages.py` (the contents, and the index's regions),
+`tests/test_addresses.py` (`/developers`); `scripts/a11y.mjs` checks in a browser that a saved briefing's question is
+its page's one `<h1>` and no shown heading is empty, "Try another question" under "No records found", and Clear beside
+Ask at 1280, 390 and 360 pixels, and adds `/data` to the pages it checks.

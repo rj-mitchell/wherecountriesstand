@@ -405,8 +405,9 @@ def test_the_index_lists_every_place_with_a_page(site):
 
 def test_the_index_has_a_filter_box_that_knows_other_names(site):
     """A box to find a country (the UX audit of December 2026), shown by its script, which narrows the A to Z list, the
-    former Member States and Kosovo to the places whose name, or another name the record uses for them
-    (data_static/aliases.csv), matches. Without a script it stays hidden and the lists are whole."""
+    lists by region (the owner, 6 December 2026), the former Member States and Kosovo to the places whose name, or
+    another name the record uses for them (data_static/aliases.csv), matches. Without a script it stays hidden and the
+    lists are whole."""
     page = site.get("/countries").text
     az = page[page.index('id="a-z"'):page.index('id="regions"')]
     assert '<div class="country-filter" id="country-filter" hidden>' in az
@@ -421,11 +422,20 @@ def test_the_index_has_a_filter_box_that_knows_other_names(site):
     # a name already in the UN's ("Russia" in "Russian Federation") and a bare code ("GER") are not repeated
     assert '<li><a href="/countries/rus">Russian Federation</a></li>' in az
     assert '<li><a href="/countries/deu">Germany</a></li>' in az
-    assert page.count("<ul class=\"country-list\" data-filtered>") == 3  # A to Z, former, others; not the regions
+    assert page.count("<ul class=\"country-list\" data-filtered>") == 3  # A to Z, former, others
+    # the regions too, each in a part of its own that the script hides when nothing in it matches; a place is counted
+    # once, so the regions' lists are marked apart
+    regions = page[page.index('<div class="country-regions" id="country-regions"><h2 id="regions">'):
+                   page.index('<h2 id="former">')]
+    assert regions.count('<div class="country-region"><h3 id="region-') == 5
+    assert regions.count('<ul class="country-list" data-filtered="region">') == 5
     assert re.search(r'<script src="/countries\.js\?v=[0-9a-f]{12}" defer></script>', page)
     script = (Path(__file__).parents[1] / "web" / "site" / "countries.js").read_text()
     assert 'document.querySelectorAll("ul[data-filtered] > li")' in script and "box.hidden = false;" in script
     assert "No place with a page matches. Places with no page of their own are listed at the end." in script
+    assert 'counted: li.parentElement.dataset.filtered !== "region",' in script
+    assert "region.hidden = !any;" in script and "if (jump) jump.hidden = !any;" in script
+    assert "byRegion.hidden = regions.length > 0 && regionsShown === 0;" in script
 
 
 def test_the_places_with_no_page_have_a_sentence_and_a_search(site):
@@ -538,3 +548,15 @@ def test_the_republic_of_china_held_the_seat_to_the_end_of_25_october_1971():
     countries = Countries()
     assert countries.name_on("CHN", date(1971, 10, 25)) == "China (Republic of China)"
     assert countries.name_on("CHN", date(1971, 10, 26)) == "China"
+
+
+def test_on_this_page_links_the_sections_a_country_page_has(site):
+    """The contents at the top (decision 54) follow what each page holds: China's seat to 1971, the topic briefings
+    that cite a country."""
+    def jumps(path: str) -> list[str]:
+        nav = re.search(r'<nav class="country-jump" aria-label="On this page"><ul>(.*?)</ul></nav>', site.get(path).text)
+        return re.findall(r'<a href="#[a-z-]+">([^<]+)</a>', nav[1]) if nav else []
+    assert "China’s seat, 1945 to 1971" in jumps("/countries/chn")
+    assert jumps("/countries/ken")[-1] == "Topic briefings"
+    assert "Topic briefings" not in jumps("/countries/ita")
+    assert not any("%" in j for path in ("/countries/chn", "/countries/ken", "/countries/gbr") for j in jumps(path))
