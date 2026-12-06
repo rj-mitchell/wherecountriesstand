@@ -1251,9 +1251,10 @@ The implementer's choices:
   while a concern is decided is passed over; with no votes read in, there is no strip. It uses the site's own words
   for results ("adopted by 157 votes to 8, with 7 abstentions"), not a tally such as "13–0–2", as the vote pages do.
 - **Redirects.** Every form of an old address (`/press`, `/press.html`, `/press/`, `/press.html/`) goes to the new
-  address in one 301, keeping the query; the Terms and Accessibility redirects name the section
-  (`/small-print#terms`). A link that named its own section keeps it only where the redirect names none, which is
-  how browsers work, so `/terms#reuse` lands on `#terms`, just above `#reuse`.
+  address in one 301, keeping the query; the Accessibility redirect names its section (`/small-print#accessibility`).
+  A link that named its own section keeps it only where the redirect names none, which is how browsers work, so
+  `/terms` goes to `/small-print` itself, whose first section is the terms, and `/terms#reuse` lands on `#reuse`
+  (6 December 2026; at first it went to `#terms`, and an old link's section was lost).
 - **The kit's footer** gives this site's addresses without `.html` since kit 2.8.0, so the server's rewrite of
   such links (`OWN_HTML_LINK`, decision 46) has nothing left to do. It is kept as a harmless guard; a test checks the
   kit's footer needs none.
@@ -1284,3 +1285,11 @@ cover the UN's documents, not the site's own words about them.
   for profit." and keeps "commercial newsroom or not"; the small print, About, `docs/DATA.md`, the README and the
   citation example on Use it say CC BY 4.0. No page, share card, API answer or structured data carried the licence
   otherwise.
+
+## 50. A withdrawn briefing's question hidden on its own
+
+Left over from the privacy audit (decision 38). `wcs withdraw --hide-question` on a briefing already withdrawn
+replaced its reason and its date of withdrawal with that run's. `wcs hide-question <id>` (5 December 2026) sets the
+flag alone: the corrections page then lists the briefing as "Question not shown", and its reason and date stay as
+they were. It is refused for a briefing that is not withdrawn, where `wcs withdraw --hide-question` is the command,
+and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OPERATIONS.md says how.

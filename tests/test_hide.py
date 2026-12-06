@@ -410,6 +410,32 @@ def test_a_question_with_someones_personal_details_is_left_out_of_the_correction
     assert hidden_questions(site.app.state.db) == {"Private01"}
 
 
+def test_the_question_of_a_briefing_already_withdrawn_is_hidden_without_touching_its_reason_or_date(site):
+    """`wcs hide-question <id>`: the flag alone, for a briefing withdrawn earlier. Its reason and its date of
+    withdrawal stay as they were (running `wcs withdraw --hide-question` again would replace both). A briefing that
+    is not withdrawn, or is not there, is refused and no flag is kept."""
+    parts = site.app.state.parts
+    parts.archive.save("What did Jane Example of 12 High Street say?", {}, [{"type": "final"}], id="Private02")
+    parts.archive.save("What has Kenya said about climate finance?", {}, [{"type": "final"}], id="Plain002")
+    assert run("withdraw", "--reason", "It named a private person.", "--", "Private02") == "withdrawn\n"
+    # read from the archive, not the page's log, which the site remembers for a minute
+    (before,) = [w for w in parts.archive.withdrawn() if w.id == "Private02"]
+    assert before.withdrawn_at and before.withdrawn_reason == "It named a private person."
+
+    assert run("hide-question", "--", "Private02") == "question hidden\n"
+    log = site.get("/api/corrections")
+    after = {e["id"]: e for e in log.json()}["Private02"]
+    assert after["question"] is None and "Jane" not in log.text
+    assert (after["reason"], after["withdrawn_at"]) == (before.withdrawn_reason, before.withdrawn_at)
+    assert parts.archive.get("Private02").question == "What did Jane Example of 12 High Street say?"  # still kept
+    assert run("hide-question", "--", "Private02") == "question hidden\n"  # asked twice: the same
+
+    assert run("hide-question", "--", "Plain002", exit_code=1) \
+        == "that briefing has not been withdrawn: use `wcs withdraw --hide-question`\n"
+    assert run("hide-question", "--", "NoSuch02", exit_code=1) == "no briefing with that id\n"
+    assert hidden_questions(site.app.state.db) == {"Private02"}
+
+
 def test_the_briefings_written_as_tests_before_launch_are_left_off_the_corrections_log(site):
     """The owner's answer of 4 December 2026: the two briefings written as tests in the check before launch, withdrawn
     on 18 November 2026, come off the log, by config/corrections.toml, so it takes effect when the site is deployed
