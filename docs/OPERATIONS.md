@@ -287,7 +287,9 @@ wcs withdraw AbC123xy --reason "It named a private person." --hide-question   # 
 wcs hide-question AbC123xy        # already withdrawn: its question comes off the list, its reason and date stay
 ```
 
-`--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. `--public-note` is what the
+`--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. Six years after a report is
+closed, `wcs tidy` deletes what was written in it and that note (the privacy notice says so); what the corrections
+page shows of it stays. `--public-note` is what the
 corrections page says of the report, and must name no one who reported. The page (and `/api/corrections`) shows a
 closed report as its date, its kind and that note only, without naming the briefing, so the note should say
 where the mistake was. A command that cannot do what was asked (no open report with that number, no such briefing)
@@ -316,11 +318,23 @@ time, and is not in the backups.
 
 The form offers the charity's three routes (impartiality policy, section 7.1;
 [decision 16](DECISIONS.md#16-corrections-and-the-right-of-reply)). Reports come in with the kind `error`
-("An error"), `unfair` ("An unfair description"), `takedown` ("Remove a private person's details") or `other`; older reports may say
+("An error"), `unfair` ("An unfair description"), `takedown` ("Remove a private person's details"),
+`data-protection` ("A complaint about how we handle your information") or `other`; older reports may say
 `problem`, which means `error`. Reply within 5 working days and decide within 20, as the corrections page and the
 "If you're named" page (`/named.html`) promise. Anything that may be unlawful or harmful is dealt with sooner, and a
 request to remove a private person's details comes first. Log each decision and its reason, since the trustees review the log at each meeting. A letter claiming
 legal liability goes straight to the trustees.
+
+One choice on the form is "A complaint about how we handle your information"
+([decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)). It is a
+report of the kind `data-protection`, and the law gives it a timetable of its own (Data Protection Act 2018, section
+164A): acknowledge it within 30 days of the day it arrived, keep the person told of progress, and tell them the
+outcome. `wcs reports` says so under each one that is open ("A complaint about how information is handled
+(acknowledge within 30 days)"). The email that says a new report is waiting names it as a complaint (Where MPs
+Stand's `deploy/waiting-alert.sh`, from the count `waiting.complaints` in this site's answer to the family's check,
+`/api/check`). Enter it in the charity's complaints and requests log, and follow the charity's
+`policies/data-protection/complaints-and-requests.md`. Closing the report deletes its contact address, so reply
+first.
 
 ### Hiding something while a concern is decided
 
@@ -427,9 +441,18 @@ wcs tidy                          # the nightly housekeeping
    stay), and deletes every visitor secret but the day's and cached answers older than a week
    (`answer_cache_hours`);
 3. does the right of reply's housekeeping (above);
-4. keeps the old tables within the same promises, until they are dropped
+4. deletes what was written in a report closed more than six years ago, with the private note and the page or
+   briefing it was about (`src/wcs/old_reports.py`;
+   [decision 47](DECISIONS.md#47-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
+   report's day, its kind and any public note stay, since the corrections log is made of them, and a report still
+   open is never touched. Its line is "Reports: 0 closed more than 6 years ago had what was written in them
+   deleted.";
+5. erases again anything a restore from a backup brought back, and notes the day's erasures in `data/erased.jsonl`
+   ([DEPLOY.md](DEPLOY.md#restoring-a-backup)). Its line is "Nothing erased had come back: no restore to make
+   good." and how many erasures it newly noted, or "Erased again after a restore:" and what;
+6. keeps the old tables within the same promises, until they are dropped
    ([The move onto wts-core](#the-move-onto-wts-core));
-5. writes the database file out afresh, so nothing deleted is left readable in it. If the site was using the file
+7. writes the database file out afresh, so nothing deleted is left readable in it. If the site was using the file
    at that moment it says "The database was NOT written out afresh tonight…" and tries again the next night. On the
    second night running it ends with status 1, so the alert email is sent.
 
@@ -468,6 +491,11 @@ named `wts_…`: spending, the answer cache, saved briefings, notes of failed br
 reports, statements and their log, hidden items, and the day's visitor secret. One table is the site's own,
 `withdrawn_questions_hidden`: the withdrawn briefings whose question the corrections page leaves out. It is backed up every night
 ([DEPLOY.md](DEPLOY.md#backups)).
+
+Beside it, and not in it, is `data/erased.jsonl`: the record of what the site has erased in the last 70 days
+(a closed report's contact address, a statement that ended, a withdrawn briefing, a question kept off the
+corrections page), by number and time only, so that a restore from a backup cannot bring any of it back
+([DEPLOY.md](DEPLOY.md#restoring-a-backup)). It is not in the backups, and must not be deleted.
 
 ### The move onto wts-core
 

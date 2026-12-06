@@ -24,6 +24,12 @@ uv run ruff check src tests scripts
 uv run pytest
 ```
 
+CI has three more jobs. "web" runs the page script's tests: `node --test "web/tests/*.test.js"`. "secrets" scans
+the repository and its history for secrets (gitleaks) and runs `python3 scripts/check_fixtures.py`, which fails if a
+test holds an email address that could be a real person's: use an address at example.org, or under `.example`.
+"measurement" runs the consent banner in a real browser on a test build with measurement on:
+`bash scripts/measure-ci.sh`, with Node 22 and Playwright installed.
+
 The tests run offline, with the model faked. After a change to the pages or the stylesheet, also run the accessibility
 check against a running site (`node scripts/a11y.mjs http://127.0.0.1:8000`, with Node 22, Playwright and
 axe-core installed). A change to how questions are read or evidence is found should be scored with

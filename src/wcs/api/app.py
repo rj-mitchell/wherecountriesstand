@@ -13,7 +13,7 @@ Endpoints:
 * ``GET /api/status``: the last data update and its warnings, the latest record from each source, and whether
   briefings are available or paused by a spending cap (for ``/status.html``, and checks from outside).
 * ``POST /api/report``: a problem report from the corrections page ("An error", "An unfair description", "Remove a
-  private person's details" or "Something else").
+  private person's details", "A complaint about how we handle your information" or "Something else").
 * ``POST /api/statements``: a statement under the right of reply, held until the owner has confirmed who sent it;
   ``GET /api/statements?page=/b/<id>`` (or ``?country=KEN``): the published statements beside a briefing (or a
   country's). They are never part of the record (``wcs.replies``).
@@ -95,7 +95,7 @@ from wts_core.usage import (
     visitor_code,
 )
 
-from wcs import adapters
+from wcs import adapters, erased
 from wcs.api.council_votes import INDEX_PATH as COUNCIL_INDEX
 from wcs.api.council_votes import CouncilVotePages
 from wcs.api.country_pages import INDEX_PATH as COUNTRIES_INDEX
@@ -123,10 +123,11 @@ from wcs.replies import (
     check_country,
     hidden_records,
     note_in_place,
+    open_complaints,
     open_replies,
 )
 from wcs.sources import gadebate
-from wcs.state import BACKUPS, hidden_questions, open_state
+from wcs.state import BACKUPS, ERASED_EXTRA, hidden_questions, open_state
 
 log = logging.getLogger(__name__)
 mimetypes.add_type("font/woff2", ".woff2")  # missing from slim images' MIME lists
@@ -170,8 +171,9 @@ class ReportBody(BaseModel):
     # The first two are the family's routes (the impartiality policy, section 7.1): "An error" and "An unfair
     # description". A statement in someone's own words has its own form (StatementBody). "problem" is
     # what the form sent before the routes were named, and is still taken from links and pages kept from then;
-    # "takedown" is a request to remove a private person's details, which comes first.
-    kind: Literal["error", "unfair", "problem", "takedown", "other"] = "error"
+    # "takedown" is a request to remove a private person's details, which comes first; "data-protection" is a
+    # complaint about how the site handles the sender's information (wcs.replies.COMPLAINT; decision 46).
+    kind: Literal["error", "unfair", "problem", "takedown", "data-protection", "other"] = "error"
     page: str = Field(default="", max_length=300)
     message: str = Field(min_length=5, max_length=4000)
     contact: str = Field(default="", max_length=200)
@@ -627,6 +629,15 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     settings = settings or load_settings()
     db = state or open_state(settings, clock)
     parts = site_parts(settings, db, clock, random)
+    # A restore from a backup must not bring back what was erased after the backup was made (wcs.erased; decision
+    # 46): whatever the record of erasures says and this database does not is erased again before a request is
+    # served.
+    try:
+        put_back = erased.reapply(Path(db.path), clock.now(), ERASED_EXTRA, forget_cached=parts.cache.delete_briefing)
+        if any(put_back.values()):
+            log.warning(erased.said(put_back))
+    except Exception:  # noqa: BLE001 - the site still starts; the nightly tidy tries again and says so
+        log.exception("what was erased before a restore could not be erased again at start")
     record = SqliteBriefingLog(db, clock=clock)  # one record for each question asked (wts-core docs/adr/0012)
     votes = VotePages(settings)  # a page for each General Assembly recorded vote (decision 26)
     council = CouncilVotePages(votes)  # and for each Security Council vote (decision 30), under /votes/ too
@@ -844,6 +855,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     @app.get("/api/check")
     def api_check(authorization: str | None = Header(None)):
         status_code, answer = check(authorization)
+        if status_code == 200 and isinstance(answer.get("waiting"), dict):
+            # how many of the open reports are complaints about how information is handled, which the law says
+            # are acknowledged within 30 days: a count, as the rest are (decision 46; the owner's alert reads it)
+            answer["waiting"]["complaints"] = open_complaints(replies)
         return JSONResponse(answer, status_code=status_code)
 
     @app.get("/api/countries")

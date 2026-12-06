@@ -2,24 +2,28 @@
 // the site has said publicly of a correction made after a report.
 // The form offers the family's three routes (the impartiality policy, section 7.1): "An error" and "An unfair
 // description" are sent as reports (/api/report), and "A statement in your own words" as a
-// statement under the right of reply (/api/statements). ?kind= picks the route (error, unfair, statement, takedown,
-// other; "problem", the old name for "error", still works), and ?page= fills in the address.
+// statement under the right of reply (/api/statements). "A complaint about how we handle your information" is a
+// report of the kind data-protection (the family glossary, "The Corrections page"). ?kind= picks the route (error,
+// unfair, statement, takedown, data-protection, other; "problem", the old name for "error", still works), and
+// ?page= fills in the address.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const KINDS = ["error", "unfair", "statement", "takedown", "other"];
+const KINDS = ["error", "unfair", "statement", "takedown", "data-protection", "other"];
 const MAX_WORDS = 150;
 const HINT = {
   error: "A fact, a quotation, a date, a label, a group or a connection is incorrect, or a briefing misstates the record.",
   unfair: "The record is right, but the site’s own words, labels or groupings are unfair: a loaded word in the site’s own voice, a connection without published evidence, or a grouping that suggests something the record doesn’t show.",
   statement: "The record is accurate and the site has followed its impartiality policy, but you see it differently: add a short statement, shown beside the briefing or vote it is about.",
   takedown: "A private person’s name or details are shown that should not be. These requests come first.",
+  "data-protection": "Tell us what happened. We acknowledge every complaint within 30 days, keep you told of progress and tell you the outcome.",
   other: "Anything else about the site.",
 };
 const QUESTION = {
   error: "What is the error?",
   unfair: "What is unfair, and why?",
   takedown: "What would you like removed, and why?",
+  "data-protection": "What happened?",
   other: "Your message",
 };
 
@@ -92,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadCorrections();
   const params = new URLSearchParams(location.search);
   const asked = params.get("kind") === "problem" ? "error" : params.get("kind");
-  if (KINDS.includes(asked)) document.querySelector(`input[name=kind][value=${asked}]`).checked = true;
+  if (KINDS.includes(asked)) document.querySelector(`input[name=kind][value="${asked}"]`).checked = true;
   const page = params.get("page");
   if (page) {
     const address = page.startsWith("/") ? `${location.origin}${page}` : page;
@@ -128,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // has accepted (decision 28)
       window.wtsMeasure?.conversion("report_sent");
       e.target.reset();
-      document.querySelector(`input[name=kind][value=${k}]`).checked = true;
+      document.querySelector(`input[name=kind][value="${k}"]`).checked = true;
       showKind();
       countWords();
       $("report-status").textContent = k === "statement"
