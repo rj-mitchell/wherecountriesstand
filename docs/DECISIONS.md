@@ -1124,3 +1124,57 @@ replaced its reason and its date of withdrawal with that run's. `wcs hide-questi
 flag alone: the corrections page then lists the briefing as "Question not shown", and its reason and date stay as
 they were. It is refused for a briefing that is not withdrawn, where `wcs withdraw --hide-question` is the command,
 and for an id there is no briefing with. `tests/test_hide.py` covers it; docs/OPERATIONS.md says how.
+
+## 46. Complaints, security.txt, the secret scan, restores and the measurement test
+
+The charity's privacy plan of December 2026, Part C, items 4 to 9 (5 December 2026), as Where MPs Stand's
+decision 66 did them there.
+
+Complaints. The report form on the corrections page gains the family glossary's choice "A complaint about how we
+handle your information", after "Remove a private person's details" and before "Something else", with its hint
+shown under the choices as every choice's is. The law asks for an electronic way to complain (Data Protection Act
+2018, section 164A). It is stored as the kind `data-protection`: `unfair` is this site's word for an unfair
+description and `takedown` for a removal, and the family keeps `complaint` and `privacy` for those on older links.
+The site's answer to the family's check counts the open ones (`waiting.complaints`, a number and never a word of
+one), and the owner's alert names a new one as a complaint. `wcs reports` says under each open one that it is to be
+acknowledged within 30 days. A kind there is not is refused, as before.
+
+Headers. This site sends no content security policy, `Permissions-Policy` or other security header of its own, so
+nothing here was changed: on the shared server the front door sets the family's set for every site, in place of
+whatever a site sent (Where MPs Stand's `deploy/Caddyfile`, which its decision 66 brought to the family's set, and
+its `tests/test_security.py` holds). `tests/test_security.py` here checks that the site still sends none, so that
+there is never a second policy to fall out of step. Run without the front door (on a maintainer's computer), the
+site has no such headers.
+
+security.txt. The site serves `/.well-known/security.txt` (RFC 9116) from `web/site/.well-known/`, with Contact,
+Expires a year ahead (5 December 2027), Preferred-Languages, Canonical and a link to `SECURITY.md`, which says how
+to report a problem privately and what happens next. A test reads it from the running site, and fails once it has
+expired; the charity's nightly check warns 60 days before.
+
+Secrets and fixtures. CI's "secrets" job runs gitleaks 8.21.2, pinned by its checksum, over the repository and its
+history, and `scripts/check_fixtures.py`, which fails on an email address in the tests that is not at example.org,
+under `.example` or one of the sites' own. It found none here. The same check runs with the tests.
+
+Restores. A restore from a backup would bring back what was erased after the backup was made. `src/wcs/erased.py`,
+Where MPs Stand's module with its logic unchanged, keeps a record of erasures beside the database
+(`data/erased.jsonl`: numbers and times, never a name, an address or a question) for 70 days, longer than any backup
+lasts: a closed report's contact address, a statement that ended, a withdrawn briefing, and, this site's own, a
+question kept off the corrections page (`wcs withdraw --hide-question`, `wcs hide-question`; decision 45), which a
+backup made before it was hidden would list again. `wcs backup` and `wcs restore` bring the record up to date
+first; the site erases again whatever it names when it starts, each night in `wcs tidy`, and on
+`wcs reapply-erased`. A row is matched by its number and its time of arrival together, and a question's flag is put
+back with the time it was first hidden. Not covered, and said so in docs/DEPLOY.md, "Restoring a backup": what was
+hidden (not erased) after the backup, and the loss of the server with its data folder, where the charity's
+complaints and requests log is the record. Until 1 February 2027 a restore also brings a deleted address back in
+the old tables, which the night's `wcs tidy` puts right, so the instructions say to run it straight after a
+restore.
+
+Measurement. `scripts/measure-check.mjs` is the family's browser test, copied from the charity's `family/tools/`.
+`scripts/measure-ci.sh` runs it on a test build with the switch on (CI's "measurement" job), against the privacy
+notice and the home page: no request to a Google host before "Accept", the two buttons the same, "Reject" stores
+only the choice, withdrawing deletes the `_gcl_` cookies. The draft notice is finished in a copy of the partials,
+never in the repository. All 19 checks pass on both pages, and nothing in the site had to change for them.
+
+Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py` (the complaint), and
+`tests/test_statements.py`, `tests/test_parity.py` and `tests/test_import.py` where they name the kinds or the
+tidy's lines.

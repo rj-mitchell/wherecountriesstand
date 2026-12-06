@@ -83,6 +83,7 @@ uv run pytest                                         # offline: the model is fa
 
 - [docs/README.md](docs/README.md): an index of the documents, with who each is for
 - [CONTRIBUTING.md](CONTRIBUTING.md): setting up, checks and style for changes
+- [SECURITY.md](SECURITY.md): how to report a security problem privately
 - [docs/DATA.md](docs/DATA.md): data sources, coverage and licences
 - [docs/DECISIONS.md](docs/DECISIONS.md): the product decisions and their reasons
 - [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/OPERATIONS.md](docs/OPERATIONS.md): running the live site
