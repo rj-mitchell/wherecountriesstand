@@ -26,7 +26,9 @@ Endpoints:
   (``[site] url``, or ``WCS_SITE_URL``, or ``https://`` and ``DOMAIN``). A page's address is ``/<name>``, without
   ``.html`` (the home page's, ``/``), as its canonical link says (decision 46); ``/<name>.html``, ``/<name>/`` and
   ``/<name>.html/`` are sent there for good (301) in one step, with the query kept, as are ``/index``,
-  ``/index.html`` and ``/index/`` to ``/``. The sitemap gives the day each page last changed, from
+  ``/index.html`` and ``/index/`` to ``/``. Pages that moved (``MOVED_PAGES``: ``/press`` to ``/use-it``, ``/terms``
+  and ``/accessibility`` to sections of ``/small-print``) are sent there in one step from any form of their old
+  address. The home page has the latest vote beside its question box (``latest_vote``). The sitemap gives the day each page last changed, from
   ``WCS_PAGE_DATES`` (``page_dates``), and no day for a page it has none for. The pages share one header and footer:
   ``<!--#include header-->`` is replaced by ``web/partials/header.html``, and ``<!--#include family/shelf-->`` by the
   Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). ``/sitemap.xml`` is an index of
@@ -145,6 +147,11 @@ SITE_MARK = "__SITE__"
 PAGE_NAME = re.compile(r"[a-z0-9-]{1,40}")
 # where the server writes the home page's list of topic briefings (decision 27)
 TOPICS_HERE = "<!--#topics-->"
+# where the server writes the home page's latest vote, beside the question box (latest_vote)
+LATEST_VOTE_HERE = "<!--#latest-vote-->"
+# The pages that moved on 5 December 2026 (decision 48): each old address, in each of its forms, is sent to the new
+# one with one permanent redirect, keeping the query. Terms and Accessibility are sections of The small print.
+MOVED_PAGES = {"press": "/use-it", "terms": "/small-print#terms", "accessibility": "/small-print#accessibility"}
 PAGE_DATE = re.compile(r"([a-z0-9-]{1,40}):(\d{4}-\d{2}-\d{2})")
 
 
@@ -206,8 +213,10 @@ FAMILY_PRIVATE = re.compile(r"family/[^/]+\.html")
 INCLUDE = re.compile(r"^([ \t]*)<!--#include ([a-z0-9-]+(?:/[a-z0-9-]+)?)-->", re.M)
 NAV = re.compile(r"<nav\b.*?</nav>", re.S)
 NOTICES = "<!-- wts:notices -->"  # the slot in the family kit's footer.html for the site's notices
-# A link to one of the site's own pages by its old address, with ".html" (in the family kit's footer, which is synced
-# from the kit and not edited here): written without it, as every other link on the site is (decision 46)
+# A link to one of the site's own pages by its old address, with ".html", in a piece of the family kit (synced from the
+# kit and not edited here): written without it, as every other link on the site is (decision 46). Since kit 2.8.0 the
+# kit gives this site's addresses without ".html" itself, so this has nothing to do; it is kept, as it costs nothing,
+# so that a kit that wrote one again would not put a redirected link on every page (tests/test_addresses.py)
 OWN_HTML_LINK = re.compile(r'(href="/(?:[a-z0-9-]+/)*[a-z0-9-]+)\.html(?=["#?])')
 
 
@@ -244,8 +253,8 @@ def expand_includes(page: str, site: Path, partials: Path) -> str:
         page = INCLUDE.sub(one, page)
     if NOTICES in page:  # the site's own notices, in the family kit's footer after its independence line
         page = page.replace(NOTICES, " ".join((partials / "notices.html").read_text(encoding="utf-8").split()))
-    # the site's pages are at addresses without ".html" (decision 46): a link the kit still writes with it (its
-    # footer's, from the charity's projects.json) is written without it, so that no link on a page is redirected
+    # the site's pages are at addresses without ".html" (decision 46): a link the kit wrote with it would be written
+    # without it, so that no link on a page is redirected (none does since kit 2.8.0; OWN_HTML_LINK)
     return OWN_HTML_LINK.sub(r"\1", page)
 
 
@@ -372,6 +381,47 @@ def coverage_list(page: str, cover: dict[str, Any]) -> str:
     rows = "".join(f"\n          <div><dt>{label}</dt><dd>{html.escape(span(cover.get(key)))}</dd></div>"
                    for key, label in COVERAGE_LABELS)
     return COVERAGE_LIST.sub(lambda m: f"{m.group(1)}{rows}\n        {m.group(2)}", page, count=1)
+
+
+LIVE_TITLE_MAX = 110  # characters of a resolution's title in the home page's latest vote
+
+
+def latest_vote(votes: VotePages, council: CouncilVotePages, hidden: Callable[[str], bool]) -> str:
+    """The home page's strip beside the question box (the family kit's ``wts-live``; decision 48): the latest vote in
+    the General Assembly or the Security Council, whichever is newer (the Council's on the same day), from the votes
+    files, with its date, what it was on, its result in the record's words and a link to its page. Nothing if no vote
+    has been read in, or the files can't be read. A vote whose page is hidden while a concern is decided is passed
+    over. Written by the server, so it is there without a script; it holds facts with their dates, and nothing in it
+    moves."""
+    from wcs.api.votes import result_words, shorten
+
+    try:
+        ga = next((v for v in votes.catalog().newest_first if not hidden(v.path)), None)
+        sc = next((v for v in council.catalog().newest_first if not hidden(v.path)), None)
+    except Exception:  # noqa: BLE001 - the page is served whatever the record's state
+        log.warning("home page: the latest vote could not be read", exc_info=True)
+        return ""
+    if ga is None and sc is None:
+        return ""
+    if sc is not None and (ga is None or sc.on >= ga.on):
+        body, on, path, more = "Security Council", sc.on, sc.path, (COUNCIL_INDEX, "More votes in the Security Council")
+        about = f"{sc.name}: {shorten(sc.subject, LIVE_TITLE_MAX)}" if sc.subject else sc.heading
+        result = council.result_line(sc)
+    else:
+        assert ga is not None
+        body, on, path, more = "General Assembly", ga.on, ga.path, (VOTES_INDEX, "More recorded votes in the General "
+                                                                                 "Assembly")
+        about = f"{ga.name}: {shorten(ga.title, LIVE_TITLE_MAX)}"
+        words = result_words(ga.counts)
+        result = words[:1].upper() + words[1:]
+    esc = html.escape
+    return ('      <aside class="wts-live home-live" aria-labelledby="latest-vote-head">\n'
+            '        <h2 class="wts-live__label" id="latest-vote-head">Latest vote at the UN</h2>\n'
+            f'        <p class="wts-live__meta">{esc(body)}, {esc(long_date(on))}</p>\n'
+            f'        <p class="wts-live__title"><a href="{esc(path)}">{esc(about)}</a></p>\n'
+            f'        <p class="home-live__result">{esc(result)}.</p>\n'
+            f'        <p class="wts-live__more"><a href="{more[0]}">{more[1]}</a></p>\n'
+            "      </aside>")
 
 
 def update_status(settings: Settings) -> dict[str, Any]:
@@ -722,6 +772,14 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             log.warning("home page: the topic briefings could not be listed", exc_info=True)
             return ""
 
+    def home_latest_vote() -> str:
+        """The home page's latest vote (``latest_vote``): nothing if it can't be read."""
+        try:
+            return str(remembered("home-latest-vote", lambda: latest_vote(votes, council, hidden_vote()), ttl=60))
+        except Exception:  # noqa: BLE001 - the page is served whatever the state database's state
+            log.warning("home page: the latest vote could not be shown", exc_info=True)
+            return ""
+
     @app.get("/api/meta")
     def meta():
         return {"briefings": get_pipeline().has_model(), "coverage": remembered("coverage", lambda: coverage(settings)),
@@ -1048,8 +1106,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         text, base = rendered[name], site_url(settings, request)
         q = request.query_params.get("q", "") if name == "index" else ""
         if name == "index":
-            text = coverage_list(text, home_coverage()).replace(TOPICS_HERE, home_topics(), 1)
-        elif name == "press":  # the site in brief: the same list as the home page's
+            text = (coverage_list(text, home_coverage()).replace(TOPICS_HERE, home_topics(), 1)
+                    .replace(LATEST_VOTE_HERE, home_latest_vote(), 1))
+        elif name == "use-it":  # the site in brief: the same list as the home page's
             text = coverage_list(text, home_coverage())
         if len(q.strip()) >= 3:
             return html_page(question_page(text, base, request.url.query))
@@ -1082,6 +1141,20 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             app.add_api_route(f"/{name}", named_page, methods=["GET", "HEAD"], include_in_schema=False)
         for other in (f"/{name}.html", f"/{name}/", f"/{name}.html/", *(("/index",) if name == "index" else ())):
             app.add_api_route(other, page_moved, methods=["GET", "HEAD"], include_in_schema=False)
+
+    def moved_away(request: Request) -> RedirectResponse:
+        """A page that moved (``MOVED_PAGES``): ``/press``, ``/press.html``, ``/press/`` or ``/press.html/`` is sent,
+        for good and in one step, to ``/use-it``, and ``/terms`` (in any form) to ``/small-print#terms``, with the
+        query kept, before the section. A link with a section of its own (``/terms#reuse``) keeps it only where the
+        new address names none, as browsers do: so the old sections' names are kept on the new pages too."""
+        name = request.url.path.strip("/").removesuffix(".html")
+        to, _, section = MOVED_PAGES[name].partition("#")
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(to + query + (f"#{section}" if section else ""), status_code=301)
+
+    for old in MOVED_PAGES:
+        for other in (f"/{old}", f"/{old}.html", f"/{old}/", f"/{old}.html/"):
+            app.add_api_route(other, moved_away, methods=["GET", "HEAD"], include_in_schema=False)
 
     # The pages written from the record's votes (decision 26). Each is at one address, as its canonical link says;
     # the other forms a reader or a crawler might try are sent there for good, as for the other pages.

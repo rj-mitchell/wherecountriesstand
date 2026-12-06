@@ -16,51 +16,53 @@
   <div class="page wts-wrap">
 
     <main id="main">
-    <h1 class="wts-visually-hidden" id="lede">Ask about the record of the United Nations</h1>
+    <h1 class="wts-display" id="lede">Every country, on the record.</h1>
     <p class="wts-lede">What countries have said in the Security Council and the General Assembly, and how they have
-      voted, from the UN’s own records.</p>
+      voted, from the UN’s own records. Ask a question and you get a short briefing, with every point linked to the
+      record so you can check it.</p>
     <!-- The question box, the family kit's (briefing.css, wts-ask; decision 33): one wide line that grows with the
          question, "Ask" beside it, and under them what to show, as three choices. Enter asks; Shift+Enter starts a
-         new line. -->
-    <div class="home-top" id="home-top">
-      <form class="wts-ask" id="ask" role="search" aria-label="Ask a question">
-        <label for="q" class="wts-visually-hidden">Your question</label>
-        <textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off"
-                  enterkeyhint="go" aria-describedby="q-hint"
-                  placeholder="Ask a question about what countries have said or how they have voted at the UN"></textarea>
-        <button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>
-        <div class="wts-ask__under">
-          <fieldset class="wts-ask__kind" id="kinds">
-            <legend class="wts-visually-hidden">What to show</legend>
-            <label class="wts-choice"><input type="radio" name="kind" value="summary" checked> Executive summary <span class="wts-ask__note">(AI)</span></label>
-            <label class="wts-choice"><input type="radio" name="kind" value="comprehensive"> Detailed briefing <span class="wts-ask__note">(AI, longer)</span></label>
-            <label class="wts-choice"><input type="radio" name="kind" value="sources"> Sources only <span class="wts-ask__note">(no AI)</span></label>
-          </fieldset>
-          <p class="wts-ask__hint" id="q-hint" role="status"></p>
-        </div>
-      </form>
-      <noscript><p class="status">Asking a question needs JavaScript, which is off or blocked in this browser. The
-        site’s other pages, such as <a href="/about">About</a> and
-        <a href="/corrections">Corrections</a>, work without it.</p></noscript>
+         new line. Beside it from 56rem (above it on a phone, the kit's wts-ask-live), the latest recorded vote in the
+         General Assembly or the Security Council, written in by the server from the votes files (app.py,
+         latest_vote), so it is there without a script. -->
+    <div class="home-top wts-ask-live" id="home-top">
+      <div class="home-top__ask">
+        <form class="wts-ask" id="ask" role="search" aria-label="Ask a question">
+          <label for="q" class="wts-visually-hidden">Your question</label>
+          <textarea class="wts-field wts-ask__box" id="q" name="q" rows="2" required minlength="3" maxlength="500" autocomplete="off"
+                    enterkeyhint="go" aria-describedby="q-hint"
+                    placeholder="Ask a question about what countries have said or how they have voted at the UN"></textarea>
+          <button type="submit" class="wts-button wts-ask__go" id="go">Ask</button>
+          <div class="wts-ask__under">
+            <fieldset class="wts-ask__kind" id="kinds">
+              <legend class="wts-visually-hidden">What to show</legend>
+              <label class="wts-choice"><input type="radio" name="kind" value="summary" checked> Executive summary <span class="wts-ask__note">(AI)</span></label>
+              <label class="wts-choice"><input type="radio" name="kind" value="comprehensive"> Detailed briefing <span class="wts-ask__note">(AI, longer)</span></label>
+              <label class="wts-choice"><input type="radio" name="kind" value="sources"> Sources only <span class="wts-ask__note">(no AI)</span></label>
+            </fieldset>
+            <p class="wts-ask__hint" id="q-hint" role="status"></p>
+          </div>
+        </form>
+        <p class="home-top__line">Briefings are written by AI from the UN’s records only, and every citation is
+          checked.</p>
+        <noscript><p class="status">Asking a question needs JavaScript, and it’s off or blocked in this browser.
+          Everything else works without it: the <a href="/votes">votes</a>, the <a href="/countries">countries</a>,
+          the <a href="/topics">topic briefings</a> and <a href="/about">About</a>.</p></noscript>
+      </div>
+<!--#latest-vote-->
     </div>
 
-    <!-- The checking, shown without a script, on a panel straight under the question box (family/BRIEFINGS.md,
-         "The home page"): the heading with the family's line on AI briefings, the three steps, the two cards, and
-         at its foot the fold-out "How the briefings are checked" (family/GLOSSARY.md, "AI briefings") and the link
-         to the methodology page. The sentence, its quotation and the passage are real: saved briefing kGfKBI3cRLw
-         of 18 November 2026 (the fixed copy in tests/fixtures/), its source 1, Italy in the Security Council,
-         S/PV.10043 (Resumption 1). -->
+    <!-- The proof (family/GLOSSARY.md, "The proof on a home page"; kit 2.8.0): a sentence from a real briefing beside
+         the passage of the record it quotes, then one line and "How it’s checked", then the fold-out "How the
+         briefings are checked" (GLOSSARY.md, "AI briefings"). The sentence, its quotation and the passage are real:
+         saved briefing kGfKBI3cRLw of 18 November 2026 (the fixed copy in tests/fixtures/), its source 1, Italy in the
+         Security Council, S/PV.10043 (Resumption 1). -->
     <section class="wts-proof wts-cloth--countries proof wts-panel" id="proof" aria-labelledby="proof-head">
       <div class="proof__head">
-        <h2 id="proof-head">Every briefing, checked against the UN record</h2>
-        <p class="proof__line">Briefings are written by AI from the UN’s records only, and every citation is
-          checked.</p>
+        <h2 id="proof-head">AI that shows its working</h2>
+        <p class="proof__intro">Here’s a sentence from a real briefing, beside the passage of the UN record it
+          quotes.</p>
       </div>
-      <ol class="wts-proof__steps">
-        <li>Searches only the UN’s records</li>
-        <li>AI writes only from what was found</li>
-        <li>Every citation and quotation is checked before you see it</li>
-      </ol>
       <div class="wts-proof__pair">
         <div class="wts-proof__side">
           <p class="wts-proof__label">In a briefing written by AI</p>
@@ -93,24 +95,23 @@
           </div>
         </div>
       </div>
-      <div class="proof__foot">
-        <details class="why">
-          <summary>How the briefings are checked</summary>
-          <ul>
-            <li>The AI is given only the UN records found for your question and may use nothing else. The newest
-              General Debate speeches come from the UN’s website first and are labelled as not yet the official
-              record.</li>
-            <li>Each point links to its source. Citations are checked against the source text, quotations are
-              checked word for word, and sentences that no source supports are flagged.</li>
-            <li>The UN’s records are read in twice a day.</li>
-            <li>If the record holds nothing relevant, the site says “No records found”.</li>
-            <li>Evidence is drawn from across groups of countries (by region, by bloc or by place at the Security
-              Council).</li>
-          </ul>
-        </details>
-        <p class="proof__more"><a href="/methodology#ai-briefings">How every briefing is checked, on the
-          methodology page</a></p>
-      </div>
+      <p class="wts-proof__line">Every quotation is checked word for word against the record before you see it.
+        <a href="/methodology#checked">How it’s checked</a></p>
+      <details class="why">
+        <summary>How the briefings are checked</summary>
+        <ul>
+          <li>The AI is given only the UN records found for your question and may use nothing else. The newest
+            General Debate speeches come from the UN’s website first and are labelled as not yet the official
+            record.</li>
+          <li>Each point links to its source. Citations are checked against the source text, quotations are
+            checked word for word, and sentences that no source supports are flagged.</li>
+          <li>The UN’s records are read in twice a day.</li>
+          <li>If the record holds nothing relevant, the site says “No records found”.</li>
+          <li>Evidence is drawn from across groups of countries (by region, by bloc or by place at the Security
+            Council).</li>
+        </ul>
+        <p><a href="/methodology#ai-briefings">The methodology</a> has the whole of it.</p>
+      </details>
     </section>
 
     <section id="result" aria-labelledby="question" hidden>

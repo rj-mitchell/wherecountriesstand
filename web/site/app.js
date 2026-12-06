@@ -699,15 +699,16 @@ function handle(ev, st) {
     summary(ev.evidence);
     if (live) waitSources(ev);
   } else if (ev.type === "text") {
-    if (live && wait.stage < 2) waitWriting(st.sources.length);
+    if (live && wait.stage < 2) { waitWriting(st.sources.length); tabSays("Writing…"); }
     drafted(st, ev.text);
   } else if (ev.type === "citation") {
-    if (live && wait.stage < 2) waitWriting(st.sources.length);
+    if (live && wait.stage < 2) { waitWriting(st.sources.length); tabSays("Writing…"); }
     const s = st.sources[Number(ev.search_result_index)];
     if (live && s) waitCited(s.n);
   } else if (ev.type === "progress") {
     if (live && ev.step === "checking") waitCheckingBegun(st);
   } else if (ev.type === "final") {
+    if (live) tabDone(!!(ev.answer && !ev.answer.no_records));
     if (ev.answer && !ev.answer.no_records) {
       const id = ev.briefing_id || st.id || null;
       if (live) waitChecking(ev.answer, st.sources, id);
@@ -732,7 +733,7 @@ function handle(ev, st) {
     if (ev.cached && !st.saved) note("This briefing was written earlier for the same question and the same data.");
     if (ev.briefing_id) { saved(ev.briefing_id, st); showStatements(ev.briefing_id); }
   } else if (ev.type === "error") {
-    if (live) stopWait();
+    if (live) { stopWait(); tabDone(false); }
     if (st.drafting) st.drafting.remove();
     announce("");
     note(ev.message, true);
@@ -751,9 +752,48 @@ function saved(id, st) {
 }
 
 // The page's title is the site's own words and the date, never the reader's question, which the page shows as theirs.
+// While a briefing is being written the tab says how far it has got ("Searching the record…", "Writing…", then
+// "✓ Briefing ready"), so a reader in another tab can see when it is done; once they are back on the page, it is the
+// page's own title again (decision 48).
+const SITE_TITLE = " | Where Countries Stand";
+const tab = { title: document.title, state: "idle", timer: 0 };  // state: "idle", "working" or "ready"
+
+function setTitle(title) {
+  tab.title = title;
+  if (tab.state === "idle") document.title = title;
+}
+
+function tabSays(words) {
+  clearTimeout(tab.timer);
+  tab.state = "working";
+  document.title = words + SITE_TITLE;
+}
+
+function tabBack() {
+  clearTimeout(tab.timer);
+  tab.state = "idle";
+  document.title = tab.title;
+}
+
+// The briefing is done (ready) or stopped without one: "✓ Briefing ready" until the reader has been back on the page
+// for four seconds, or the page's own title at once.
+function tabDone(ready) {
+  if (tab.state !== "working") return;
+  if (!ready) { tabBack(); return; }
+  tab.state = "ready";
+  document.title = "✓ Briefing ready" + SITE_TITLE;
+  const later = () => { if (tab.state === "ready") tab.timer = setTimeout(tabBack, 4000); };
+  if (!document.hidden) { later(); return; }
+  document.addEventListener("visibilitychange", function seen() {
+    if (document.hidden) return;
+    document.removeEventListener("visibilitychange", seen);
+    later();
+  });
+}
+
 function written(iso) {
   $("today").textContent = `Briefing of ${fmtDate(iso)}, written by AI from the sources below.`;
-  document.title = `Briefing from UN records, ${fmtDate(iso)} | Where Countries Stand`;
+  setTitle(`Briefing from UN records, ${fmtDate(iso)}${SITE_TITLE}`);
   if (document.body.classList.contains("saved-first")) $("lede").textContent = `Briefing from UN records, ${fmtDate(iso)}`;
 }
 
@@ -799,7 +839,7 @@ async function openSaved(id) {
     // 410: withdrawn, with the reason; 423: hidden while a concern about it is decided, with the note
     $("question").textContent = res && res.status === 410 ? "Briefing withdrawn"
       : res && res.status === 423 ? "Briefing hidden for now" : "Briefing not found";
-    note(typeof detail.detail === "string" ? detail.detail : "This briefing could not be opened.", true);
+    note(typeof detail.detail === "string" ? detail.detail : "We couldn’t open this briefing.", true);
     return;
   }
   const b = await res.json();
@@ -820,6 +860,7 @@ async function ask(question, mode, sourcesOnly) {
   controller = new AbortController();
   reset(question);
   startWait(sourcesOnly);
+  tabSays("Searching the record…");
   if (sourcesOnly) $("today").textContent = `Sources found on ${fmtDate(new Date().toISOString().slice(0, 10))}, with no briefing written.`;
   // on a phone the question box fills the screen: the wait is brought into view, so it is seen
   const top = $("result").getBoundingClientRect().top;
@@ -852,8 +893,9 @@ async function ask(question, mode, sourcesOnly) {
       }
     }
   } catch (e) {
-    if (e.name !== "AbortError") { stopWait(); announce(""); note(e.message || String(e), true); }
+    if (e.name !== "AbortError") { stopWait(); announce(""); note(e.message || String(e), true); tabDone(false); }
   } finally {
+    if (!controller.signal.aborted) tabDone(false);  // a stream that ended without its last event
     $("go").disabled = false;
   }
 }

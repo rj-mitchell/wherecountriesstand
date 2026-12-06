@@ -147,17 +147,16 @@ def test_a_saved_briefing_has_its_own_share_card(indexed, monkeypatch):  # noqa:
 
 
 def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F811
-    """The proof (family/BRIEFINGS.md, "The home page"): three steps, a real sentence from saved briefing
+    """The proof (family GLOSSARY, "The proof on a home page"; kit 2.8.0): a real sentence from saved briefing
     kGfKBI3cRLw with its record quotation and chip, beside the passage it came from with the same words highlighted,
-    and a link to the methodology page, all in the page's HTML, on a panel straight under the question box, with the
-    glossary's line at its head and the disclosure at its foot (decision 33)."""
+    then one line, "Every quotation is checked word for word against the record before you see it.", with "How it’s
+    checked", and the disclosure, all in the page's HTML, under the question box; no numbered steps. The glossary's
+    line on AI briefings is just under the question box (decision 33)."""
     api, _ = make(indexed)
     home = api.get("/").text
     proof = home[home.index('<section class="wts-proof'):]
     proof = proof[:proof.index("</section>")]
-    steps = re.findall(r"<li>([^<]+)</li>", proof[:proof.index("</ol>")])
-    assert steps == ["Searches only the UN’s records", "AI writes only from what was found",
-                     "Every citation and quotation is checked before you see it"]
+    assert "wts-proof__steps" not in home and "<ol" not in proof
     sources = next(e for e in SAVED["events"] if e["type"] == "sources")["sources"]
     answer = final_of(SAVED["events"])["answer"]
     # the sentence and its quotation are the briefing's own, and the highlighted words the record's own
@@ -174,13 +173,17 @@ def test_the_home_page_shows_the_checking_without_a_script(indexed):  # noqa: F8
     assert passage.strip("… ") in sources[0]["text"]
     assert "Mr. Greco</strong>, for Italy" in proof and 'href="/methodology#ai-briefings"' in proof
     assert "<script" not in proof
-    # the glossary's line and its disclosure, in the proof's panel, straight under the question box (decision 33)
-    assert "Briefings are written by AI from the UN’s records only, and every citation is checked." in \
-        re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", proof))
+    # the kit's one line, with "How it’s checked", then the disclosure with the methodology at its foot
+    line = re.sub(r"\s+", " ", re.search(r'<p class="wts-proof__line">(.*?)</p>', proof, re.S)[1])
+    assert line == ('Every quotation is checked word for word against the record before you see it. '
+                    '<a href="/methodology#checked">How it’s checked</a>')
     assert "<summary>How the briefings are checked</summary>" in proof
-    assert proof.index('id="proof-head"') < proof.index('class="proof__line"') < proof.index("wts-proof__steps") \
-        < proof.index("<summary>") < proof.index("</details>") < proof.index('href="/methodology#ai-briefings"')
-    assert proof.count("/methodology") == 1  # one link for the disclosure and the proof, after both
+    assert proof.index('id="proof-head"') < proof.index("wts-proof__pair") < proof.index("wts-proof__line") \
+        < proof.index("<summary>") < proof.index('href="/methodology#ai-briefings"') < proof.index("</details>")
+    # the glossary's line just under the question box
+    top = home[home.index('<form class="wts-ask"'):home.index('<section class="wts-proof')]
+    assert "Briefings are written by AI from the UN’s records only, and every citation is checked." in \
+        re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", top))
     box = home[home.index('<form class="wts-ask"'):home.index("</form>")]  # the family kit's (kit 2.5.0)
     assert home.index("</form>") < home.index('<section class="wts-proof') < home.index('id="result"')
     assert "<details" not in home[:home.index('<section class="wts-proof')]  # nothing between the box and the panel
