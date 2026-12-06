@@ -4,6 +4,7 @@ plan of December 2026, Part C, items 5 to 7; docs/DECISIONS.md, 46)."""
 from __future__ import annotations
 
 import re
+import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -93,3 +94,23 @@ def test_the_tests_hold_no_email_address_that_could_be_a_real_persons():
     (found,) = check.ADDRESS.findall("write to Someone.Real@" + "parliament.uk. Thanks")
     assert found == ("Someone.Real", "parliament.uk")
     assert check.ADDRESS.findall("uses: actions/checkout@v4 and pkg@2.0.1") == []
+
+
+def test_no_tracked_file_holds_the_charitys_mailbox_or_any_gmail_address_of_the_sites_own():
+    """The charity's operations mailbox is at Gmail, and its address is in the server's mail settings and the
+    charity's own operations notes, never in this repository, which is public (decision 47). So no tracked file
+    holds a Gmail address. The one exception is not the site's to change: the UN's own record of the General
+    Debate, kept in data_static/ as the UN published it, where a mission gives its own address. The charity's
+    address is in no tracked file at all, the UN's records included."""
+    def holding(pattern: str, *paths: str) -> list[str]:
+        found = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-I", "-i", "-E", pattern, "--", *paths],
+                               capture_output=True, text=True)
+        assert found.returncode in (0, 1), found.stderr     # 1: no file holds it
+        return found.stdout.split()
+
+    assert holding(r"[a-z0-9._-]+@gmail\.com", ".", ":(exclude)data_static") == []
+    assert holding("wheretheystand" + "uk") == []
+    letters = sorted((REPO / "outreach").glob("*/*.txt"))
+    signed = [letter for letter in letters if "[the charity's email address]" in letter.read_text(encoding="utf-8")]
+    assert [letter.name for letter in signed] == ["un-general-debate.txt", "un-library.txt"]
+    assert '"[the charity\'s email address]"' in (REPO / "outreach" / "README.md").read_text(encoding="utf-8")

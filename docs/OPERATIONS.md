@@ -287,7 +287,9 @@ wcs withdraw AbC123xy --reason "It named a private person." --hide-question   # 
 wcs hide-question AbC123xy        # already withdrawn: its question comes off the list, its reason and date stay
 ```
 
-`--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. `--public-note` is what the
+`--outcome` is `resolved` (the default) or `dismissed`. `--note` is kept privately. Six years after a report is
+closed, `wcs tidy` deletes what was written in it and that note (the privacy notice says so); what the corrections
+page shows of it stays. `--public-note` is what the
 corrections page says of the report, and must name no one who reported. The page (and `/api/corrections`) shows a
 closed report as its date, its kind and that note only, without naming the briefing, so the note should say
 where the mistake was. A command that cannot do what was asked (no open report with that number, no such briefing)
@@ -439,12 +441,18 @@ wcs tidy                          # the nightly housekeeping
    stay), and deletes every visitor secret but the day's and cached answers older than a week
    (`answer_cache_hours`);
 3. does the right of reply's housekeeping (above);
-4. erases again anything a restore from a backup brought back, and notes the day's erasures in `data/erased.jsonl`
+4. deletes what was written in a report closed more than six years ago, with the private note and the page or
+   briefing it was about (`src/wcs/old_reports.py`;
+   [decision 47](DECISIONS.md#47-the-operations-mailboxs-address-and-how-long-a-closed-report-is-kept)). The
+   report's day, its kind and any public note stay, since the corrections log is made of them, and a report still
+   open is never touched. Its line is "Reports: 0 closed more than 6 years ago had what was written in them
+   deleted.";
+5. erases again anything a restore from a backup brought back, and notes the day's erasures in `data/erased.jsonl`
    ([DEPLOY.md](DEPLOY.md#restoring-a-backup)). Its line is "Nothing erased had come back: no restore to make
    good." and how many erasures it newly noted, or "Erased again after a restore:" and what;
-5. keeps the old tables within the same promises, until they are dropped
+6. keeps the old tables within the same promises, until they are dropped
    ([The move onto wts-core](#the-move-onto-wts-core));
-6. writes the database file out afresh, so nothing deleted is left readable in it. If the site was using the file
+7. writes the database file out afresh, so nothing deleted is left readable in it. If the site was using the file
    at that moment it says "The database was NOT written out afresh tonight…" and tries again the next night. On the
    second night running it ends with status 1, so the alert email is sent.
 

@@ -1178,3 +1178,29 @@ never in the repository. All 19 checks pass on both pages, and nothing in the si
 Tests: `tests/test_security.py`, `tests/test_erased.py`, `tests/test_observe.py` (the complaint), and
 `tests/test_statements.py`, `tests/test_parity.py` and `tests/test_import.py` where they name the kinds or the
 tidy's lines.
+
+## 47. The operations mailbox's address, and how long a closed report is kept
+
+The owner, 6 December 2026, after reading the report on the privacy plan (decision 46), as Where MPs Stand's
+decision 67 did there.
+
+The address. The charity's operations mailbox is at Gmail, and its address is no longer in this repository, which
+is public. Here it was in one kind of place only: the records of the two letters of November 2026 under
+`outreach/`, which now give it as "[the charity's email address]", and `outreach/README.md` says why. No setting,
+script or other document held it. It is in the server's mail settings and in the charity's own operations notes. A
+test holds that no tracked file has a Gmail address, the UN's own records in `data_static/` aside, where a mission
+gives its own, and that the charity's is in no tracked file at all. The address is still in this repository's
+history. The privacy notices still say that email goes to the charity's email account at Google (Gmail): that
+names the service, not the address.
+
+Closed reports. A report's contact address has always gone when the report is closed, but what the reader wrote
+stayed with no limit. `wcs tidy` now blanks, six years after a report is closed, what was written, the owner's
+private note and the page or briefing it was about (`src/wcs/old_reports.py`, the same module on each site on the
+server, with its logic unchanged). Six years is the period the charity keeps its complaints log for. The day, the
+kind and any public note stay, since the corrections log is made of them, and a report still open is never
+touched. The step runs after the right of reply's housekeeping and before the record of erasures. Both privacy
+notices say so, where they describe reports and where they list how long things are kept, and are dated
+6 December 2026.
+
+Tests: `tests/test_old_reports.py`, `tests/test_security.py` (the address), and `tests/test_import.py` and
+`tests/test_erased.py` where they hold the tidy's lines.

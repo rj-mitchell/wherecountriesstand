@@ -219,10 +219,12 @@ def test_the_site_erases_again_when_it_starts_and_the_nightly_tidy_says_what_it_
     replies.close(closed, outcome="resolved")
     assert run("hide-question", "--", "Private01") == "question hidden\n"
     hidden_at = flags(site)
-    # the night's tidy notes both, after the right of reply's own line
+    # the night's tidy notes both, after the right of reply's own line and old reports' (decision 47, which put
+    # its step between the two: the place looked at here moved one line down for it)
     said = run("tidy").splitlines()
     noted = "Nothing erased had come back: no restore to make good. 2 new erasure(s) noted in erased.jsonl."
-    assert said[next(n for n, line in enumerate(said) if line.startswith("right of reply: ")) + 1] == noted
+    after = next(n for n, line in enumerate(said) if line.startswith("right of reply: "))
+    assert said[after + 1].startswith("Reports: 0 closed more than 6 years ago") and said[after + 2] == noted
     run("restore", str(archive), "--yes")
     assert rows(site, "SELECT contact FROM wts_reports WHERE id = ?", closed) == [{"contact": "closed-later@example.org"}]
     assert flags(site) == []

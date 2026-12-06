@@ -311,6 +311,14 @@ def _reapply_erased() -> dict[str, int]:
     return erased.reapply(db.path, CLOCK.now(), ERASED_EXTRA, forget_cached=_forget_cached)
 
 
+def _tidy_old_reports() -> list[str]:
+    """The nightly step: what was written in a report closed more than six years ago is deleted
+    (``wcs.old_reports``; decision 47)."""
+    from wcs import old_reports
+
+    return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
+
+
 def _tidy_erased() -> list[str]:
     """The nightly step: erase again whatever a restore brought back, then note the day's erasures."""
     from wcs import erased
@@ -574,10 +582,11 @@ app.add_typer(replies_commands(_replies, REPLIES_COMMANDS, REPLIES_WORDING, abou
 # weekly reports after 13 months, the note of a failed briefing after 90 days, every visitor secret but the day's,
 # a cached answer after the hours the site keeps one, the copy of the database made before the move once it is
 # older than the backups), then does the right of reply's housekeeping (a statement's confirming address three
-# months after it ends, what nobody decided in three months), then erases again whatever a restore from a backup
-# brought back and notes the day's erasures (``wcs.erased``; decision 46), then keeps the old tables within the same
+# months after it ends, what nobody decided in three months), then deletes what was written in a report closed more
+# than six years ago (``wcs.old_reports``; decision 47), then erases again whatever a restore from a backup brought
+# back and notes the day's erasures (``wcs.erased``; decision 46), then keeps the old tables within the same
 # promises, and last writes the file out afresh, so that nothing deleted is left in it. The order and all but the
-# right of reply's line and the erasures' are the package's (wts-core 0.3.0). `wcs propose-questions` writes readers' questions that found no
+# lines of the site's three steps are the package's (wts-core 0.3.0). `wcs propose-questions` writes readers' questions that found no
 # records, or whose briefings the checks or a reader marked down, to a file for the owner to read: never one whose
 # briefing is hidden, withdrawn or reported (``_never_proposed``), and nothing is added to the test set.
 
@@ -612,10 +621,11 @@ app.add_typer(stats_commands(
     pricing=_prices,
     names=StatsNames(stats="briefing-stats", weekly_report="weekly-report", tidy="tidy"),
     backup_days=BACKUPS.keep_offsite,  # nothing that holds old rows outlives the backups
-    # the site's two steps of its own: the right of reply's deletions, then the record of erasures (``wcs.erased``;
-    # decision 46), where what a restore brought back is erased again and the day's erasures are noted. The command
-    # does the rest itself, and after these steps goes over the old tables and writes the file out afresh
-    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_erased()],
+    # the site's three steps of its own: the right of reply's deletions; then the words of reports closed more than
+    # six years ago (``wcs.old_reports``; decision 47); then the record of erasures (``wcs.erased``; decision 46),
+    # where what a restore brought back is erased again and the day's erasures are noted. The command does the rest
+    # itself, and after these steps goes over the old tables and writes the file out afresh
+    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],
     # a cached answer older than the site would serve is deleted each night, whether or not a new one is stored
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     proposals_leave_out=lambda briefing: _never_proposed(briefing),

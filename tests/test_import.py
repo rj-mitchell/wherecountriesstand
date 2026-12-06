@@ -770,9 +770,10 @@ def test_what_the_tidy_deletes_tonight_is_gone_from_the_old_tables_the_file_and_
     assert rows(path, "SELECT email FROM statements WHERE id = 7") == [("",)]
     assert rows(path, "SELECT contact FROM reports WHERE id = 1") == [("",)]
     nowhere(site.clock.now().date(), "that night")
-    # The night's steps, each line and their order (wts-core 0.3.0): the package's own deletions; the site's two
-    # steps, the right of reply's and the record of erasures' (the second from decision 46, 5 December 2026: this
-    # list is changed for it on purpose); the old tables once, after them (they were gone over before it, and the site went over them a second
+    # The night's steps, each line and their order (wts-core 0.3.0): the package's own deletions; the site's three
+    # steps, the right of reply's, old reports' words and the record of erasures' (the third from decision 46,
+    # 5 December 2026, and the second from decision 47, 6 December 2026: this list is changed for each on
+    # purpose); the old tables once, after them (they were gone over before it, and the site went over them a second
     # time itself); and the file written out afresh last of all, by the command itself. On this database: eight
     # spending rows of days gone by, the failure note with no time, the day of the move's visitor secret, the
     # cached answer past its week; statement 7 lapsed and report 1's contact deleted (asserted above).
@@ -787,7 +788,9 @@ def test_what_the_tidy_deletes_tonight_is_gone_from_the_old_tables_the_file_and_
         "Deleted 0 copies of the database made before an import, older than 60 days.",
         "right of reply: 1 statements lapsed undecided, 1 confirming addresses deleted, 1 old reports' contact "
         "details deleted, 0 old daily counts deleted",
-        # The site's second step (decision 46): nothing had been restored, and what this database holds as erased
+        # The site's second step (decision 47): no report here was closed six years ago
+        "Reports: 0 closed more than 6 years ago had what was written in them deleted.",
+        # The site's third step (decision 46): nothing had been restored, and what this database holds as erased
         # is noted for the day something is (its reports without a contact address, its ended statements and its
         # withdrawn briefing, of the age a backup could still hold as they were before)
         "Nothing erased had come back: no restore to make good. 9 new erasure(s) noted in erased.jsonl.",
