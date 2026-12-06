@@ -890,7 +890,7 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
     assert ("Where They Stand is applying to register as a charity in England and Wales; until it is registered, the "
             "site is run by its founder, Rob Mitchell, and once it is registered, the charity will run it.") in words
     for link in ("https://wheretheystand.uk/about#rob-mitchell", "https://wheretheystand.uk/",
-                 "https://wheretheystand.uk/about", "https://wheretheystand.uk/donate",
+                 "https://wheretheystand.uk/about#money", "https://wheretheystand.uk/donate",
                  "https://github.com/rj-mitchell/wherecountriesstand", "https://wherempsstand.com/",
                  "https://wherelivesstand.com/"):
         assert f'<a href="{link}">' in main, link
