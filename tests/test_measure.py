@@ -120,9 +120,11 @@ def test_on_every_page_loads_measure_js_and_has_measurement_choices(data, finish
         assert footer.count('<p class="wts-foot__notices measure-choices"><a href="/privacy#measurement" '
                             'data-wts-measure-open>'
                             "Measurement choices</a></p>") == 1, path
-        # after the footer's notices, and still the family's six footer links: it is a control, not a page
-        assert re.search(r"© United Nations\.</p>\n +<p class=\"wts-foot__notices measure-choices\">", footer), path
-        assert len(re.findall(r"<a href=", footer.split('<nav aria-label="About this site">')[1].split("</nav>")[0])) == 6
+        # after the footer's notices and before the maker's credit, which is last (kit 2.8.0), and still the family's
+        # eight footer links: it is a control, not a page
+        assert re.search(r"as printed in its verbatim records\.</p>\n +<p class=\"wts-foot__notices measure-choices\">"
+                         r".*?</p>\n +<p class=\"wts-foot__maker\">", footer), path
+        assert len(re.findall(r"<a href=", footer.split('<nav aria-label="About this site">')[1].split("</nav>")[0])) == 8
         # only measure.js loads Google's tag, and only after "Accept"
         assert "googletagmanager" not in page, path
     js = api.get(re.search(r'src="(/family/measure\.js\?v=[0-9a-f]+)"', api.get("/").text)[1])

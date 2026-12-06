@@ -91,7 +91,7 @@ def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
     page = site.get("/votes/a-res-79-81").text
     found = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     # the family kit's publisher block (every page, kit 2.5.0), then the page's breadcrumbs
-    assert len(found) == 2 and json.loads(found[0])["@graph"][1]["@type"] == "WebSite"
+    assert len(found) == 2 and "WebSite" in {x["@type"] for x in json.loads(found[0])["@graph"]}
     data = json.loads(found[1])
     assert data == {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Where Countries Stand", "item": "https://countries.example/"},
@@ -103,7 +103,7 @@ def test_a_vote_page_carries_only_breadcrumbs_and_the_site_furniture(site):
     assert '<a class="wts-endorse" href="https://wheretheystand.uk/">' in page and '<nav class="wts-shelf"' in page
     footer = page[page.index('<nav aria-label="About this site">'):]
     assert re.findall(r'href="([^"]+)"', footer[:footer.index("</nav>")]) == [
-        "/about", "/methodology", "/corrections", "/accessibility", "/privacy",
+        "/about", "/methodology", "/use-it", "/corrections", "/privacy", "/small-print", "/status",
         "https://github.com/rj-mitchell/wherecountriesstand"]
     menu = page[page.index('<nav class="sections wts-nav"'):]
     assert re.findall(r'href="([^"]+)"', menu[:menu.index("</nav>")]) == ["/", "/topics", "/countries",

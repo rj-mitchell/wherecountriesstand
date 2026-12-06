@@ -42,15 +42,18 @@ def measure_tag(settings: Settings) -> str:
 
 def with_measurement(page: str, tag: str) -> str:
     """The page as it is served while measuring: the kit's measure.js last in its head, and "Measurement choices" on
-    a line of its own after the footer's notices (a control, not one of the footer's six links). Unchanged when
-    ``tag`` is "" (off)."""
+    a line of its own after the footer's notices (a control, not one of the footer's links), before the maker's credit,
+    which is last in every footer (kit 2.8.0). Unchanged when ``tag`` is "" (off)."""
     if not tag:
         return page
     script = (f'  <script src="/{SCRIPT}" data-tag="{html.escape(tag, quote=True)}" data-privacy="{PRIVACY}" '
               f'data-measures="{MEASURES}" defer></script>\n')
     page = page.replace("</head>", script + "</head>", 1)
     end = page.rfind("</footer>")
-    after = page.rfind("</p>", 0, end) + len("</p>") if end >= 0 else -1
+    notices = page.rfind('<p class="wts-foot__notices"', 0, end) if end >= 0 else -1
+    # after the kit's notices; a footer without them (an older kit's) after its last paragraph
+    after = (page.find("</p>", notices) if notices >= 0 else page.rfind("</p>", 0, end)) + len("</p>") \
+        if end >= 0 else -1
     if end < 0 or after < len("</p>"):
         return page
     opened = page.rfind("<p", 0, after)
