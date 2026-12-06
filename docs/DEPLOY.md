@@ -228,6 +228,18 @@ how long, the hosting, the off-site backups or the log limits in `deploy/docker-
 logged: `wcs serve` turns the access log off, and the front door keeps none. While measurement is on, the notice is
 `web/partials/privacy-measurement.html` instead ("Measurement", below): keep the two in step.
 
+Six blocks of the notice are worded once for the whole family, in the family kit, and are not in those two files:
+"Data controller", the paragraph about Cloudflare (in the list under "Other organisations"), "Outside the UK",
+"Your rights", "Complaints" and, in the measurement version, "Measuring visits for Google's advertising grant"
+([decision 53](DECISIONS.md#53-the-privacy-notices-shared-blocks-come-from-the-family-kit)). The kit's sync writes
+them for this site into `web/partials/privacy/` ("Pages and the family kit", below), and each notice includes them
+as the site starts (`<!--#include privacy/rights-->`, and `<!--#include privacy/measurement/rights-->` in the
+measurement version). To change one, change the kit (`family/kit/privacy.mjs`, or this site's `privacy` record in
+`family/projects.json`) and sync again; if what one says stops being true of this site, tell the charity rather
+than writing round it here. When a sync changes a block's words, change the notice's "Last updated" date in the
+same pull request. `web/partials/` is read by the server and never served, so nothing in the folder has an address:
+the measurement version is a draft, and says "charity number NNNNNNN".
+
 ### Measurement
 
 Measurement for Google Ad Grants (decision 28; the charity's `family/MEASUREMENT.md`) is off:
@@ -237,9 +249,12 @@ and its Google Ads account has the conversions set up (`briefing_read`, `source_
 [Ad Grants checklist](https://github.com/rj-mitchell/wheretheystand-charity/blob/main/plans/2026-11-21-ad-grants-checklist.md)
 ("On the day the charity is registered"), in this order:
 
-1. Finish `web/partials/privacy-measurement.html`: the charity number for `NNNNNNN`, and the "Last updated" date
-   without "(draft". Read it against the checklist and `web/site/privacy.html`, and settle what it says of a
-   question's words in a page's address (decision 28). Merge it. Until both are filled in, the site refuses to start
+1. Finish the measurement version of the notice. The charity number is in the kit's "Data controller" block: once
+   the kit has the number in place of `NNNNNNN`, sync it ("Pages and the family kit", below), which writes it into
+   `web/partials/privacy/measurement/controller.html`. Then, in `web/partials/privacy-measurement.html`, give the
+   "Last updated" date without "(draft". Read the notice against the checklist and `web/site/privacy.html`, and
+   settle what it says of a question's words in a page's address (decision 28; the sentence is this site's
+   `addressNote` in the kit's `family/projects.json`). Merge it. Until both are done, the site refuses to start
    with measurement on.
 2. The front door. This site sets no content security policy of its own: Where MPs Stand's Caddy front door sends
    its own, which would block the Google tag. Once Where MPs Stand's `deploy/` has `MEASURED_SITES` (the charity's
@@ -296,9 +311,16 @@ edit the copy. It is copied from
 the kit in the charity's repository (wheretheystand-charity, `family/kit/`):
 
 ```bash
-node <charity repository>/family/kit/sync.mjs --site countries --out web/site/family --base /family/           # after the kit changes
-node <charity repository>/family/kit/sync.mjs --site countries --out web/site/family --base /family/ --check   # is the copy up to date?
+node <charity repository>/family/kit/sync.mjs --site countries --out web/site/family --base /family/ --privacy web/partials/privacy           # after the kit changes
+node <charity repository>/family/kit/sync.mjs --site countries --out web/site/family --base /family/ --privacy web/partials/privacy --check   # are the copies up to date?
 ```
+
+`--privacy web/partials/privacy` also writes the blocks the privacy notice shares with the family's other notices
+("Privacy", above), rendered for this site: `VERSION`, `privacy.json` (the blocks as data), five HTML files for the
+notice as it is today, and `measurement/` with six for the notice used while measurement is on. The notices
+include the HTML files; `privacy.json` is what the tests compare the served notices with. Don't edit that folder
+either, and keep it out of `web/site/`: it must not be served. `tests/test_privacy_blocks.py` holds it to its
+`VERSION` (the same kit version as `web/site/family/`, this site, and the hash of its files).
 
 After a sync, raise the kit version in `.github/workflows/ci.yml` (the `kit` job) to match `web/site/family/VERSION`.
 The kit loads nothing from other sites, so the front door's content security policy (`default-src 'self'`) allows

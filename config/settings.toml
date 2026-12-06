@@ -171,7 +171,8 @@ url = ""
 # served. Turned on (with the Google tag's ID from the charity's Google Ads account) only once the charity is
 # registered and its Ad Grants account is set up: then every page loads the family kit's measure.js, which asks the
 # reader first and loads the Google tag only if they accept; the footer gains "Measurement choices"; and the privacy
-# page is the measurement version (web/partials/privacy-measurement.html). On the server, WCS_ADS_MEASUREMENT and
+# page is the measurement version (web/partials/privacy-measurement.html, with the family kit's blocks in
+# web/partials/privacy/measurement/). On the server, WCS_ADS_MEASUREMENT and
 # WCS_ADS_TAG in deploy/.env set these, and the shared front door's policy must be changed too (docs/DEPLOY.md,
 # "Measurement").
 measurement = false

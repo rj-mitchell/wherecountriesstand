@@ -295,17 +295,21 @@ def test_both_notices_say_what_the_code_does_after_the_privacy_audit():
     so; the server's logs are capped where
     deploy/docker-compose.yml caps them, and requests are not logged; a withdrawn briefing's question is left out
     of the corrections log when it holds someone's personal details (`wcs withdraw --hide-question`); and the
-    Information Commission is named once, under "Complaints"."""
+    Information Commission is named once, under "Complaints".
+
+    Each notice is read as the site puts it together, with what it includes: since kit 2.9.0 "Complaints" and "Your
+    rights" are the family kit's blocks (web/partials/privacy/; decision 53), no longer in the notice's own file,
+    where this test read them before."""
     from pathlib import Path
 
-    from wcs.api.app import PARTIALS_DIR
+    from wcs.api.app import PARTIALS_DIR, expand_includes
 
     root = Path(__file__).resolve().parents[1]
     compose = (root / "deploy" / "docker-compose.yml").read_text()
     assert 'max-size: "10m"' in compose and 'max-file: "3"' in compose
     assert "access_log=False" in (root / "src" / "wcs" / "cli.py").read_text()
     for path in (SITE_DIR / "privacy.html", PARTIALS_DIR / "privacy-measurement.html"):
-        html = path.read_text()
+        html = expand_includes(path.read_text(), SITE_DIR, PARTIALS_DIR).split("<main", 1)[1].split("</main>")[0]
         page = " ".join(re.sub(r"<[^>]+>", " ", html).split())
         assert page.count("deleted three months after it is withdrawn, declined or removed") == 2, path.name
         assert "withdrawn or declined" not in page and "kept briefly" not in page, path.name

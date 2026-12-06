@@ -31,7 +31,9 @@ Endpoints:
   address. The home page has the latest vote beside its question box (``latest_vote``). The sitemap gives the day each page last changed, from
   ``WCS_PAGE_DATES`` (``page_dates``), and no day for a page it has none for. The pages share one header and footer:
   ``<!--#include header-->`` is replaced by ``web/partials/header.html``, and ``<!--#include family/shelf-->`` by the
-  Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). ``/sitemap.xml`` is an index of
+  Where They Stand family kit's ``web/site/family/shelf.html``, as are its footer and head (see ``render_page``). The
+  privacy notice includes the blocks it shares with the family's other notices from the kit's
+  ``web/partials/privacy/``, which is not served (decision 53). ``/sitemap.xml`` is an index of
   ``/sitemap-pages.xml`` (those pages), ``/sitemap-votes.xml``, ``/sitemap-topics.xml`` and
   ``/sitemap-countries.xml``.
 * ``GET /votes``, ``/votes/session-<n>`` and ``/votes/<symbol>``: the General Assembly's recorded
@@ -212,7 +214,9 @@ ASSET_REF = re.compile(r'((?:href|src)=")/([A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)?\.(
 # The family kit's partials are put into the pages by the server, not served on their own. Its VERSION file is
 # served, as on every site of the family: the charity's nightly family check reads it at /family/VERSION.
 FAMILY_PRIVATE = re.compile(r"family/[^/]+\.html")
-INCLUDE = re.compile(r"^([ \t]*)<!--#include ([a-z0-9-]+(?:/[a-z0-9-]+)?)-->", re.M)
+# A partial's name, or one in a folder: ``family/shelf`` (the kit's, in the site's folder), ``privacy/rights`` and
+# ``privacy/measurement/rights`` (the kit's blocks of the privacy notice, in the partials' folder; decision 53)
+INCLUDE = re.compile(r"^([ \t]*)<!--#include ([a-z0-9-]+(?:/[a-z0-9-]+){0,2})-->", re.M)
 NAV = re.compile(r"<nav\b.*?</nav>", re.S)
 NOTICES = "<!-- wts:notices -->"  # the slot in the family kit's footer.html for the site's notices
 # A link to one of the site's own pages by its old address, with ".html", in a piece of the family kit (synced from the
@@ -237,10 +241,12 @@ def versioned(page: str, versions: dict[str, str]) -> str:
 
 def expand_includes(page: str, site: Path, partials: Path) -> str:
     """The page with each ``<!--#include name-->`` replaced by ``partials/name.html``, or, for ``family/name``, by
-    the family kit's ``site/family/name.html``. Partials may include others (the header includes the family's
-    endorsement, the footer the kit's shelf and footer), and the kit's footer has ``partials/notices.html`` in its
-    slot for the site's notices. A missing partial is an error, so a mistake shows when the site starts, not on a
-    visitor's page."""
+    the family kit's ``site/family/name.html``. A partial may be in a folder of the partials: the privacy notice
+    takes the blocks it shares with the family's other notices from the kit's ``partials/privacy/`` (``privacy/rights``,
+    and ``privacy/measurement/rights`` in the measurement version; decision 53), a folder that is not served. Partials
+    may include others (the header includes the family's endorsement, the footer the kit's shelf and footer), and the
+    kit's footer has ``partials/notices.html`` in its slot for the site's notices. A missing partial is an error, so
+    a mistake shows when the site starts, not on a visitor's page."""
     def one(m: re.Match) -> str:
         indent, name = m[1], m[2]
         path = site / f"{name}.html" if name.startswith("family/") else partials / f"{name}.html"
@@ -1010,7 +1016,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # unfinished privacy notice while measuring.
     files = {p.stem: p for p in sorted(site.glob("*.html")) if PAGE_NAME.fullmatch(p.stem)} if site.exists() else {}
     if tag and "privacy" in files:
-        files["privacy"] = privacy_draft(partials)
+        files["privacy"] = privacy_draft(partials, lambda page: expand_includes(page, site, partials))
     rendered = {name: render_page(p, site, partials, versions, tag, name) for name, p in files.items()}
     # the frame of the pages written from the record (the vote pages and their lists), with the same head, header
     # and footer as every other page

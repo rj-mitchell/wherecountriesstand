@@ -1373,3 +1373,56 @@ notices say so, where they describe reports and where they list how long things 
 
 Tests: `tests/test_old_reports.py`, `tests/test_security.py` (the address), and `tests/test_import.py` and
 `tests/test_erased.py` where they hold the tidy's lines.
+
+## 53. The privacy notice's shared blocks come from the family kit
+
+The charity's privacy plan of December 2026, Part C, item 10, with the owner's choices of 6 December 2026: every
+notice gives one contact address, the site's own, and the paragraph about Cloudflare is the same on every site.
+
+The six sites' privacy notices share six blocks of wording: "Data controller", the paragraph about Cloudflare,
+"Outside the UK", "Your rights", "Complaints" and, in the version used while measurement is on, "Measuring visits
+for Google's advertising grant". They are now worded once, in the family kit (kit 2.9.0, `family/kit/privacy.mjs`,
+with what differs for this site in its `privacy` record in `family/projects.json`), and neither version of this
+site's notice holds a copy of its own, so a change is made once for the whole family.
+
+- **Where they are.** The kit's sync (`--privacy web/partials/privacy`) writes the blocks for this site into
+  `web/partials/privacy/`: `VERSION`, `privacy.json`, five HTML files for the notice as it is today, and
+  `measurement/` with six for the measurement version. `web/site/privacy.html` and
+  `web/partials/privacy-measurement.html` include them where the blocks were
+  (`<!--#include privacy/rights-->`, `<!--#include privacy/measurement/rights-->`), as the site starts and never
+  in the reader's browser: the include step takes a name in a folder of the partials. The site's own sections
+  between the blocks, their order and the headings' level are as they were, and the paragraph about Cloudflare is
+  still the second item of the list under "Other organisations".
+- **Why the folder is not served.** The measurement version is a draft until the charity is registered and says
+  "charity number NNNNNNN", so it must not be at a public address. `web/partials/` is read by the server as it puts
+  the pages together and is never served: only `web/site/` is, and a page's address is made only for a file there
+  (decision 46). A request for any file of the folder, at any address it might be thought to have, with `.html` or
+  without, is answered "not found".
+- **The draft is still refused.** The charity number is now in the kit's block and the "(draft" still in the
+  notice's own date, so the site refuses the measurement version as it is put together, includes and all: either
+  one left unfinished stops it starting with measurement on. The number will come with a sync of the kit that has
+  it (docs/DEPLOY.md, "Measurement"). The tests and `scripts/measure-ci.sh` finish a copy of the partials, never
+  the kit's folder.
+- **What changed for readers, today's notice.** Only the paragraph about Cloudflare: it now says Cloudflare
+  carries visits to the server "as our processor", "Its analytics and visitor tracking are turned off." (it said
+  "for this site"), and "If it has to check that a visitor isn't an automated program, it may set a short-lived
+  security cookie for that purpose only." (it said "If Cloudflare ever has to check that a visitor is not an
+  automated program (during an attack, say), it may set a short-lived security cookie of its own for that purpose
+  only."). Every sentence the paragraph had is covered by the kit's, so none is kept beside it. "Data controller"
+  (which already opened "Where Countries Stand is a Where They Stand project." and ended with the one contact
+  address), "Outside the UK", "Your rights" and "Complaints" read word for word as they did.
+- **What changed in the measurement version**, which no reader gets while the switch is off: the same paragraph
+  about Cloudflare; in the section on measurement, this site's sentence about a question in a page's address (the
+  kit's `addressNote`) now ends the second paragraph, after "Google uses them to count how many visits from its ads
+  led to that action." (it stood one sentence earlier, before "Google uses these details to count ..."), "Google
+  LLC, in the United States, receives this information ..." (it said "Google receives ..."), and the fifth
+  paragraph ends "Withdrawing your consent does not affect measurement made before you withdrew it."; and "Outside
+  the UK" gains "If you accept measurement, what the Google tag sends goes to Google LLC in the United States,
+  under the same certification." What the site tells Google about, and what it never does, read as before.
+- Both notices were already dated 6 December 2026 (decision 52), the day of this change. When a later sync changes
+  a block's words, the notice's date changes with it.
+
+CI's kit job names 2.9.0. Tests: `tests/test_privacy_blocks.py` (the folder is the kit's and untouched, by its
+`VERSION` and hash; each notice as served holds each block's words from `privacy.json` once, where it was; no file
+of the folder is served; the include step), `tests/test_measure.py` (the refusal, with the number or the date left
+unfinished) and `tests/test_privacy.py`, which reads the notices as the site puts them together.

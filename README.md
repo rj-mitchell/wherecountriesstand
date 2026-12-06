@@ -107,7 +107,8 @@ uv run pytest                                         # offline: the model is fa
 node --test "web/tests/*.test.js"                     # the briefing's script, with no browser
 ```
 
-CI also checks that the family kit's copy is the version it names, builds the Docker image, and runs every page
+CI also checks that the family kit's copy is the version it names (the tests check the same of the kit's blocks
+of the privacy notice, in `web/partials/privacy/`), builds the Docker image, and runs every page
 through axe (WCAG 2.2 AA) in light and dark, at desktop and phone widths and at 320 pixels
 (`scripts/a11y.mjs`, with Playwright; `node scripts/a11y.mjs http://127.0.0.1:8000` against a running site).
 
