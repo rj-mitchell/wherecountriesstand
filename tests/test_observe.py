@@ -254,7 +254,9 @@ def test_the_familys_check_gets_counts_ages_and_the_weeks_totals_and_nothing_a_r
     body = answer.json()
     assert set(body) == {"site", "at", "versions", "waiting", "backups", "figures", "weekly"}
     assert body["site"] == "wcs" and body["versions"]["package"] == PACKAGE
-    assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0}
+    # (``complaints``, from decision 46: how many of the open reports are complaints about how information is
+    # handled; the test below holds it)
+    assert body["waiting"] == {"reports": 1, "statements": 0, "hidden": 0, "oldest_working_days": 0, "complaints": 0}
     assert body["weekly"] == {"week": None, "figures": {}}  # no weekly report has been written yet
 
     clock.set("2026-11-16T07:07:00+00:00")  # the Monday after: the timer writes the week's report
@@ -281,3 +283,69 @@ def test_the_familys_check_gets_counts_ages_and_the_weeks_totals_and_nothing_a_r
     monkeypatch.delenv("WCS_CHECK_TOKEN")
     bare = TestClient(create_app(settings, pipeline=pipeline, state=db, clock=clock))
     assert bare.get("/api/check", headers=held).status_code == 404
+
+
+def test_a_complaint_about_how_information_is_handled_is_a_report_of_its_own_kind_counted_apart(site, monkeypatch):
+    """The report form's choice "A complaint about how we handle your information" (the family glossary, "The
+    Corrections page"; decision 46): stored as the kind ``data-protection``, counted apart in the family's check
+    (``waiting.complaints``) while it is open, as a number and never a word of it, and named with the law's 30 days
+    in the owner's listing. A kind there is not is still refused."""
+    from wcs.replies import COMPLAINT, COMPLAINT_LABEL, REPLY_RULES
+
+    monkeypatch.setenv("WCS_CHECK_TOKEN", "a-token-of-the-familys")
+    monkeypatch.setenv("WCS_BACKUP_DIR", str(site.settings.data_dir / "no-backups-yet"))
+    api = TestClient(create_app(site.settings, pipeline=site.pipeline, state=site.db, clock=site.clock))
+    held = {"Authorization": "Bearer a-token-of-the-familys"}
+
+    def waiting():
+        answer = api.get("/api/check", headers=held)
+        assert answer.status_code == 200
+        assert "canary" not in answer.text and "example.org" not in answer.text
+        return answer.json()["waiting"]
+
+    assert COMPLAINT == "data-protection" and REPLY_RULES.report_kinds[COMPLAINT] == COMPLAINT
+    assert waiting()["complaints"] == 0
+    assert api.post("/api/report", json={"kind": "error", "message": "The canary-report date is wrong.",
+                                         "contact": "reader@example.org"}).status_code == 200
+    assert (waiting()["reports"], waiting()["complaints"]) == (1, 0)
+    sent = api.post("/api/report", json={"kind": "data-protection", "contact": "reader@example.org",
+                                         "message": "You kept my canary-complaint address after closing my report."})
+    assert sent.status_code == 200
+    (complaint,) = [r for r in api.app.state.replies.reports() if r["kind"] == "data-protection"]
+    assert complaint["id"] == sent.json()["id"] and complaint["contact"] == "reader@example.org"
+    assert complaint["message"] == "You kept my canary-complaint address after closing my report."
+    assert (waiting()["reports"], waiting()["complaints"]) == (2, 1)
+    # what the owner's listing says under it, while it is open (`wcs reports`), and under no other report
+    assert COMPLAINT_LABEL == "A complaint about how information is handled (acknowledge within 30 days)"
+    listed = run("reports")
+    assert listed.count(COMPLAINT_LABEL) == 1
+    assert f"  data-protection  -\n    {complaint['message']}\n    reply to: reader@example.org\n    {COMPLAINT_LABEL}\n" \
+        in listed
+    # open ones only: closed, it is counted no longer
+    run("reports", "close", str(complaint["id"]), "--note", "Acknowledged and answered.")
+    assert (waiting()["reports"], waiting()["complaints"]) == (1, 0)
+    assert COMPLAINT_LABEL not in run("reports", "--all")
+    # a kind there is not is refused, as it always was, and nothing is kept of it
+    for kind in ("privacy-complaint", "complaint", "privacy"):
+        assert api.post("/api/report", json={"kind": kind, "message": "No such kind is taken."}).status_code == 422
+    assert len(api.app.state.replies.reports(open_only=False)) == 2
+
+
+def test_the_corrections_page_offers_the_complaint_about_how_information_is_handled():
+    """The family glossary's "The Corrections page": the choice, after "Remove a private person's details" and
+    before "Something else", with the hint that says what happens next, shown under the choices when it is chosen
+    as every choice's hint is (web/site/corrections.js: ``showKind`` writes ``HINT[kind]`` into ``#kind-hint``)."""
+    import re
+
+    page = " ".join((SITE_DIR / "corrections.html").read_text(encoding="utf-8").split())
+    assert re.findall(r'name="kind" value="([a-z-]+)"', page) == ["error", "unfair", "statement", "takedown",
+                                                                 "data-protection", "other"]
+    assert ('<input type="radio" name="kind" value="data-protection"> A complaint about how we handle your '
+            "information</label>") in page
+    script = (SITE_DIR / "corrections.js").read_text(encoding="utf-8")
+    assert 'const KINDS = ["error", "unfair", "statement", "takedown", "data-protection", "other"];' in script
+    assert ('  "data-protection": "Tell us what happened. We acknowledge every complaint within 30 days, keep you '
+            'told of progress and tell you the outcome.",\n') in script
+    assert '$("kind-hint").textContent = HINT[k];' in script and '  "data-protection": "What happened?",\n' in script
+    # it is sent as a report of that kind: the value chosen is the kind sent
+    assert 'await send("/api/report", { kind: k, ' in script

@@ -163,6 +163,8 @@ docker compose run --rm -T app wcs offsite                  # "ok": true
 docker compose run --rm -T app wcs backup --to /backups     # ends "Off-site copy: stored in ..."
 ```
 
+#### Restoring a backup
+
 To put a backup back, stop the site and restore it. The backup is checked first, and the database it replaces is
 kept as `/data/state.db.before-restore`:
 
@@ -171,13 +173,47 @@ cd /opt/wherecountriesstand/deploy
 docker compose stop app
 docker compose run --rm app wcs restore /backups/wcs-state-2026-11-05.sqlite.gz    # asks first
 docker compose start app
+docker compose run --rm -T app wcs tidy                                            # the night's housekeeping, now
 ```
 
 A second restore is refused while `/data/state.db.before-restore` is still there, so restoring the wrong day and
 then the right one cannot lose the database the site was running on. Once it is clear which copy is wanted, move it
 out of the way (`docker compose run --rm app mv /data/state.db.before-restore /data/state.db.before-restore-1`) and
 restore again. For a copy from B2, download it into `/opt/wherecountriesstand/deploy/backups` first and give it to
-the site's user (`chown 10001:10001 <file>`).
+the site's user (`chown 10001:10001 <file>`). The kept copy holds everything the database held, deleted details
+among them: delete it once the restored site is right.
+
+A restore must not bring back what was erased after the backup was made: the contact address of a report closed
+since, a statement withdrawn, declined or removed since (and its confirming address), a briefing withdrawn since,
+and a question kept off the corrections page since (`wcs withdraw --hide-question`, `wcs hide-question`), which the
+backup would list again. The site keeps a record of erasures for this, `erased.jsonl`, beside the database in the
+data folder: numbers and times only, never a name, an address or a question (`src/wcs/erased.py`;
+[decision 46](DECISIONS.md#46-complaints-securitytxt-the-secret-scan-restores-and-the-measurement-test)).
+`wcs restore` brings the record up to date from the database it is about to replace, and the site erases again
+whatever the record names when it starts, so the commands above are enough. To do it at once and see what was put
+back:
+
+```bash
+docker compose run --rm -T app wcs reapply-erased
+```
+
+It says, for example, "Erased again after a restore: 1 report contact address(es) deleted, 1 statement(s) ended,
+1 briefing(s) withdrawn, 1 question-hidden." ("question-hidden" counts the questions kept off the corrections page
+again), or "Nothing erased had come back: no restore to make good." The nightly `wcs tidy` does the same and notes
+the day's erasures. Then:
+
+- Run `wcs tidy` straight after the restore, as above, and do not wait for the night. It deletes what is deleted
+  by its age (a visitor's code, the note of a failed briefing, an old address), and until 1 February 2027 it also
+  takes a deleted address out of the old tables, where the restore put it back
+  ([OPERATIONS.md](OPERATIONS.md#the-move-onto-wts-core)).
+- A report whose address was deleted again is open again, as it was in the backup: close it again (`wcs reports`).
+- Anything hidden while a concern was decided after the backup was made is shown again, since hiding is not
+  erasing and the record does not hold it: check `wcs hidden`, `wcs reports` and the charity's complaints and
+  requests log, and hide it again (`wcs hide`).
+- The record is on the server only, and is not in the backups. After losing the server and its data folder, there
+  is no record: go through the charity's complaints and requests log for the two months before, and do again by
+  hand what each entry says was deleted, withdrawn, removed or hidden.
+- An entry is kept for 70 days, longer than any backup (60 nights off site). Do not delete `erased.jsonl`.
 
 A backup holds no visitor codes and no visitor secret (wts-core 0.3.2), and times of day for its own day only: like
 the housekeeping, it first removes those of earlier days. Run on new code before the site has started on it, a backup is still made, but it says on standard

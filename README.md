@@ -115,6 +115,7 @@ through axe (WCAG 2.2 AA) in light and dark, at desktop and phone widths and at 
 
 - [docs/README.md](docs/README.md): an index of the documents, with who each is for
 - [CONTRIBUTING.md](CONTRIBUTING.md): setting up, checks and style for changes
+- [SECURITY.md](SECURITY.md): how to report a security problem privately
 - [docs/DATA.md](docs/DATA.md): data sources, coverage and licences
 - [docs/DECISIONS.md](docs/DECISIONS.md): the product decisions and their reasons
 - [docs/DESIGN.md](docs/DESIGN.md) and [docs/URLS.md](docs/URLS.md): how the pages look and behave, and every address

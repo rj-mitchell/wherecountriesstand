@@ -14,6 +14,7 @@ An index of Where Countries Stand's documents, with what each covers and who it 
 | [DEPLOY.md](DEPLOY.md) | Setting up the site on the shared server, deploying new code, spending caps, backups and caching | The maintainer |
 | [OPERATIONS.md](OPERATIONS.md) | The scheduled update and its warnings, corrections and the right of reply, the record of briefings, test runs and the state database | The maintainer |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Setting up, the checks to run and the style to follow | Contributors |
+| [SECURITY.md](../SECURITY.md) | How to report a security problem privately, and what happens next | Anyone who finds one |
 | [outreach/README.md](../outreach/README.md) | Letters to outside bodies, and how they are sent | The maintainer |
 | [data_static/gd_website/README.md](../data_static/gd_website/README.md) | General Debate statements read from the UN's website on another network | The maintainer |
 

@@ -823,6 +823,11 @@ VOTE_PAGES_TOO = {
         "There is no briefing or vote page at that address. Check the address of the page the statement is about.",
 }
 WAS_READ_BY_THE_PAGE = ("id", "at", "question", "withdrawn_at", "reason")  # what corrections.js reads of an entry
+# The report form gained a kind, a complaint about how the site handles the sender's information (decision 46,
+# 5 December 2026), so the refusal of a kind there is not names six where it named five.
+A_KIND_THERE_IS_NOT = "a report of a kind there is not"
+KINDS_WERE, KINDS_ARE = ("'error', 'unfair', 'problem', 'takedown' or 'other'",
+                         "'error', 'unfair', 'problem', 'takedown', 'data-protection' or 'other'")
 
 
 def test_reports_statements_and_the_owners_commands_answer_as_they_did(tmp_path, monkeypatch):
@@ -909,6 +914,11 @@ def test_reports_statements_and_the_owners_commands_answer_as_they_did(tmp_path,
             detail = (was.get("json") or {}).get("detail") if isinstance(was.get("json"), dict) else None
             if isinstance(detail, str) and detail in VOTE_PAGES_TOO:
                 was = {**was, "json": {**was["json"], "detail": VOTE_PAGES_TOO[detail]}}
+            if step["case"] == A_KIND_THERE_IS_NOT:
+                (refusal,) = was["json"]["detail"]
+                assert refusal["ctx"] == {"expected": KINDS_WERE} and refusal["msg"] == f"Input should be {KINDS_WERE}"
+                was = {**was, "json": {"detail": [{**refusal, "ctx": {"expected": KINDS_ARE},
+                                                   "msg": f"Input should be {KINDS_ARE}"}]}}
             if step["case"] not in listed:
                 assert step == was, step["case"]
     steps = {step["case"]: step for part in ("http", "cli", "after") for step in now[part]}

@@ -6,7 +6,9 @@ cache, saved briefings, notes of failed briefings, the record of each briefing, 
 the right of reply and their log, items hidden while a concern is decided, and the day's visitor secret. The
 package makes them, and the site reads and writes them only through it. The site has one table of its own,
 ``withdrawn_questions_hidden`` (``SITE_MIGRATIONS``): the withdrawn briefings whose question the corrections page
-leaves out.
+leaves out. A restore from a backup made before a question was hidden would list it again, so the record of
+erasures kept beside the database names each such briefing, and the flag is put back (``ERASED_EXTRA``,
+``wcs.erased``).
 
 Before wts-core the site kept the same things in tables of its own (``usage``, ``kv``, ``answer_cache``,
 ``failures``, ``briefings``, ``reports``, ``statements``). The first time the site starts on a database that has
@@ -25,8 +27,9 @@ where it would have carried on without those rows and said nothing.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date
+from typing import Any
 
 from wts_core import observe, replies, usage
 from wts_core.ops import AlertWording, BackupSpec
@@ -99,6 +102,37 @@ def hidden_questions(db: StateDB) -> set[str]:
     """The briefings whose question the corrections page leaves out."""
     with db.connect() as con:
         return {r[0] for r in con.execute("SELECT briefing_id FROM withdrawn_questions_hidden")}
+
+
+# What a restore from a backup must not undo, of this site's own (``wcs.erased``, its ``extra``; decision 46): a
+# question kept off the corrections page after the backup was made would be listed again. The record of erasures
+# names the briefing by its id and the time it was written, with the time its question was hidden, and never the
+# question.
+QUESTION_HIDDEN = "question-hidden"
+
+
+def _questions_hidden(con: sqlite3.Connection, since: str) -> list[dict[str, Any]]:
+    """The questions hidden since a day (``since``, a date): the ones a backup still kept could hold as listed."""
+    if not (columns(con, "withdrawn_questions_hidden") and columns(con, "wts_briefings")):
+        return []
+    rows = con.execute(
+        "SELECT h.briefing_id, b.created_at, h.at FROM withdrawn_questions_hidden h JOIN wts_briefings b "
+        "ON b.id = h.briefing_id WHERE substr(h.at, 1, 10) >= ? ORDER BY h.at, h.briefing_id", (since,))
+    return [{"what": QUESTION_HIDDEN, "id": row[0], "at": row[1], "hidden_at": row[2]} for row in rows]
+
+
+def _hide_question_again(con: sqlite3.Connection, entry: Mapping[str, Any]) -> bool:
+    """Keep the question off the corrections page again, with the time it first was, if the database holds that
+    briefing (its id and the time it was written together) and no longer the flag. Whether the briefing is
+    withdrawn is not asked: the flag shows nothing by itself, and is put back before the withdrawal is."""
+    if not (columns(con, "withdrawn_questions_hidden") and columns(con, "wts_briefings")):
+        return False
+    return con.execute(
+        "INSERT OR IGNORE INTO withdrawn_questions_hidden (briefing_id, at) SELECT id, ? FROM wts_briefings "
+        "WHERE id = ? AND created_at = ?", (entry.get("hidden_at") or entry["at"], entry["id"], entry["at"])).rowcount > 0
+
+
+ERASED_EXTRA = ((QUESTION_HIDDEN, _questions_hidden, _hide_question_again),)
 
 
 def _bring_spending(con: sqlite3.Connection) -> list[str]:

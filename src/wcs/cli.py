@@ -7,6 +7,7 @@
     wcs update                             # new votes, Security Council and General Debate records (scheduled)
     wcs backup --to /backups               # copy the state database (scheduled)
     wcs restore /backups/wcs-state-<day>.sqlite.gz   # put a backup back (with the site stopped)
+    wcs reapply-erased                     # after a restore: erase again what was erased since the backup was made
     wcs reports && wcs statements          # problem reports, and statements under the right of reply
     wcs waiting                            # what is waiting for a decision, and for how long
     wcs would-lapse                        # what has waited three months and would lapse, read and not done
@@ -48,6 +49,7 @@ from wts_core.state import StateDB
 from wts_core.usage import BriefingArchive, PriceTable, SqliteAnswerCache, token_id
 
 from wcs.config import SITE, Settings, load_settings
+from wcs.replies import COMPLAINT, COMPLAINT_LABEL
 from wcs.state import BACKUPS
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -273,7 +275,68 @@ OPS_WORDING = OpsWording(
     offsite_help="Check the off-site backup bucket: whether the key works, and how many of this site's backups are "
                  "there.")
 
-app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lambda: CLOCK))
+
+def _note_erased() -> None:
+    """Before a backup or a restore: add to the record of erasures what the database has erased (``wcs.erased``),
+    so a restore first records what the database it replaces had erased. Never in the way of the command itself."""
+    from wcs import erased
+    from wcs.state import ERASED_EXTRA
+
+    try:
+        state_db = load_settings().state_db
+        if state_db.with_name(state_db.name + ".before-restore").exists():
+            return  # an earlier restore's kept copy is still there: nothing is touched until the owner has dealt with it
+        erased.note(state_db, CLOCK.now(), ERASED_EXTRA)
+    except Exception:  # noqa: BLE001 - a database too damaged to read is the very thing being restored
+        logging.getLogger(__name__).warning("the record of erasures could not be brought up to date", exc_info=True)
+
+
+app.add_typer(ops_commands(SITE, load_settings, BACKUPS, OPS_WORDING, clock=lambda: CLOCK,
+                           before=lambda: _note_erased()))
+
+
+def _forget_cached(briefing_id: str) -> None:
+    """Drop a withdrawn briefing's cached answers, as withdrawing it does (`wcs withdraw`)."""
+    SqliteAnswerCache(_state(), clock=_clock()).delete_briefing(briefing_id)
+
+
+def _reapply_erased() -> dict[str, int]:
+    """Erase again whatever a restore from a backup brought back (``wcs.erased``). The database is opened as the
+    site opens it first, so that a backup from before the shared package has its rows brought across, and one from
+    before a question could be hidden has the table for it, before anything is looked for."""
+    from wcs import erased
+    from wcs.state import ERASED_EXTRA
+
+    db = _state()
+    return erased.reapply(db.path, CLOCK.now(), ERASED_EXTRA, forget_cached=_forget_cached)
+
+
+def _tidy_old_reports() -> list[str]:
+    """The nightly step: what was written in a report closed more than six years ago is deleted
+    (``wcs.old_reports``; decision 47)."""
+    from wcs import old_reports
+
+    return [old_reports.said(old_reports.forget_old_reports(load_settings().state_db, CLOCK.now()))]
+
+
+def _tidy_erased() -> list[str]:
+    """The nightly step: erase again whatever a restore brought back, then note the day's erasures."""
+    from wcs import erased
+    from wcs.state import ERASED_EXTRA
+
+    done = _reapply_erased()
+    return [erased.said(done, erased.note(load_settings().state_db, CLOCK.now(), ERASED_EXTRA))]
+
+
+@app.command("reapply-erased")
+def reapply_erased() -> None:
+    """After a restore: erase again what was erased after the backup was made (report contact addresses, ended
+    statements, withdrawn briefings, questions kept off the corrections page), from the record kept beside the
+    database. The site does the same when it starts and every night; this is for doing it at once, and for seeing
+    what was put back."""
+    from wcs import erased
+
+    typer.echo(erased.said(_reapply_erased()))
 
 
 @app.command()
@@ -360,6 +423,9 @@ def _report_lines(r: Mapping[str, Any]) -> list[str]:
              f"    {r['message']}"]
     if r["contact"]:
         lines.append(f"    reply to: {r['contact']}")
+    if r["kind"] == COMPLAINT and not r["closed_at"]:
+        # the law's timetable for it (Data Protection Act 2018, section 164A; decision 46)
+        lines.append(f"    {COMPLAINT_LABEL}")
     if r["closed_at"] and (r["resolution"] or r["public_note"]):
         lines.append(f"    {r['status']}" + (f": {r['resolution']}" if r["resolution"] else "")
                      + (f" (said publicly: {r['public_note']})" if r["public_note"] else ""))
@@ -516,9 +582,11 @@ app.add_typer(replies_commands(_replies, REPLIES_COMMANDS, REPLIES_WORDING, abou
 # weekly reports after 13 months, the note of a failed briefing after 90 days, every visitor secret but the day's,
 # a cached answer after the hours the site keeps one, the copy of the database made before the move once it is
 # older than the backups), then does the right of reply's housekeeping (a statement's confirming address three
-# months after it ends, what nobody decided in three months), then keeps the old tables within the same promises,
-# and last writes the file out afresh, so that nothing deleted is left in it. The order and all but the right of
-# reply's line are the package's (wts-core 0.3.0). `wcs propose-questions` writes readers' questions that found no
+# months after it ends, what nobody decided in three months), then deletes what was written in a report closed more
+# than six years ago (``wcs.old_reports``; decision 47), then erases again whatever a restore from a backup brought
+# back and notes the day's erasures (``wcs.erased``; decision 46), then keeps the old tables within the same
+# promises, and last writes the file out afresh, so that nothing deleted is left in it. The order and all but the
+# lines of the site's three steps are the package's (wts-core 0.3.0). `wcs propose-questions` writes readers' questions that found no
 # records, or whose briefings the checks or a reader marked down, to a file for the owner to read: never one whose
 # briefing is hidden, withdrawn or reported (``_never_proposed``), and nothing is added to the test set.
 
@@ -553,9 +621,11 @@ app.add_typer(stats_commands(
     pricing=_prices,
     names=StatsNames(stats="briefing-stats", weekly_report="weekly-report", tidy="tidy"),
     backup_days=BACKUPS.keep_offsite,  # nothing that holds old rows outlives the backups
-    # the site's one step of its own: the right of reply's deletions. The command does the rest itself, and after
-    # this step goes over the old tables and writes the file out afresh
-    also_tidy=[replies_tidy(_replies, REPLIES_WORDING)],
+    # the site's three steps of its own: the right of reply's deletions; then the words of reports closed more than
+    # six years ago (``wcs.old_reports``; decision 47); then the record of erasures (``wcs.erased``; decision 46),
+    # where what a restore brought back is erased again and the day's erasures are noted. The command does the rest
+    # itself, and after these steps goes over the old tables and writes the file out afresh
+    also_tidy=[replies_tidy(_replies, REPLIES_WORDING), lambda: _tidy_old_reports(), lambda: _tidy_erased()],
     # a cached answer older than the site would serve is deleted each night, whether or not a new one is stored
     cache_hours=lambda: float(load_settings().usage["answer_cache_hours"]),
     proposals_leave_out=lambda briefing: _never_proposed(briefing),

@@ -457,7 +457,9 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
             in missing)
     for value, label in (("error", "An error"), ("unfair", "An unfair description"),
                          ("statement", "A statement in your own words"),
-                         ("takedown", "Remove a private person’s details"), ("other", "Something else")):
+                         ("takedown", "Remove a private person’s details"),
+                         ("data-protection", "A complaint about how we handle your information"),  # decision 46
+                         ("other", "Something else")):
         assert re.search(rf'name="kind" value="{value}"( checked)?> {label}</label>', corrections), value
     # the family's words for the page, its form and its log (GLOSSARY, "The Corrections page")
     assert "<title>Corrections | Where Countries Stand</title>" in corrections and "<h1>Corrections</h1>" in corrections
@@ -474,10 +476,11 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
 
 def test_reports_take_the_routes_and_the_old_kind(indexed):  # noqa: F811
     api, state = make(indexed, FakeClient(), requests_per_minute=1000)
-    for kind in ("error", "unfair", "problem", "takedown", "other"):
+    # (and, from decision 46, "data-protection": a complaint about how the site handles the sender's information)
+    for kind in ("error", "unfair", "problem", "takedown", "data-protection", "other"):
         assert api.post("/api/report", json={"kind": kind, "message": "A group label is wrong."}).status_code == 200
     assert api.post("/api/report", json={"kind": "statement", "message": "Words."}).status_code == 422
     assert api.post("/api/report", json={"message": "No kind given."}).status_code == 200
     # for the owner: a request to remove something about a person first, then newest first (they were newest first)
-    assert [r["kind"] for r in api.app.state.replies.reports()] == ["takedown", "error", "other", "problem", "unfair",
-                                                                    "error"]
+    assert [r["kind"] for r in api.app.state.replies.reports()] == ["takedown", "error", "other", "data-protection",
+                                                                    "problem", "unfair", "error"]
