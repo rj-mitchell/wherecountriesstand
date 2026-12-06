@@ -85,7 +85,7 @@ async function send(path, body, what) {
   const detail = await res.json().catch(() => ({}));
   // the site's own checks say what to change; anything else (a field too long for the browser to have sent) is general
   if (typeof detail.detail === "string") throw new Error(detail.detail);
-  throw new Error(`The ${what} could not be sent. Please try again, or email admin@wherecountriesstand.com.`);
+  throw new Error(`We couldn’t send your ${what}. Please try again, or email admin@wherecountriesstand.com.`);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
       countWords();
       $("report-status").textContent = k === "statement"
         ? "Thank you. We have your statement, and will write to confirm it’s from you before it is shown."
-        : "Thank you. We have your report.";
+        : "Thank you. We have your report. Every report is read by a person, and spotting mistakes is how the record stays right.";
     } catch (err) {
       $("report-status").textContent = err.message;
     } finally {

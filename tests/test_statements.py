@@ -448,9 +448,11 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     # the corrections page: the response times, the link, the routes by their family names, the old values kept
     corrections = api.get("/corrections").text
     assert times in corrections and '<a href="/named">If you’re named on this site</a>' in corrections
-    assert times in " ".join(api.get("/accessibility").text.split())   # the same promise there (GLOSSARY)
+    assert times in " ".join(api.get("/small-print").text.split())   # the same promise there (GLOSSARY)
     missing = " ".join(api.get("/missing").text.split())
-    assert "There is no page at this address. It may have been mistyped, or the page may have moved." in missing
+    # the family's words for the new voice (GLOSSARY, "404 page"), and the site's own line (decision 48)
+    assert "We can’t find a page at this address. It may have been mistyped, or the page may have moved." in missing
+    assert "This page is not on the agenda." in missing
     assert ('If a link on this site brought you here, <a href="/corrections#report">please tell us</a>.'
             in missing)
     for value, label in (("error", "An error"), ("unfair", "An unfair description"),
@@ -460,7 +462,7 @@ def test_the_named_page_and_the_routes(indexed, monkeypatch):  # noqa: F811
     # the family's words for the page, its form and its log (GLOSSARY, "The Corrections page")
     assert "<title>Corrections | Where Countries Stand</title>" in corrections and "<h1>Corrections</h1>" in corrections
     assert "<legend>What is wrong?</legend>" in corrections and '<button type="submit" class="wts-button" id="send">Send report</button>' in corrections
-    assert re.search(r'<h2 id="log">Corrections log</h2>.*?<div id="corrections"><p>None so far\.</p></div>', corrections, re.S)
+    assert re.search(r'<h2 id="log">Corrections log</h2>.*?<div id="corrections"><p>Nothing yet\. When we put something right, it’s listed here with the date\.</p></div>', corrections, re.S)
     assert ("Anything that may be unlawful or harmful is dealt with sooner, and requests to remove a private person’s "
             "details come first.") in " ".join(corrections.split())
     assert "groups a country is counted in" in corrections
