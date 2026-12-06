@@ -151,7 +151,7 @@ TOPICS_HERE = "<!--#topics-->"
 LATEST_VOTE_HERE = "<!--#latest-vote-->"
 # The pages that moved on 5 December 2026 (decision 48): each old address, in each of its forms, is sent to the new
 # one with one permanent redirect, keeping the query. Terms and Accessibility are sections of The small print.
-MOVED_PAGES = {"press": "/use-it", "terms": "/small-print#terms", "accessibility": "/small-print#accessibility"}
+MOVED_PAGES = {"press": "/use-it", "terms": "/small-print", "accessibility": "/small-print#accessibility"}
 PAGE_DATE = re.compile(r"([a-z0-9-]{1,40}):(\d{4}-\d{2}-\d{2})")
 
 
@@ -1144,7 +1144,7 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     def moved_away(request: Request) -> RedirectResponse:
         """A page that moved (``MOVED_PAGES``): ``/press``, ``/press.html``, ``/press/`` or ``/press.html/`` is sent,
-        for good and in one step, to ``/use-it``, and ``/terms`` (in any form) to ``/small-print#terms``, with the
+        for good and in one step, to ``/use-it``, and ``/terms`` (in any form) to ``/small-print``, whose first section is the terms, with the
         query kept, before the section. A link with a section of its own (``/terms#reuse``) keeps it only where the
         new address names none, as browsers do: so the old sections' names are kept on the new pages too."""
         name = request.url.path.strip("/").removesuffix(".html")
