@@ -1310,7 +1310,7 @@ acknowledged within 30 days. A kind there is not is refused, as before.
 
 Headers. This site sends no content security policy, `Permissions-Policy` or other security header of its own, so
 nothing here was changed: on the shared server the front door sets the family's set for every site, in place of
-whatever a site sent (Where MPs Stand's `deploy/Caddyfile`, which its decision 66 brought to the family's set, and
+whatever a site sent (Where MPs Stand's `deploy/Caddyfile`, which its decision 71 brought to the family's set, and
 its `tests/test_security.py` holds). `tests/test_security.py` here checks that the site still sends none, so that
 there is never a second policy to fall out of step. Run without the front door (on a maintainer's computer), the
 site has no such headers.
