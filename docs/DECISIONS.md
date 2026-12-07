@@ -1531,3 +1531,32 @@ the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follow
 - **No entry in /corrections.** None of these changes corrects something the site said about a named person or body:
   the counts were right for the days they covered, and Tuvalu's link was a link, not a statement. The corrections log
   here is written from the owner's notes on closing a report, so there is no entry to add from the code.
+
+### Briefings (the plan's batch 2)
+
+- **Every piece of an unsupported passage says so to a screen reader** (the implementer's, from the audit's A-02).
+  When a passage with no source ran across two bullets, only its last piece had "(no source)" for a screen reader
+  and the visible "No source", while "Show the first" went to its first piece. Now every piece has the screen-reader
+  words, and the visible tag is on the first piece only, where "Show the first" lands. The same in the page's script
+  (`briefing.js`) and the server's copy for topic pages (`briefing_html.py`); the parity fixture has a case for it.
+- **Citations after the whole clause** (answer 1; the owner, 7 December 2026, and the implementer's wording). The
+  instructions say a citation goes after the whole clause it supports, including the names, dates and vote figures in
+  that clause that come from the same source, never in the middle of it, so a name or a tally from a source is not
+  left outside its citation and marked as having none.
+- **A group's stance is one of five words** (answer 14; the owner, 7 December 2026). The instructions give the
+  stances as a fixed list, not examples: supportive, supportive with reservations, sceptical, opposed or divided
+  (`STANCES` in `rag/prompts.py`), and a group's label is the group and its stance and nothing else ("Israel –
+  opposed", never "Israel – rejecting criticism"). `INSTRUCTIONS_VERSION` is 5, so cached briefings are written again
+  under the new instructions; the topic briefings are regenerated on the server.
+- **A topic's new version is held back** (answer 1; the owner, 7 December 2026). Topic briefings go live with no
+  review, so if a passage that no source supports (or whose citation did not match) names a person, by an honorific
+  (Mr, Mrs, Ms, Mme, Dr, Sir, Lord, Baroness, Dame, Ambassador, Councillor, Cllr, before a capitalised word) or a
+  speaker's surname from its sources, or gives a vote tally (a number, not a year, beside for, against, in favour,
+  abstained, abstentions, voted, votes or members), the new version is not published and the previous one stays
+  (`held_back` in `wcs/topics.py`). The briefing is not saved where a reader could open it; its cost is recorded. The
+  run's log says "held: not published, kept the previous version: …" with the passage, and the run counts as failed,
+  so the weekly run's alert email carries that line from the journal (this site has no other weekly email for topics).
+  A reader's own briefing is unchanged: every passage is shown, and one with no source is marked (answer 9 of 21
+  November). /methodology says so in a sentence. The implementer's choices: Ambassador, Dame and Mme among the
+  honorifics, as the UN's records use them; years left out of tallies; and holding back when there is no previous
+  version too, so a topic's page then stays as it was.

@@ -16,8 +16,9 @@ OnFailure=alert@%n.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/wherecountriesstand/deploy
-# Exits 1 when a topic could not be written, or the run stopped at a spending cap or at its own limit; what each
-# topic did is in the journal (journalctl -u wcs-topics.service) and in `wcs topics list`.
+# Exits 1 when a topic could not be written or was held back (a passage with no source names a person or gives a
+# vote tally: decision 55), or the run stopped at a spending cap or at its own limit; what each topic did is in the
+# journal (journalctl -u wcs-topics.service) and in `wcs topics list`.
 ExecStart=/usr/bin/docker compose run --name wcs-topics --rm --no-deps -T app wcs topics refresh
 Nice=10
 # Ten briefings of about 15 seconds each, with room for a slow model

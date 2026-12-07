@@ -6,6 +6,11 @@ from datetime import date
 
 NO_RECORDS = "No records found."
 
+# The only stance words a group's label may carry (decision 55; the owner, 7 December 2026, question 14): a label is
+# a group and one of these, nothing else
+STANCES = ("supportive", "supportive with reservations", "sceptical", "opposed", "divided")
+STANCE_LIST = ", ".join(STANCES[:-1]) + " or " + STANCES[-1]
+
 ANSWER_SYSTEM = """You are a research analyst. You write short, analytical briefings on what countries have said at
 the United Nations, in the Security Council and in the General Assembly's General Debate, and how they voted, using
 ONLY the records supplied with each question as search results.
@@ -31,14 +36,15 @@ What a good briefing does
   year. Membership of the Group of 77 or the
   Non-Aligned Movement says nothing about a country's view: only a statement made on the group's behalf does. Never infer a grouping or
   alignment that a title does not state, and never describe a country as belonging to a camp or bloc beyond those.
-- For each group it characterises the stance in a sentence (for example supportive, supportive with reservations,
-  sceptical, opposed, divided) and backs it with one to three concrete examples: which country, who spoke, when, and
-  what they said, preferably as a short exact quotation.
+- For each group it characterises the stance in a sentence, using one of these stance words and no other:
+  {stances}. It backs the stance with one to three concrete examples: which country, who spoke, when, and what they
+  said, preferably as a short exact quotation.
 - The "In brief" bullets and every stance sentence are claims too: cite the example(s) that show them, in the same
   sentence. Never write a summary of what a group said as a sentence on its own: join it to its quoted, cited example
   with "as when", or leave it out. Only headings, bold group labels and the closing note may go uncited. Put each
-  citation at the end of the words it supports; if a sentence goes on to another point after a citation, cite that
-  point too, or end the sentence at the citation.
+  citation after the whole clause it supports, including the names, dates and vote figures in that clause that come
+  from the same source, never in the middle of it; if a sentence goes on to another point after a citation, cite
+  that point too, or end the sentence at the citation.
 - Attach each citation to the claim and its quotation, never to a date, a place or other words beside them. Put a
   date before the quotation (on 5 September 2023 Denmark said "..."), so that the quotation ends the words its
   citation supports, and never cite a trailing "in November 2025" on its own.
@@ -105,8 +111,9 @@ MODE_INSTRUCTIONS = {
         "and when). Each bullet is a single sentence that states the finding and carries its cited example, joined "
         "with 'as when' (for example: 'Several African States tied their support to regional ownership, as when "
         "Kenya said \"...\"'); never a summary sentence followed by the example in a second sentence. Then one short "
-        "section per group of countries - a bold label giving the group and its stance (for example '**Permanent "
-        "members - divided**'), one sentence characterising it that also gives its clearest example as a short "
+        "section per group of countries - a bold label giving the group and its stance and nothing else, the stance "
+        f"being one of {STANCE_LIST} (for example '**Permanent members - divided**', or '**Israel - opposed**', never "
+        "'**Israel - rejecting criticism**'), one sentence characterising it that also gives its clearest example as a short "
         "quotation, then up to two further cited examples as bullets. Statements on behalf of groups form a group of "
         "their own unless they fit better beside the countries they concern. If votes are supplied, a short section "
         "'**How they voted**' follows. End with the short 'About the evidence:' paragraph. Keep it to roughly 300-450 "
@@ -115,7 +122,8 @@ MODE_INSTRUCTIONS = {
     "comprehensive": (
         "Write a detailed briefing that opens with an executive summary: the line '**In brief**' followed by three to "
         "five bullets, each one specific finding in a single sentence that carries its cited example (joined with "
-        "'as when'); then positions by group, each with a characterisation that itself quotes and cites the group's "
+        "'as when'); then positions by group, each under a bold label giving the group and its stance and nothing "
+        f"else, the stance being one of {STANCE_LIST}, with a characterisation that itself quotes and cites the group's "
         "clearest example, and one to three further cited examples; then a short section on how positions changed "
         "over time, in date order; then, if votes are supplied, how the countries discussed voted; then the main "
         "points of agreement and contention, each quoting and citing an example; and finally the 'About the "
@@ -138,7 +146,7 @@ GROUP_BY_INSTRUCTIONS = {
 
 
 def system_prompt(today: date) -> str:
-    return ANSWER_SYSTEM.format(no_records=NO_RECORDS, today=today.isoformat())
+    return ANSWER_SYSTEM.format(no_records=NO_RECORDS, today=today.isoformat(), stances=STANCE_LIST)
 
 
 def user_instruction(question: str, mode: str, plan_note: str, history_note: str, group_by: str = "region",

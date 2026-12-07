@@ -6,7 +6,8 @@ the site's own pipeline, with every check a reader's briefing has: the question 
 (its dates and bodies) are laid over that reading, the sources are found and the model writes from them alone. The
 briefing is saved as any other (it also has an address of its own, ``/b/<id>``), its cost is recorded against the
 site's caps as kind ``topic``, and a failure is noted for the owner. The previous version stands whenever a run
-fails, finds no records or is stopped at a cap.
+fails, finds no records or is stopped at a cap, and when a passage of the new briefing that no source supports names
+a person or gives a vote tally (``held_back``, decision 55): topic briefings go live with no review.
 
 Each topic's versions are kept in the state database's key-value table (``topic:<slug>``: the briefing's id, when
 it was prepared and the latest record of the UN's it could use), newest first, so they are backed up with the
@@ -190,6 +191,45 @@ class Refreshed:
         return self.stopped is None and all(o.ok for o in self.outcomes)
 
 
+# The rule for topic briefings, which go live with no review (decision 55; the owner, 7 December 2026, answer 1): a
+# new version is not published if a passage that no source supports names a person or gives a vote tally. A reader's
+# own briefing is unchanged: every passage is shown, and one with no source is marked.
+HONORIFIC = re.compile(r"\b(?:Councillor|Cllr|Mr|Mrs|Ms|Mme|Dr|Sir|Lord|Baroness|Dame|Ambassador)\b\.?(?=\s+[A-Z])")
+TALLY_WORDS = r"(?:for|against|in favour|abstain(?:ed|ing|ings)?|abstentions?|voted|votes?|members?)"
+# a number that is not a year ("in 2019 members said ..." is no tally), beside one of those words
+NUMBER = r"(?!(?:19|20)\d\d\b)\d[\d,]*"
+TALLY = re.compile(rf"\b{NUMBER}\s+(?:\w+\s+)?{TALLY_WORDS}\b|\b{TALLY_WORDS}\s*(?:[:(]\s*)?{NUMBER}", re.I)
+TITLES = {"Mr", "Mrs", "Ms", "Mme", "Dr", "Sir", "Lord", "Baroness", "Dame", "Ambassador", "H.E", "Prince", "Sheikh"}
+
+
+def _names_in(sources: Iterable[Mapping[str, Any]]) -> set[str]:
+    """The surnames of the speakers in a briefing's sources ("Mr. Kimani" gives "Kimani"): a member's name from the
+    record."""
+    out: set[str] = set()
+    for s in sources:
+        for word in re.findall(r"[A-ZÀ-Þ][\w'’-]+", str(s.get("speaker_name") or "")):
+            if word.rstrip(".") not in TITLES and len(word) > 2:
+                out.add(word)
+    return out
+
+
+def held_back(answer: Mapping[str, Any], sources: Iterable[Mapping[str, Any]] = ()) -> str | None:
+    """Why a topic's new briefing is not published, or None: the first passage with no source (or whose citation did
+    not match its source) that names a person, by an honorific or a speaker's name from the record, or gives a vote
+    tally, a number beside for, against, abstained, voted or members."""
+    names = _names_in(sources)
+    for seg in answer.get("segments") or []:
+        if seg.get("status") not in ("unsupported", "invalid"):
+            continue
+        text = str(seg.get("text") or "")
+        shown = " ".join(text.split())[:120]
+        if HONORIFIC.search(text) or any(re.search(rf"\b{re.escape(n)}\b", text) for n in names):
+            return f"a passage with no source names a person (“{shown}”)"
+        if TALLY.search(text):
+            return f"a passage with no source gives a vote tally (“{shown}”)"
+    return None
+
+
 def _without_usage(event: Mapping[str, Any]) -> dict[str, Any]:
     return {**event, "usage": None} if event.get("type") in ("plan", "final") and event.get("usage") else dict(event)
 
@@ -315,6 +355,14 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
             continue
         if answer.get("no_records"):
             note(t, "no records found: kept the previous version", cost=cost)
+            continue
+        sources = next((e.get("sources") or [] for e in kept if e.get("type") == "sources"), [])
+        held = held_back(answer, sources)
+        if held:
+            # not published, and not saved where a reader could open it; the run is marked as not ok, so the weekly
+            # run's alert email carries this line from the journal (decision 55)
+            log.warning("topic %s: the new briefing was not published: %s", t.slug, held)
+            note(t, f"held: not published, kept the previous version: {held}", ok=False, cost=cost)
             continue
         # kept as a reader's briefing is (the desk's form): the plan, the sources, the text and the final event,
         # without token counts, at an address of its own

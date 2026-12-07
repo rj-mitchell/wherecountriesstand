@@ -142,6 +142,11 @@ caps as kind `topic`.
   limit of $3 (`[topics] max_cost_usd`). It stops too when a briefing cannot be written (the service, or the model
   declining), since the same cause would stop the rest. A topic it does not reach, or whose run finds no records,
   keeps its last good version.
+- A new briefing is not published, and the topic keeps its last good version, when a passage with no source names
+  a person (an honorific such as Mr or Ambassador, or a speaker's name from its sources) or gives a vote tally (a
+  number beside for, against, in favour, abstained, voted or members): topic briefings go live with no review
+  (decision 55). The journal says "held: not published, …" with the passage, and the run counts as failed, so the
+  alert email carries that line. The briefing is not saved where a reader could open it; its cost is recorded.
 - It exits 1 when a topic could not be written or the run was stopped, so the server emails the operations address
   as for the update. Each topic's outcome is in the journal and in `wcs topics list`; a failure is also in the
   failures `wcs usage` lists.

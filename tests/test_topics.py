@@ -122,6 +122,21 @@ def test_the_server_writes_the_briefing_as_the_page_script_does():
             "found": len(sources), "strip": B.to_html(B.strip(answer)),
             "blocks": B.html_of(B.briefing_blocks(answer, by_n)), "briefing_id": name,
             "details": B.to_html(B.details(answer, len(sources), name))})
+    # a passage with no source split across two bullets: each piece says why to a screen reader, and the visible tag
+    # is on the first (decision 55)
+    answer, sources, _, _ = final_and_sources(SAVED["events"])
+    split = {"segments": [{"text": "Kenya spoke for a fund.", "sources": [1], "status": "cited"},
+                          {"text": "\n- Chile backed it\n- Peru did not", "sources": [], "status": "unsupported"}],
+             "citations_total": 1, "citations_invalid": 0, "quotes_total": 0, "quotes_unverified": 0,
+             "unsupported_segments": 1, "loaded_words": 0}
+    one = [{k: s.get(k) for k in ("n", "kind", "date", "date_precision", "on_behalf_of", "country_name",
+                                  "speaker_name", "body")} for s in sources if s["n"] == 1]
+    blocks = B.html_of(B.briefing_blocks(split, {1: sources[0]}))
+    assert blocks.count('class="wts-nosource"') == 2 and blocks.count("wts-nosource__tag") == 1
+    assert blocks.count('<span class="wts-vh"> (no source)</span>') == 2
+    cases.append({"name": "split-bullets", "answer": split, "sources": one, "found": 1,
+                  "strip": B.to_html(B.strip(split)), "blocks": blocks, "briefing_id": "split-bullets",
+                  "details": B.to_html(B.details(split, 1, "split-bullets"))})
     fixture = {"cases": cases}
     if os.environ.get("WCS_WRITE_FIXTURES"):
         SERVER.write_text(json.dumps(fixture, ensure_ascii=False, indent=1) + "\n")
@@ -364,6 +379,46 @@ def test_refresh_keeps_the_last_good_briefing_when_no_records_are_found(indexed)
     assert done.ok and done.outcomes[0].outcome == "no records found: kept the previous version"
     assert [x["briefing_id"] for x in versions(db, "haiti")] == ["goodone0001"]
     assert parts.archive.recent() == []  # nothing saved
+
+
+def test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_not_published(indexed):  # noqa: F811
+    """Topic briefings go live with no review (decision 55; the owner, 7 December 2026): if a passage that no source
+    supports names a person (an honorific, or a speaker's name from the record) or gives a vote tally, the new
+    version is not published and the previous one stays; the run is not ok, so the weekly run's alert says so. A
+    passage with a source may do both."""
+    from wcs.topics import held_back
+
+    def answer(*segments):
+        return {"segments": [{"text": t, "status": st, "sources": [1] if st == "cited" else []} for t, st in segments],
+                "citations_total": 1, "citations_invalid": 0, "quotes_total": 0, "quotes_unverified": 0,
+                "unsupported_segments": 1, "loaded_words": 0}
+
+    speaker = [{"n": 1, "speaker_name": "Mr. Kimani", "country_name": "Kenya"}]
+    for text, why in (("Mr. Kimani said the fund had failed.", "names a person"),
+                      ("Kimani repeated it.", "names a person"),
+                      ("The resolution was adopted by 141 votes to 5.", "gives a vote tally"),
+                      ("It passed with 120 in favour.", "gives a vote tally")):
+        assert why in held_back(answer(("Kenya spoke.", "cited"), (text, "unsupported")), speaker), text
+        assert held_back(answer((text, "cited")), speaker) is None, text  # with a source, it stands
+    for text in ("Several African States backed a fund.", "In 2019 members of the Group spoke.", "Kenya spoke twice."):
+        assert held_back(answer((text, "unsupported")), speaker) is None, text
+
+    db, parts, clock = setup(indexed)
+    keep_version(db, "haiti", "goodone0001", "2026-11-01T11:23:00+00:00", "2026-10-31")
+    final = {"type": "final", "answer": answer(("Haiti spoke.", "cited"), (" Mr. Kimani agreed.", "unsupported")),
+             "model": "claude-sonnet-5-5", "usage": {"input_tokens": 500, "output_tokens": 50}}
+    stub = Stub(lambda req: iter([{"type": "plan", "plan": {}, "usage": None},
+                                  {"type": "sources", "sources": speaker, "evidence": {}},
+                                  {"type": "text", "text": "Haiti spoke. Mr. Kimani agreed."}, final]))
+    logged = []
+    done = refresh(indexed, db, stub, parts, only=["haiti"], clock=clock, progress=logged.append)
+    assert not done.ok and done.spent_usd > 0
+    assert done.outcomes[0].outcome.startswith("held: not published, kept the previous version: a passage with no "
+                                               "source names a person")
+    assert any(line.startswith("  haiti: held: not published") for line in logged)  # the run's log
+    assert [x["briefing_id"] for x in versions(db, "haiti")] == ["goodone0001"]
+    assert parts.archive.recent() == []  # not saved where a reader could open it
+    assert last_run(db, "haiti")["outcome"].startswith("held:")
 
 
 def test_refresh_stops_at_a_spending_cap_and_at_its_own_limit(indexed):  # noqa: F811
