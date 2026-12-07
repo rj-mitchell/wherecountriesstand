@@ -1572,3 +1572,28 @@ the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follow
   version is 4, so cached PDFs are read again, and every delegation's text already held, this server's own and the
   ones imported from `data_static/gd_website/`, is cleaned at the next `wcs update` and stored again. The committed
   files in `data_static/gd_website/` are left as they were read.
+
+### Family kit 2.11.0 (the plan's batch 3)
+
+- **The kit's 2.11.0** is synced into `web/site/family/` and the privacy notice's blocks into `web/partials/privacy/`
+  (CI's kit check is raised to 2.11.0). Its touch-screen footer links and its print rules come with it: on paper the
+  search forms, the question box and the kit's buttons are left off, a link in `main` to another site prints its
+  address after its words, sources, slips and table rows stay on one page where they fit, and a closed `<details>`
+  prints open.
+- **This site's part** (the implementer's, following the kit's README, "Printing"). The pages that already load a
+  script (the home page, Corrections, Status and Use it) load the kit's `print.js` too, which opens every closed
+  `<details>` before printing where CSS cannot; the pages the server writes (votes, countries, topics) have no script
+  and add none (decisions 26 and 29), so there the kit's CSS does what the browser allows. `print.js` carries its
+  content's hash in its address, as the site's other scripts do. The two links whose words are their address
+  (wheretheystand.uk on About, digitallibrary.un.org on Data and API) are marked `wts-print-bare`. The site's own
+  print rule that printed external addresses after links in sources and prose is dropped, as the kit's now does it
+  for all of `main` (it would have printed them twice). "Try another question" and "Clear" are left off paper, and a
+  vote's line in a list, a vote's facts and its totals stay on one page where they fit.
+
+### wts-core 0.4.1
+
+- The site installs wts-core 0.4.1 (its wheel's address in `pyproject.toml`, the lock file, and the shared workflows
+  and actions at `@v0.4.1`): version 3 of the checks on briefings, where the full stop after a person's initial ends
+  no sentence (the plan's batch 2, item 1). Reports are stamped `"rules": 3`; the tests say so. There are no recorded
+  briefings in `eval/` to replay, so the free replay was not run; the parity tests, which run the checks over every
+  recorded case, pass unchanged but for the version.

@@ -585,7 +585,9 @@ def test_scripts_and_styles_carry_their_hash_and_are_kept_long(indexed):  # noqa
     home = api.get("/")
     assert home.headers["cache-control"] == "no-cache"
     refs = re.findall(r'(?:href|src)="(/[a-z/]+\.(?:css|js)[^"]*)"', home.text)
-    assert {r.split("?")[0] for r in refs} == {"/styles.css", "/app.js", "/briefing.js", "/family/kit.css"}
+    # the family kit's print.js on the pages that load a script already (kit 2.11.0, decision 55)
+    assert {r.split("?")[0] for r in refs} == {"/styles.css", "/app.js", "/briefing.js", "/family/kit.css",
+                                               "/family/print.js"}
     for ref in refs:
         assert re.fullmatch(r"/[a-z/]+\.(css|js)\?v=[0-9a-f]{12}", ref), ref
         assert api.get(ref).headers["cache-control"] == "public, max-age=31536000, immutable"
@@ -932,7 +934,9 @@ def test_the_methodology_page_holds_the_method_and_about_links_to_it(indexed, mo
                  "https://wheretheystand.uk/about#money", "https://wheretheystand.uk/donate",
                  "https://github.com/rj-mitchell/wherecountriesstand", "https://wherempsstand.com/",
                  "https://wherelivesstand.com/"):
-        assert f'<a href="{link}">' in main, link
+        # a link whose words are its address prints without it again (kit 2.11.0: wts-print-bare)
+        assert f'<a href="{link}">' in main or f'<a class="wts-print-bare" href="{link}">' in main, link
+    assert '<a class="wts-print-bare" href="https://wheretheystand.uk/">wheretheystand.uk</a>' in main
     for shared in ("Running the site", "In the family", "More about the site", "Who runs it"):
         assert f">{shared}</h2>" not in main, shared
     assert '<a href="/named">If you’re named on this site</a>' in main

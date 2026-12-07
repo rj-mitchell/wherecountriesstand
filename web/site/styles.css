@@ -456,6 +456,10 @@ body { overflow-wrap: break-word; }
   .result__stages, #sheet-root, .home-top, .proof, .topic-others, .crumbs { display: none !important; }
   a { color: inherit; }
   .result__strip { margin-block: 1rem; }
-  .wts-source__links a[href^="http"]::after, .prose a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+  /* the address after a link to another site is the family kit's rule since 2.11.0 (decision 55): not again here */
+  .link-button { display: none !important; }
+  /* a vote's line in a list, its facts and its totals stay on one page where they fit (the kit's sources and slips
+     already do) */
+  .vote-index li, .vote-list li, .vote-facts, .vote-totals { break-inside: avoid; }
   h1, h2, h3 { break-after: avoid; }
 }

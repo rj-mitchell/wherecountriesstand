@@ -232,9 +232,10 @@ OWN_HTML_LINK = re.compile(r'(href="/(?:[a-z0-9-]+/)*[a-z0-9-]+)\.html(?=["#?])'
 
 
 def asset_versions(site: Path, measure: bool = False) -> dict[str, str]:
-    """A short hash of the content of each stylesheet and script in the site's folder and the family kit's (and the
-    kit's measure.js, while measuring)."""
+    """A short hash of the content of each stylesheet and script in the site's folder and the family kit's (the
+    kit's print.js, and its measure.js while measuring)."""
     files = [*site.glob("*.css"), *site.glob("*.js"), *site.glob("family/*.css"),
+             *([site / "family" / "print.js"] if (site / "family" / "print.js").is_file() else []),  # kit 2.11.0
              *([site / SCRIPT] if measure and (site / SCRIPT).is_file() else [])]
     return {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in sorted(files)}
 
