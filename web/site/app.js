@@ -11,7 +11,7 @@
 const $ = (id) => document.getElementById(id);
 const B = window.WCSBriefing;
 const BODY = { sc: "Security Council", gd: "General Assembly", ga: "General Assembly plenary meetings" };
-let names = { countries: {}, kinds: {}, groups: {} };
+let names = { countries: {}, kinds: {}, lives: {}, groups: {} };
 // Sister sites a briefing links to (docs/DESIGN.md, "Links to sister sites"): Where MPs Stand takes the same
 // question as ?q=, and Where Lives Stand has a page for each country at /country/<ISO 3166 alpha-3 code>.
 const MPS = "https://wherempsstand.com/";
@@ -49,7 +49,9 @@ async function loadNames() {
   try {
     const [countries, groups] = await Promise.all([fetch("/api/countries").then((r) => r.json()),
                                                    fetch("/api/groups").then((r) => r.json())]);
-    for (const c of countries) { names.countries[c.code] = c.name; names.kinds[c.code] = c.kind; }
+    for (const c of countries) {
+      names.countries[c.code] = c.name; names.kinds[c.code] = c.kind; names.lives[c.code] = c.lives === true;
+    }
     for (const g of groups) names.groups[g.key] = g.label;
   } catch (e) { /* the codes are shown instead */ }
 }
@@ -155,7 +157,9 @@ function sisters(question, countries = []) {
       spine("mps"), "Ask the same question on Where MPs Stand")));
   }
   for (const code of countries) {
-    if (!["member_state", "observer_state"].includes(names.kinds[code])) continue;
+    // only a place with a page there (/api/countries says, from the list in data_static/lives_pages.txt):
+    // never the Holy See or Tuvalu (decision 55)
+    if (!names.lives[code]) continue;
     links.push(el("li", {}, el("a", { href: LIVES + encodeURIComponent(code) },
       spine("lives"), `Quality of life in ${names.countries[code]} on Where Lives Stand`)));
   }

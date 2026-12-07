@@ -1492,3 +1492,42 @@ briefing's heading, the Data and API page), `tests/test_checked_briefings.py` (C
 `tests/test_addresses.py` (`/developers`); `scripts/a11y.mjs` checks in a browser that a saved briefing's question is
 its page's one `<h1>` and no shown heading is empty, "Try another question" under "No records found", and Clear beside
 Ask at 1280, 390 and 360 pixels, and adds `/data` to the pages it checks.
+
+## 55. After the overnight audit of 7 December 2026
+
+On the night of 6 December 2026 an outside tool audited the family's live sites, and every finding was checked against
+the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follows is this site's part. Where it says
+"the owner, 7 December 2026" it is one of the owner's numbered answers in that plan; the rest is the implementer's.
+
+### What the pages say about the record (the plan's batch 1)
+
+- **No link to Where Lives Stand for Tuvalu** (answer 13; the owner, 7 December 2026). Where Lives Stand has no page
+  for Tuvalu, so, as for the Holy See, its country page here has no link to it. The links now follow that site's own
+  list of pages: `data_static/lives_pages.txt` is a committed copy of it (the places in Where Lives Stand's
+  `src/data/countries.json` that are not dependencies, 199 on 7 December 2026), and a place is linked only if decision
+  29's rule covers it and its code is on the list (`wcs.reference.lives`). `tests/test_lives_pages.py` fails if a
+  place the rule covers is missing from the list without being named, with its reason, in `NO_PAGE` (Tuvalu, today),
+  so a change on that site is noticed before a link can lead nowhere; `scripts/lives_pages.py` copies the list again.
+  The implementer's choices: a committed copy and a test, not a fetch, so the build never depends on another site
+  being up; and the same rule for the links offered after a briefing, which linked any Member State or observer State
+  (the Holy See and Tuvalu included): `/api/countries` now says for each place whether it has a page there
+  (`"lives"`), and `app.js` links only those.
+- **A country's counts end at the newest vote** (the implementer's, from the audit's A-14). A country's page counted
+  its recorded votes "from … to" today, though the voting data ends at its newest vote (3 December 2024 in the tests'
+  data; usually some months before today). The ten years counted now end at the newest vote in the data, and the
+  line before the counts says "Over the last 10 years of the voting data:". A former Member State's still end on its
+  last day as one.
+- **What the counts cover** (the implementer's, from A-14). The country pages' votes section, and a country's full
+  list of votes, say "Adopted resolutions only: not votes on separate paragraphs, nor drafts that failed.", as
+  /methodology already did.
+- **"Not voting"** (the implementer's, from A-14). In a country's counts, "Not voting" links to its definition, now in
+  the glossary (`/glossary#not-voting`): a Member State with no vote in favour, against or abstaining was present but
+  did not vote, or was absent, and the voting data does not say which. /methodology says the same where it describes
+  the voting data.
+- **Letters claiming legal liability** (answer 4; the owner, 7 December 2026). "If you’re named" says: "Until trustees
+  are appointed, letters claiming legal liability, such as defamation, go to the founder at admin@wheretheystand.uk;
+  once they are appointed, to the trustees." No personal name and no postal address. The trustees review the log of
+  concerns once they are appointed. This follows section 7 of the charity's impartiality policy, changed the same day.
+- **No entry in /corrections.** None of these changes corrects something the site said about a named person or body:
+  the counts were right for the days they covered, and Tuvalu's link was a link, not a statement. The corrections log
+  here is written from the owner's notes on closing a report, so there is no entry to add from the code.

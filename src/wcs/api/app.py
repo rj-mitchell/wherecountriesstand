@@ -122,6 +122,7 @@ from wcs.rag.answer import briefing_model
 from wcs.rag.checks import rechecked, shown
 from wcs.rag.pipeline import AskRequest, Pipeline
 from wcs.rag.query_parse import parse_model
+from wcs.reference.lives import on_lives
 from wcs.replies import (
     MAX_CHARS,
     NOT_ENDORSED,
@@ -941,8 +942,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         def build():
             c = get_pipeline().engine.countries
             states = ("member_state", "observer_state", "former_member_state")
-            return sorted(({"code": x.code, "name": x.name, "kind": x.kind} for x in c.by_code.values()
-                           if x.kind in states), key=lambda x: x["name"])
+            # "lives": whether Where Lives Stand has a page for it, so the page's script links only to those
+            # (decision 55)
+            return sorted(({"code": x.code, "name": x.name, "kind": x.kind, "lives": on_lives(x.code, x.kind)}
+                           for x in c.by_code.values() if x.kind in states), key=lambda x: x["name"])
         return remembered("countries", build, ttl=86400)
 
     @app.get("/api/groups")

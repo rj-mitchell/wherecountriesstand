@@ -56,10 +56,15 @@ from wcs.api.votes import (
 )
 from wcs.rag.sources import VOTE_LABEL
 from wcs.reference.countries import REGIONS, ROC_LAST_DAY, ROC_UNTIL, Countries, Country, norm
+from wcs.reference.lives import LIVES, on_lives
+
+# What a country's recorded votes cover, said where they are counted and listed (decision 55): the voting data has the
+# resolutions adopted by recorded vote, not votes on separate paragraphs nor drafts that failed (as /methodology says)
+ADOPTED_ONLY = "Adopted resolutions only: not votes on separate paragraphs, nor drafts that failed."
+NOT_VOTING = "/glossary#not-voting"
 
 INDEX_PATH = "/countries"
 INDEX_NAME = "Countries in the record"
-LIVES = "https://wherelivesstand.com/country/"
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three"}
 LATEST_STATEMENTS = 10
 LATEST_VOTES = 20
@@ -274,8 +279,9 @@ class Entity:
     @property
     def sister(self) -> bool:
         """Whether Where Lives Stand has a page for it: the Member States, the State of Palestine and Kosovo
-        (decision 29), not the Holy See, for which it has no figures, nor the former Member States."""
-        return self.kind in ("member_state", "other_state") or self.code == "PSE"
+        (decision 29), not the Holy See, for which it has no figures, nor the former Member States; and only those
+        on that site's list of pages, so not Tuvalu (decision 55; ``wcs.reference.lives``)."""
+        return on_lives(self.code, self.kind)
 
 
 @dataclass(frozen=True)
@@ -710,12 +716,18 @@ class CountryPages:
             head += f"<p>{e(period.main_note)}</p>"
         return head + (self._statement_list(x, found) if found else "<p>No statements in the record.</p>")
 
+    def newest_vote(self) -> date | None:
+        """The day of the newest recorded vote in the General Assembly's voting data, if there is one."""
+        return max((v.on for v in self.votes.catalog().votes.values()), default=None)
+
     def _counts_table(self, cast: list[tuple[Vote, str]], start: date, end: date) -> str:
         counts = {k: 0 for k in VOTES_IN_ORDER}
         for v, how in cast:
             if start <= v.on <= end:
                 counts[how] += 1
-        rows = "".join(f'<tr><th scope="row">{VOTE_LABEL[k]}</th><td>{counts[k]:,}</td></tr>' for k in VOTES_IN_ORDER)
+        # "Not voting" is linked to its definition: present but not voting, or absent (decision 55)
+        label = {**VOTE_LABEL, "X": f'<a href="{NOT_VOTING}">{VOTE_LABEL["X"]}</a>'}
+        rows = "".join(f'<tr><th scope="row">{label[k]}</th><td>{counts[k]:,}</td></tr>' for k in VOTES_IN_ORDER)
         return ('<table class="vote-totals country-totals"><caption>Its recorded votes from '
                 f"{e(long_date(start))} to {e(long_date(end))}</caption>"
                 '<thead><tr><th scope="col">Vote</th><th scope="col">Recorded votes</th></tr></thead>'
@@ -786,10 +798,12 @@ class CountryPages:
         cast = [(v, how) for v, how in cast if v.on <= end]
         if not cast:
             return head + "<p>No recorded votes in the record.</p>"
+        # the counts run to the newest vote in the data, not to today, which no vote may have reached (decision 55)
+        end = min(end, self.newest_vote() or end)
         start = years_before(end, YEARS_COUNTED)
         intro = ("<p>How it voted in the General Assembly’s recorded votes, from the UN’s voting data: counts and "
-                 "the list of votes only. "
-                 + ("Over its last 10 years as a Member State:" if x.last_day else "Over the last 10 years:")
+                 "the list of votes only. " + ADOPTED_ONLY + " "
+                 + ("Over its last 10 years as a Member State:" if x.last_day else "Over the last 10 years of the voting data:")
                  + "</p>")
         period = PERIODS.get(x.code)
         latest = [(v, how) for v, how in cast if period is None or v.on >= period.until][:LATEST_VOTES]
@@ -1129,7 +1143,7 @@ class CountryPages:
                  f"<h1>{e(name)}</h1>",
                  f'<p class="wts-lede">Every recorded vote of the General Assembly that lists {e(in_a_sentence(x.name))}, '
                  f"from the UN’s voting data: {_plural(len(cast), 'vote', 'votes')}, from {e(long_date(first))} to "
-                 f"{e(long_date(last))}, by session, newest first.</p>",
+                 f"{e(long_date(last))}, by session, newest first. {ADOPTED_ONLY}</p>",
                  "<p>Each vote’s page gives how every Member State voted on it.</p>",
                  *([f"<p>Votes to {e(long_date(ROC_LAST_DAY))} are the Republic of China’s, which held "
                     "China’s seat until then, and are marked “Recorded as China (Republic of China), to "
