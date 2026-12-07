@@ -1086,8 +1086,9 @@ def topics_refresh(only: list[str] = typer.Option(None, "--only", help="just thi
                    force: bool = typer.Option(False, help="write it again even if written in the last "
                                                           "[topics] min_days")) -> None:
     """Write each topic's briefing afresh, through the same pipeline and checks as a reader's question (about 17
-    cents each). The previous version stands if a run fails, finds no records or is stopped at a spending cap.
-    Exits 1 when a topic could not be written, or the run stopped at a cap or at its own limit."""
+    cents each). The previous version stands if a run fails, finds no records or is stopped at a spending cap, and
+    when a passage of the new briefing with no source names a person or gives a vote tally (decision 55).
+    Exits 1 when a topic could not be written or was held back, or the run stopped at a cap or at its own limit."""
     from wcs.api.app import site_parts
     from wcs.rag.pipeline import Pipeline
     from wcs.topics import refresh

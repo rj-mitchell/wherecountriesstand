@@ -122,6 +122,7 @@ from wcs.rag.answer import briefing_model
 from wcs.rag.checks import rechecked, shown
 from wcs.rag.pipeline import AskRequest, Pipeline
 from wcs.rag.query_parse import parse_model
+from wcs.reference.lives import on_lives
 from wcs.replies import (
     MAX_CHARS,
     NOT_ENDORSED,
@@ -231,9 +232,10 @@ OWN_HTML_LINK = re.compile(r'(href="/(?:[a-z0-9-]+/)*[a-z0-9-]+)\.html(?=["#?])'
 
 
 def asset_versions(site: Path, measure: bool = False) -> dict[str, str]:
-    """A short hash of the content of each stylesheet and script in the site's folder and the family kit's (and the
-    kit's measure.js, while measuring)."""
+    """A short hash of the content of each stylesheet and script in the site's folder and the family kit's (the
+    kit's print.js, and its measure.js while measuring)."""
     files = [*site.glob("*.css"), *site.glob("*.js"), *site.glob("family/*.css"),
+             *([site / "family" / "print.js"] if (site / "family" / "print.js").is_file() else []),  # kit 2.11.0
              *([site / SCRIPT] if measure and (site / SCRIPT).is_file() else [])]
     return {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in sorted(files)}
 
@@ -941,8 +943,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         def build():
             c = get_pipeline().engine.countries
             states = ("member_state", "observer_state", "former_member_state")
-            return sorted(({"code": x.code, "name": x.name, "kind": x.kind} for x in c.by_code.values()
-                           if x.kind in states), key=lambda x: x["name"])
+            # "lives": whether Where Lives Stand has a page for it, so the page's script links only to those
+            # (decision 55)
+            return sorted(({"code": x.code, "name": x.name, "kind": x.kind, "lives": on_lives(x.code, x.kind)}
+                           for x in c.by_code.values() if x.kind in states), key=lambda x: x["name"])
         return remembered("countries", build, ttl=86400)
 
     @app.get("/api/groups")

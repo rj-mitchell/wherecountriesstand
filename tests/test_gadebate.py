@@ -102,6 +102,45 @@ def test_parse_page_and_cleaning():
     assert sorted(urls) == [f"{SITE}/en/81/cameroon", f"{SITE}/en/81/kenya"]
 
 
+def test_stray_paragraph_numbers_are_dropped_from_delegations_texts():
+    """Tuvalu's 81st-session text read "…delegates.\n\n1.\n\n2.\n\nIt is an honour…": its PDF set the paragraph
+    numbers apart from their text (decision 55). A paragraph that is only numbers goes, and where there is one, so do
+    the numbers that start paragraphs; a list the delegation numbered itself, with no number set apart, keeps its
+    numbers. Runs of spaces inside a line are written as one."""
+    tuvalu = ("Mr. President. Excellencies.\n\n1.\n\n2.\n\nIt is an honour to address this Assembly.\n\n"
+              "3.  President Rahman, you can count on   Tuvalu.\n\n1. 2. 3. 4.\n\n(5)\n\nThank you.")
+    assert gadebate.without_stray_numbers(tuvalu) == ("Mr. President. Excellencies.\n\nIt is an honour to address "
+                                                      "this Assembly.\n\nPresident Rahman, you can count on Tuvalu."
+                                                      "\n\nThank you.")
+    listed = "We must act:\n\n1. We must reaffirm the law.\n\n2. We must build peace."
+    assert gadebate.without_stray_numbers(listed) == listed
+    assert gadebate.without_stray_numbers(gadebate.without_stray_numbers(tuvalu)) == \
+        gadebate.without_stray_numbers(tuvalu)
+    # a delegation's PDF read now is cleaned so (the cleaner's version is raised, so cached files are read again)
+    assert gadebate.clean_statement("Mr President,\n\n1.\n\n2.\n\nKenya speaks.\n\n3.  Kenya  acts.") == \
+        "Mr President,\n\nKenya speaks.\n\nKenya acts."
+    assert gadebate.CLEANER_VERSION == 4
+
+
+def test_texts_held_already_lose_their_stray_numbers_at_the_next_update(site_settings):
+    """Every delegation's text held, whether this server read it or it was imported, is cleaned at the next update and
+    stored again; an AI transcript is left as it is."""
+    gadebate.update(site_settings, countries(), {81}, site=FakeSite())
+    path = gadebate.records_path(site_settings, 81)
+    rows = json.loads(path.read_text())
+    ken = next(r for r in rows if r["record_id"] == "gd:81:KEN")
+    assert ken["text_source"] == "delegation"
+    ken["text"] = "Mr President,\n\n1.\n\n2.\n\n3.  Kenya speaks."
+    path.write_text(json.dumps(rows))
+    state = gadebate.load_state(site_settings)
+    state["unstored"] = []
+    gadebate.save_state(site_settings, state)
+    changed, _ = gadebate.update(site_settings, countries(), {81}, site=FakeSite(blocked=True))
+    assert 81 in changed
+    ken = next(r for r in json.loads(path.read_text()) if r["record_id"] == "gd:81:KEN")
+    assert ken["text"] == "Mr President,\n\nKenya speaks."
+
+
 def test_website_fills_in_until_the_record(site_settings):
     from wcs.update import Report, update_general_debate
 

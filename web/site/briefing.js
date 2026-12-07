@@ -250,9 +250,7 @@
     const segments = answer.segments || [];
     const quotes = quotations(segments);
     const ctx = { missingIds: new Set(), firstNoSource: segments.findIndex(flagged) };
-    const lastPiece = new Map();
     const all = lines(segments);
-    all.forEach((line, li) => line.forEach((p, pi) => { if (p.chips === undefined) lastPiece.set(p.seg, `${li}:${pi}`); }));
     const seen = new Set();
     const inlineOf = (line, li) => {
       const out = [];
@@ -275,12 +273,13 @@
         const nodes = pieceNodes(seg, p.seg, start, end, quotes[p.seg], ctx);
         const first = !seen.has(p.seg);
         seen.add(p.seg);
-        const last = lastPiece.get(p.seg) === `${li}:${pi}`;
         const why = seg.status === "invalid" ? "its citation did not match the source and was removed" : "no source";
         out.push(h("span", { class: "wts-nosource", id: first ? `nosource-${p.seg}` : null, "data-seg": p.seg },
           nodes,
-          last && p.seg === ctx.firstNoSource && h("span", { class: "wts-nosource__tag", "aria-hidden": "true" }, "No source"),
-          last && h("span", { class: "wts-vh" }, ` (${why})`)));
+          // a passage split across lines (two bullets) is marked in each piece: every piece says why to a screen
+          // reader, and the visible tag is on the first piece only, where "Show the first" lands (decision 55)
+          first && p.seg === ctx.firstNoSource && h("span", { class: "wts-nosource__tag", "aria-hidden": "true" }, "No source"),
+          h("span", { class: "wts-vh" }, ` (${why})`)));
         if (trail) out.push(" ");
       });
       return out;

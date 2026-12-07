@@ -308,11 +308,6 @@ def briefing_blocks(answer: Mapping[str, Any], sources_by_n: Mapping[Any, Mappin
     ctx: dict[str, Any] = {"missing_ids": set(),
                            "first_no_source": next((i for i, s in enumerate(segments) if flagged(s)), -1)}
     every = lines(segments)
-    last_piece: dict[int, str] = {}
-    for li, line in enumerate(every):
-        for pi, p in enumerate(line):
-            if "chips" not in p:
-                last_piece[p["seg"]] = f"{li}:{pi}"
     seen: set[int] = set()
 
     def inline_of(line: list[dict[str, Any]], li: int) -> list[Any]:
@@ -338,15 +333,17 @@ def briefing_blocks(answer: Mapping[str, Any], sources_by_n: Mapping[Any, Mappin
             nodes = _piece_nodes(seg, p["seg"], start, end, quotes[p["seg"]], ctx)
             first = p["seg"] not in seen
             seen.add(p["seg"])
-            last = last_piece.get(p["seg"]) == f"{li}:{pi}"
             why = ("its citation did not match the source and was removed" if seg.get("status") == "invalid"
                    else "no source")
             out.append(h("span", {"class": "wts-nosource", "id": f"nosource-{p['seg']}" if first else None,
                                   "data-seg": p["seg"]},
                          nodes,
-                         last and p["seg"] == ctx["first_no_source"]
+                         # a passage split across lines (two bullets) is marked in each piece: every piece says why
+                         # to a screen reader, and the visible tag is on the first piece only, where "Show the
+                         # first" lands (decision 55)
+                         first and p["seg"] == ctx["first_no_source"]
                          and h("span", {"class": "wts-nosource__tag", "aria-hidden": "true"}, "No source"),
-                         last and h("span", {"class": "wts-vh"}, f" ({why})")))
+                         h("span", {"class": "wts-vh"}, f" ({why})")))
             if trail:
                 out.append(" ")
         return out

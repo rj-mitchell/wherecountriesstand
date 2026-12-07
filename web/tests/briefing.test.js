@@ -205,10 +205,11 @@ test("a quotation no source is given for is left as the model's words, and every
 // A topic briefing's page is written by the server (src/wcs/api/briefing_html.py, decision 27), so that a reader
 // without scripts and a search engine see the whole briefing; the page's script then shows it again. The two must
 // make the same markup: tests/test_topics.py writes the server's for two briefings (kGfKBI3cRLw as shown, and a
-// made-up one with every kind of mark) into fixtures/server-briefings.json, and this script must give exactly it.
+// made-up one with every kind of mark, and a passage with no source split across two bullets) into
+// fixtures/server-briefings.json, and this script must give exactly it.
 test("the server writes the strip, the text and the check details exactly as this script does", () => {
   const server = require("./fixtures/server-briefings.json");
-  assert.equal(server.cases.length, 2);
+  assert.equal(server.cases.length, 3);
   for (const c of server.cases) {
     const byN = Object.fromEntries(c.sources.map((s) => [s.n, s]));
     assert.equal(B.toHTML(B.strip(c.answer)), c.strip, `${c.name}: the strip`);
@@ -231,4 +232,21 @@ test("the end of a finished briefing, its chips and its links to the record carr
     assert.match(B.toHTML(B.slip(s, quoted[s.n] || [], null, "p")), /<a href="[^"]+" rel="noopener" data-wts-conversion="source_opened">Read /);
   }
   assert.match(B.toHTML(B.card(byN[1])), /^<li class="wts-card" data-source="1">/, "a card of the wait is not a source opened");
+});
+
+test("a passage with no source split across two bullets says so to a screen reader in each piece, tagged once", () => {
+  // decision 55: before, only the last piece had the tag and "(no source)", so the first bullet was silent and
+  // "Show the first" (#nosource-1, on the first piece) landed on a piece with no tag
+  const answer = {
+    segments: [
+      { text: "Kenya spoke for a fund.", sources: [1], status: "cited" },
+      { text: "\n- Chile backed it\n- Peru did not", sources: [], status: "unsupported" },
+    ],
+  };
+  const markup = html(B.briefingBlocks(answer, byN));
+  const pieces = spans(markup, "wts-nosource");
+  assert.equal(pieces.length, 2);
+  assert.deepEqual(pieces.map(plain), ["Chile backed itNo source (no source)", "Peru did not (no source)"]);
+  assert.match(pieces[0], /^<span class="wts-nosource" id="nosource-1"/);
+  assert.equal(markup.split("wts-nosource__tag").length - 1, 1);
 });

@@ -187,7 +187,11 @@ def test_its_latest_statements_are_its_own_newest_first(site):
 def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
     page = site.get("/countries/gbr").text
     section = page[page.index('id="votes"'):]
-    assert "<caption>Its recorded votes from 22 November 2016 to 22 November 2026</caption>" in section
+    # the counts run to the newest vote in the data (3 December 2024 here), not to today (decision 55)
+    assert "<caption>Its recorded votes from 3 December 2014 to 3 December 2024</caption>" in section
+    assert ("counts and the list of votes only. Adopted resolutions only: not votes on separate paragraphs, nor drafts "
+            "that failed. Over the last 10 years of the voting data:</p>") in section
+    assert '<tr><th scope="row"><a href="/glossary#not-voting">Not voting</a></th><td>0</td></tr>' in section
     assert '<tr><th scope="row">In favour</th><td>1</td></tr>' in section
     assert '<tr><th scope="row">Abstaining</th><td>1</td></tr>' in section
     assert '<tr><th scope="row">Against</th><td>0</td></tr>' in section
@@ -301,14 +305,18 @@ def test_kosovo_has_a_page_under_the_records_own_name(site):
 
 
 def test_the_sister_link_is_for_members_palestine_and_kosovo_only(site):
+    """Not the Holy See, nor Tuvalu, a Member State with no page on Where Lives Stand (decision 55); and the list the
+    page's script reads says the same, so a briefing's links after it never lead to a page that is not there."""
     link = re.compile(r'<a href="https://wherelivesstand.com/country/([A-Z]{3})"><svg class="wts-spine '
                       r'wts-cloth--lives"[^>]*>.*?</svg>This country on Where Lives Stand</a>', re.S)
-    for code, shown in (("ita", True), ("pse", True), ("xkx", True), ("vat", False), ("sun", False),
+    for code, shown in (("ita", True), ("pse", True), ("xkx", True), ("vat", False), ("tuv", False), ("sun", False),
                         ("ddr", False)):
         page = site.get(f"/countries/{code}").text
         found = link.findall(page)
         assert found == ([code.upper()] if shown else []), code
         assert ("Where Lives Stand</a>" in main_of(page)) is shown, code
+    lives = {c["code"]: c["lives"] for c in site.get("/api/countries").json()}
+    assert lives["ITA"] and lives["PSE"] and not lives["VAT"] and not lives["TUV"] and not lives["SUN"]
 
 
 def test_topic_briefings_that_cite_a_country_are_linked(site):
@@ -347,10 +355,10 @@ def test_chinas_seat_before_25_october_1971_has_a_section_of_its_own(site):
     assert "A/RES/2500(XXIV)" in period and "A/RES/2800(XXVI)" not in period
     assert "Recorded as China (Republic of China), to 25 October 1971." in period
     # the counts of the last 10 years are unaffected
-    assert "<caption>Its recorded votes from 22 November 2016 to 22 November 2026</caption>" in main
+    assert "<caption>Its recorded votes from 3 December 2014 to 3 December 2024</caption>" in main
     # the note on the seat goes with the list of latest votes it is about, after the counts, not before them
     votes = main[main.index('<h2 id="votes">'):]
-    assert votes.index("Over the last 10 years:</p><table") < votes.index('<h3 id="latest-votes">') \
+    assert votes.index("Over the last 10 years of the voting data:</p><table") < votes.index('<h3 id="latest-votes">') \
         < votes.index("<p>Listed from 26 October 1971.") < votes.index('<ul class="vote-index">')
     # the full list marks the votes before 25 October 1971
     full = site.get("/countries/chn/votes").text

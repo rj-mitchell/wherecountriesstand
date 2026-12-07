@@ -1492,3 +1492,108 @@ briefing's heading, the Data and API page), `tests/test_checked_briefings.py` (C
 `tests/test_addresses.py` (`/developers`); `scripts/a11y.mjs` checks in a browser that a saved briefing's question is
 its page's one `<h1>` and no shown heading is empty, "Try another question" under "No records found", and Clear beside
 Ask at 1280, 390 and 360 pixels, and adds `/data` to the pages it checks.
+
+## 55. After the overnight audit of 7 December 2026
+
+On the night of 6 December 2026 an outside tool audited the family's live sites, and every finding was checked against
+the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follows is this site's part. Where it says
+"the owner, 7 December 2026" it is one of the owner's numbered answers in that plan; the rest is the implementer's.
+
+### What the pages say about the record (the plan's batch 1)
+
+- **No link to Where Lives Stand for Tuvalu** (answer 13; the owner, 7 December 2026). Where Lives Stand has no page
+  for Tuvalu, so, as for the Holy See, its country page here has no link to it. The links now follow that site's own
+  list of pages: `data_static/lives_pages.txt` is a committed copy of it (the places in Where Lives Stand's
+  `src/data/countries.json` that are not dependencies, 199 on 7 December 2026), and a place is linked only if decision
+  29's rule covers it and its code is on the list (`wcs.reference.lives`). `tests/test_lives_pages.py` fails if a
+  place the rule covers is missing from the list without being named, with its reason, in `NO_PAGE` (Tuvalu, today),
+  so a change on that site is noticed before a link can lead nowhere; `scripts/lives_pages.py` copies the list again.
+  The implementer's choices: a committed copy and a test, not a fetch, so the build never depends on another site
+  being up; and the same rule for the links offered after a briefing, which linked any Member State or observer State
+  (the Holy See and Tuvalu included): `/api/countries` now says for each place whether it has a page there
+  (`"lives"`), and `app.js` links only those.
+- **A country's counts end at the newest vote** (the implementer's, from the audit's A-14). A country's page counted
+  its recorded votes "from … to" today, though the voting data ends at its newest vote (3 December 2024 in the tests'
+  data; usually some months before today). The ten years counted now end at the newest vote in the data, and the
+  line before the counts says "Over the last 10 years of the voting data:". A former Member State's still end on its
+  last day as one.
+- **What the counts cover** (the implementer's, from A-14). The country pages' votes section, and a country's full
+  list of votes, say "Adopted resolutions only: not votes on separate paragraphs, nor drafts that failed.", as
+  /methodology already did.
+- **"Not voting"** (the implementer's, from A-14). In a country's counts, "Not voting" links to its definition, now in
+  the glossary (`/glossary#not-voting`): a Member State with no vote in favour, against or abstaining was present but
+  did not vote, or was absent, and the voting data does not say which. /methodology says the same where it describes
+  the voting data.
+- **Letters claiming legal liability** (answer 4; the owner, 7 December 2026). "If you’re named" says: "Until trustees
+  are appointed, letters claiming legal liability, such as defamation, go to the founder at admin@wheretheystand.uk;
+  once they are appointed, to the trustees." No personal name and no postal address. The trustees review the log of
+  concerns once they are appointed. This follows section 7 of the charity's impartiality policy, changed the same day.
+- **No entry in /corrections.** None of these changes corrects something the site said about a named person or body:
+  the counts were right for the days they covered, and Tuvalu's link was a link, not a statement. The corrections log
+  here is written from the owner's notes on closing a report, so there is no entry to add from the code.
+
+### Briefings (the plan's batch 2)
+
+- **Every piece of an unsupported passage says so to a screen reader** (the implementer's, from the audit's A-02).
+  When a passage with no source ran across two bullets, only its last piece had "(no source)" for a screen reader
+  and the visible "No source", while "Show the first" went to its first piece. Now every piece has the screen-reader
+  words, and the visible tag is on the first piece only, where "Show the first" lands. The same in the page's script
+  (`briefing.js`) and the server's copy for topic pages (`briefing_html.py`); the parity fixture has a case for it.
+- **Citations after the whole clause** (answer 1; the owner, 7 December 2026, and the implementer's wording). The
+  instructions say a citation goes after the whole clause it supports, including the names, dates and vote figures in
+  that clause that come from the same source, never in the middle of it, so a name or a tally from a source is not
+  left outside its citation and marked as having none.
+- **A group's stance is one of five words** (answer 14; the owner, 7 December 2026). The instructions give the
+  stances as a fixed list, not examples: supportive, supportive with reservations, sceptical, opposed or divided
+  (`STANCES` in `rag/prompts.py`), and a group's label is the group and its stance and nothing else ("Israel –
+  opposed", never "Israel – rejecting criticism"). `INSTRUCTIONS_VERSION` is 5, so cached briefings are written again
+  under the new instructions; the topic briefings are regenerated on the server.
+- **A topic's new version is held back** (answer 1; the owner, 7 December 2026). Topic briefings go live with no
+  review, so if a passage that no source supports (or whose citation did not match) names a person, by an honorific
+  (Mr, Mrs, Ms, Mme, Dr, Sir, Lord, Baroness, Dame, Ambassador, Councillor, Cllr, before a capitalised word) or a
+  speaker's surname from its sources, or gives a vote tally (a number, not a year, beside for, against, in favour,
+  abstained, abstentions, voted, votes or members), the new version is not published and the previous one stays
+  (`held_back` in `wcs/topics.py`). The briefing is not saved where a reader could open it; its cost is recorded. The
+  run's log says "held: not published, kept the previous version: …" with the passage, and the run counts as failed,
+  so the weekly run's alert email carries that line from the journal (this site has no other weekly email for topics).
+  A reader's own briefing is unchanged: every passage is shown, and one with no source is marked (answer 9 of 21
+  November). /methodology says so in a sentence. The implementer's choices: Ambassador, Dame and Mme among the
+  honorifics, as the UN's records use them; years left out of tallies; and holding back when there is no previous
+  version too, so a topic's page then stays as it was.
+
+### The General Debate's texts (the plan's batch 4)
+
+- **Stray paragraph numbers** (the implementer's, from the audit's A-17). Tuvalu's 81st-session statement read
+  "…delegates.\n\n1.\n\n2.\n\nIt is an honour…": its PDF set the paragraph numbers apart from their text. In every
+  delegation's text (not the AI transcripts), a paragraph that is only paragraph numbers ("1.", "1. 2. 3. 4.", "(5)")
+  is dropped, and where a text has one, the numbers that start its paragraphs go too, since they are the PDF's layout;
+  a list the delegation numbered itself, with no number set apart, keeps its numbers. Runs of spaces a justified PDF
+  leaves inside a line are written as one (`without_stray_numbers` in `wcs/sources/gadebate.py`). The cleaner's
+  version is 4, so cached PDFs are read again, and every delegation's text already held, this server's own and the
+  ones imported from `data_static/gd_website/`, is cleaned at the next `wcs update` and stored again. The committed
+  files in `data_static/gd_website/` are left as they were read.
+
+### Family kit 2.11.0 (the plan's batch 3)
+
+- **The kit's 2.11.0** is synced into `web/site/family/` and the privacy notice's blocks into `web/partials/privacy/`
+  (CI's kit check is raised to 2.11.0). Its touch-screen footer links and its print rules come with it: on paper the
+  search forms, the question box and the kit's buttons are left off, a link in `main` to another site prints its
+  address after its words, sources, slips and table rows stay on one page where they fit, and a closed `<details>`
+  prints open.
+- **This site's part** (the implementer's, following the kit's README, "Printing"). The pages that already load a
+  script (the home page, Corrections, Status and Use it) load the kit's `print.js` too, which opens every closed
+  `<details>` before printing where CSS cannot; the pages the server writes (votes, countries, topics) have no script
+  and add none (decisions 26 and 29), so there the kit's CSS does what the browser allows. `print.js` carries its
+  content's hash in its address, as the site's other scripts do. The two links whose words are their address
+  (wheretheystand.uk on About, digitallibrary.un.org on Data and API) are marked `wts-print-bare`. The site's own
+  print rule that printed external addresses after links in sources and prose is dropped, as the kit's now does it
+  for all of `main` (it would have printed them twice). "Try another question" and "Clear" are left off paper, and a
+  vote's line in a list, a vote's facts and its totals stay on one page where they fit.
+
+### wts-core 0.4.1
+
+- The site installs wts-core 0.4.1 (its wheel's address in `pyproject.toml`, the lock file, and the shared workflows
+  and actions at `@v0.4.1`): version 3 of the checks on briefings, where the full stop after a person's initial ends
+  no sentence (the plan's batch 2, item 1). Reports are stamped `"rules": 3`; the tests say so. There are no recorded
+  briefings in `eval/` to replay, so the free replay was not run; the parity tests, which run the checks over every
+  recorded case, pass unchanged but for the version.

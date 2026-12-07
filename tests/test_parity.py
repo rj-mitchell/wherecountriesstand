@@ -160,7 +160,7 @@ def test_the_checks_report_what_they_reported():
     from wcs.rag.checks import checked
     from wcs.rag.sources import Source
 
-    assert RULES_VERSION == 2
+    assert RULES_VERSION == 3  # 3 since wts-core 0.4.1: an initial's full stop ends no sentence
     sources = [Source(**s) for s in shared.SOURCES]
     before = by_name(shared.read("checks.json")["written"])
     assert before.keys() == {case["name"] for case in shared.CHECK_CASES} >= RULES_2_CLAIMS.keys()
@@ -280,6 +280,30 @@ BRIEFING_RULES = [  # (as the instructions for writing a briefing were, as they 
   citation supports, and never cite a trailing "in November 2025" on its own.
 '''),
 ]
+# version 5 (7 December 2026, decision 55): a group's stance is one of a fixed list of words, its label the group and
+# the stance and nothing else, and a citation goes after the whole clause it supports
+BRIEFING_RULES += [
+    ("""- For each group it characterises the stance in a sentence (for example supportive, supportive with reservations,
+  sceptical, opposed, divided) and backs it with one to three concrete examples: which country, who spoke, when, and
+  what they said, preferably as a short exact quotation.""", """- For each group it characterises the stance in a sentence, using one of these stance words and no other:
+  supportive, supportive with reservations, sceptical, opposed or divided. It backs the stance with one to three concrete examples: which country, who spoke, when, and what they
+  said, preferably as a short exact quotation."""),
+    ("""Put each
+  citation at the end of the words it supports; if a sentence goes on to another point after a citation, cite that
+  point too""", """Put each
+  citation after the whole clause it supports, including the names, dates and vote figures in that clause that come
+  from the same source, never in the middle of it; if a sentence goes on to another point after a citation, cite
+  that point too"""),
+]
+MODE_RULES = [  # (as the instructions for a briefing's form were, as they are; version 5)
+    ("a bold label giving the group and its stance (for example '**Permanent members - divided**'), one sentence",
+     "a bold label giving the group and its stance and nothing else, the stance being one of supportive, supportive "
+     "with reservations, sceptical, opposed or divided (for example '**Permanent members - divided**', or '**Israel "
+     "- opposed**', never '**Israel - rejecting criticism**'), one sentence"),
+    ("then positions by group, each with a characterisation",
+     "then positions by group, each under a bold label giving the group and its stance and nothing else, the stance "
+     "being one of supportive, supportive with reservations, sceptical, opposed or divided, with a characterisation"),
+]
 READING_RULES = [  # (as the instructions for reading a question were, as they are)
     ("""If the topic is not one the UN would discuss, keep just the question's words:
   "No records found" is then the right answer.""", """If the topic is not one the UN would discuss, keep just the question's words
@@ -325,6 +349,8 @@ def as_now(recorded):
         for was, now in BRIEFING_RULES:
             assert was in recorded
             recorded = recorded.replace(was, now)
+    for was, now in MODE_RULES:
+        recorded = recorded.replace(was, now)
     if recorded.startswith("You convert research questions"):
         for was, now in READING_RULES:
             assert was in recorded
