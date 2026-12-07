@@ -1560,3 +1560,15 @@ the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follow
   November). /methodology says so in a sentence. The implementer's choices: Ambassador, Dame and Mme among the
   honorifics, as the UN's records use them; years left out of tallies; and holding back when there is no previous
   version too, so a topic's page then stays as it was.
+
+### The General Debate's texts (the plan's batch 4)
+
+- **Stray paragraph numbers** (the implementer's, from the audit's A-17). Tuvalu's 81st-session statement read
+  "…delegates.\n\n1.\n\n2.\n\nIt is an honour…": its PDF set the paragraph numbers apart from their text. In every
+  delegation's text (not the AI transcripts), a paragraph that is only paragraph numbers ("1.", "1. 2. 3. 4.", "(5)")
+  is dropped, and where a text has one, the numbers that start its paragraphs go too, since they are the PDF's layout;
+  a list the delegation numbered itself, with no number set apart, keeps its numbers. Runs of spaces a justified PDF
+  leaves inside a line are written as one (`without_stray_numbers` in `wcs/sources/gadebate.py`). The cleaner's
+  version is 4, so cached PDFs are read again, and every delegation's text already held, this server's own and the
+  ones imported from `data_static/gd_website/`, is cleaned at the next `wcs update` and stored again. The committed
+  files in `data_static/gd_website/` are left as they were read.

@@ -39,7 +39,7 @@ log = logging.getLogger(__name__)
 SITE = "https://gadebate.un.org"
 BROWSER_USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 "
                       "Safari/537.36")
-CLEANER_VERSION = 3         # raise when clean_statement or clean_transcript change: cached files are cleaned again
+CLEANER_VERSION = 4         # raise when clean_statement or clean_transcript change: cached files are cleaned again
 PAUSE = 2.0                 # seconds between requests
 SITEMAP_EVERY_HOURS = 20    # the sitemap (about 5 MB) is read at most this often
 RETRY_NO_TEXT_DAYS = 30     # a page without an English text or transcript yet is looked at again for this long
@@ -143,6 +143,26 @@ def parse_page(page: str, url: str) -> dict[str, Any]:
     }
 
 
+# a paragraph that is nothing but paragraph numbers, left by a delegation's PDF where the numbers were set apart from
+# their text ("1.", "1. 2. 3. 4.", "(2)"): the numbers mean nothing on their own (decision 55)
+STRAY_NUMBERS = re.compile(r"(?:\(?\d{1,3}[.)]\s*)+")
+
+
+LEADING_NUMBER = re.compile(r"^\(?\d{1,3}[.)]\s+(?=\S)")
+
+
+def without_stray_numbers(text: str) -> str:
+    """A delegation's text without paragraphs that are only paragraph numbers, and with the runs of spaces a justified
+    PDF leaves inside a line ("Tuvalu  extends  its") written as one. Where some numbers were set apart from their
+    text like that, the PDF's paragraph numbers are layout, not words, so a number starting a paragraph goes too
+    ("3. President Rahman" becomes "President Rahman"); in a text with none set apart, a number starting a paragraph
+    is the delegation's own numbering of a list, and stays. Safe to run on a text more than once."""
+    paras = [re.sub(r"[ \t]{2,}", " ", p) for p in text.split("\n\n")]
+    if not any(STRAY_NUMBERS.fullmatch(p.strip()) for p in paras):
+        return "\n\n".join(paras)
+    return "\n\n".join(LEADING_NUMBER.sub("", p) for p in paras if not STRAY_NUMBERS.fullmatch(p.strip()))
+
+
 def clean_statement(text: str) -> str:
     """A delegation's PDF as text: the cover page (letterhead, title, "Check against delivery") and page numbers
     dropped."""
@@ -162,7 +182,7 @@ def clean_statement(text: str) -> str:
     closings = list(CLOSING.finditer(body))
     if closings and len(body[closings[-1].end():].split()) <= MAX_TAIL_WORDS:
         body = body[:closings[-1].end()]
-    return normalise_text(body)
+    return without_stray_numbers(normalise_text(body))
 
 
 def clean_transcript(text: str) -> str:
@@ -291,7 +311,8 @@ def text_from_cache(settings: Settings, info: dict[str, Any]) -> tuple[str, str]
 
 def reclean(settings: Settings, countries: Countries, state: dict[str, Any],
             by_session: dict[int, dict[str, dict[str, Any]]]) -> set[int]:
-    """Records cleaned by an older CLEANER_VERSION, made again from the cached files (no downloads)."""
+    """Records cleaned by an older CLEANER_VERSION, made again from the cached files (no downloads), and every
+    delegation's text held cleaned of stray paragraph numbers (``without_stray_numbers``)."""
     changed: set[int] = set()
     for url, seen in state["pages"].items():
         info = seen.get("info")
@@ -309,6 +330,15 @@ def reclean(settings: Settings, countries: Countries, state: dict[str, Any],
         if rec is None:
             seen["lastmod"] = None  # the cache is not enough (a transcript never fetched): fetch it on the next run
         changed.add(info["session"])
+    # every delegation's text held, whoever read it (this server, or the files read elsewhere and imported), without
+    # stray paragraph numbers: the texts imported before decision 55 had them
+    for session, records in by_session.items():
+        for r in records.values():
+            if r.get("text_source") == "delegation" and r.get("text"):
+                text = without_stray_numbers(r["text"])
+                if text != r["text"]:
+                    r["text"] = text
+                    changed.add(session)
     for s in changed:
         save_records(settings, s, by_session[s].values())
     return changed
@@ -471,6 +501,8 @@ def import_records(settings: Settings, sources: list[str], hold_website: bool = 
         session = sessions.pop()
         for r in rows:
             r["date"] = date.fromisoformat(str(r["date"])[:10])
+            if r.get("text_source") == "delegation":
+                r["text"] = without_stray_numbers(r["text"])
         mine = {r["record_id"]: r for r in load_records(settings, session)}
         merged = {r["record_id"]: r for r in rows} | mine     # what this server read itself wins
         save_records(settings, session, merged.values())
