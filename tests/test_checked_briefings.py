@@ -88,7 +88,7 @@ def test_new_cached_and_saved_briefings_are_all_shown_through_the_display_rule(i
         {"text": " in 2024", "sources": [1], "cited": [], "status": "cited", "loaded": [], "misquotes": []},
         {"text": ".", "sources": [], "cited": [], "status": "connective", "loaded": [], "misquotes": []}],
         "markdown": "", "no_records": False, "citations_total": 1, "citations_invalid": 0, "grounded_ratio": 0.5,
-        "unsupported_segments": 1, "loaded_words": 0, "quotes_total": 1, "quotes_unverified": 0, "rules": 2}
+        "unsupported_segments": 1, "loaded_words": 0, "quotes_total": 1, "quotes_unverified": 0, "rules": 3}
     monkeypatch.setattr(pipeline, "checked", lambda blocks, sources: json.loads(json.dumps(answer)))
     api, _ = make(indexed, FakeClient())
     first = final_of(events(api.post("/api/ask", json=QUESTION)))

@@ -21,7 +21,7 @@ permissions:
 jobs:
   # uv sync --frozen, ruff, pytest, with the family's Python and uv
   python:
-    uses: rj-mitchell/wts-core/.github/workflows/python.yml@v0.4.0
+    uses: rj-mitchell/wts-core/.github/workflows/python.yml@v0.4.1
     with:
       lint-paths: "src tests scripts"
 
@@ -29,9 +29,9 @@ jobs:
   # family kit"). Raise it in the same change as a new sync. The same sync writes the privacy notice's shared
   # blocks into web/partials/privacy/; tests/test_privacy_blocks.py holds that folder to this version and its hash.
   kit:
-    uses: rj-mitchell/wts-core/.github/workflows/kit.yml@v0.4.0
+    uses: rj-mitchell/wts-core/.github/workflows/kit.yml@v0.4.1
     with:
-      version: "2.10.0"
+      version: "2.11.0"
       site: countries
       path: web/site/family
 
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: rj-mitchell/wts-core/.github/actions/setup@v0.4.0
+      - uses: rj-mitchell/wts-core/.github/actions/setup@v0.4.1
         with:
           node: "22"
       - name: Install the site
@@ -96,7 +96,7 @@ jobs:
 
   # The image the server runs: built as update.sh builds it, and its command line started once
   docker:
-    uses: rj-mitchell/wts-core/.github/workflows/docker.yml@v0.4.0
+    uses: rj-mitchell/wts-core/.github/workflows/docker.yml@v0.4.1
     with:
       tag: wherecountriesstand:ci
       run: wcs --help
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: rj-mitchell/wts-core/.github/actions/setup@v0.4.0
+      - uses: rj-mitchell/wts-core/.github/actions/setup@v0.4.1
       - name: Install
         run: uv sync --frozen
       - name: Start the site with no data but a small made-up votes file and topic briefing
@@ -131,7 +131,7 @@ jobs:
           curl -fsS http://localhost:8000/status | grep -q "/api/status"
           curl -fsS http://localhost:8000/api/status | grep -q '"briefings"'
       - name: Accessibility check (axe, WCAG 2.2 AA, light and dark, desktop and phone)
-        uses: rj-mitchell/wts-core/.github/actions/a11y@v0.4.0
+        uses: rj-mitchell/wts-core/.github/actions/a11y@v0.4.1
         with:
           url: http://localhost:8000
       - name: Show the site's log if anything failed

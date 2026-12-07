@@ -160,7 +160,7 @@ def test_the_checks_report_what_they_reported():
     from wcs.rag.checks import checked
     from wcs.rag.sources import Source
 
-    assert RULES_VERSION == 2
+    assert RULES_VERSION == 3  # 3 since wts-core 0.4.1: an initial's full stop ends no sentence
     sources = [Source(**s) for s in shared.SOURCES]
     before = by_name(shared.read("checks.json")["written"])
     assert before.keys() == {case["name"] for case in shared.CHECK_CASES} >= RULES_2_CLAIMS.keys()
