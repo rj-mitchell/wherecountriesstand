@@ -827,8 +827,7 @@ class CountryPages:
         # the note on China's seat is about the list of latest votes, so it goes with that, not between the line
         # that introduces the counts and the counts (the UX audit of December 2026)
         # the full list, under the country's name, straight after the heading (N1 of the plan of 8 December 2026)
-        record = (f'<p class="record-more"><a href="{x.votes_path}">{e(voting_record(x.name))}</a>: every recorded '
-                  "vote, by session.</p>")
+        record = f'<p class="record-more record-more--top"><a href="{x.votes_path}">{e(voting_record(x.name))}</a></p>'
         return (head + record + intro + self._counts_table(cast, start, end)
                 + f'<h3 id="latest-votes">{e(its_latest(len(latest), which))}</h3>'
                 + (f"<p>{e(period.main_note)}</p>" if period else "")

@@ -1194,7 +1194,9 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
 
     @app.api_route(VOTES_INDEX, methods=["GET", "HEAD"], include_in_schema=False)
     def votes_index(request: Request):
-        return html_page(votes.index().replace(SITE_MARK, site_url(settings, request)))
+        # a search of every vote's title (``q``, from the plain form at the top of the index; the plan of
+        # 8 December 2026, N2)
+        return html_page(votes.index(request.query_params.get("q", "")).replace(SITE_MARK, site_url(settings, request)))
 
     def votes_index_moved(request: Request) -> RedirectResponse:
         return votes_moved(request, VOTES_INDEX)

@@ -154,6 +154,9 @@ into `web/partials/record-page.html`, which carries the same head, header and fo
 - The totals are a small table. Every Member State is listed under how it voted, in columns about 10rem wide (two
   on a phone, four on a computer), each name on its own hairline. Nothing is coloured by how a country voted.
 - Statements beside a vote use the same dashed box as beside a briefing, after the table.
+- The index has a search of every vote's title and symbol straight after its opening line ("Find a vote by its title"): the
+  kit's label, hint, field and button in a plain GET form to `/votes`, with no script. The votes found take the
+  latest votes' place, under "Votes found for “…”", with a line saying how many and a link back to the latest votes.
 - Lists of votes give the vote's heading as the link and its date and result under it in muted text; the sessions
   are listed in columns, each with its number of votes and its dates.
 - "Votes" in the menu (the owner, 4 December 2026) leads to this index. Under its heading, and under the Security

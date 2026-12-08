@@ -209,9 +209,9 @@ def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
                                    "General Assembly voting record | Where Countries Stand")
     assert ("<h1>How the United Kingdom of Great Britain and Northern Ireland has voted at the UN: General Assembly "
             "voting record</h1>") in full.text
-    assert ('id="votes">Recorded votes in the General Assembly</h2><p class="record-more"><a '
-            'href="/countries/gbr/votes">The United Kingdom of Great Britain and Northern Ireland’s voting record</a>: '
-            "every recorded vote, by session.</p>") in section
+    assert ('id="votes">Recorded votes in the General Assembly</h2><p class="record-more record-more--top"><a '
+            'href="/countries/gbr/votes">The United Kingdom of Great Britain and Northern Ireland’s voting record</a>'
+            "</p>") in section
     # under its decade, each session in a disclosure, the newest three open (here there are only two: nothing is
     # folded, so there is no list of sessions at the top)
     assert ('<h2 id="decade-2020s">2020s</h2><details class="vote-group" id="session-79" open><summary>79th session, '

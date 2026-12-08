@@ -40,6 +40,8 @@ if (!sessionPage || !votePage) {
   process.exit(1);
 }
 pages.push(sessionPage, votePage);
+// A search of the votes’ titles (decision 56), with votes found (CI’s sample votes) and with none
+pages.push("/votes?q=sample+resolution", "/votes?q=zzzz");
 // An Assembly vote with explanations of vote (decision 31): CI's sample gives the first of its two votes two.
 const explainedVote = votesIndex.includes('href="/votes/a-res-80-901"') ? "/votes/a-res-80-901" : null;
 if (explainedVote && explainedVote !== votePage) pages.push(explainedVote);

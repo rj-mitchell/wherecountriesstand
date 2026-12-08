@@ -1624,8 +1624,8 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   (`/countries/<code>/votes`) is titled and headed "How {name} has voted at the UN: General Assembly voting record"
   ("… voted at the UN …" for a former Member State), where it was "{name}: recorded votes in the General Assembly".
   Its address is unchanged. On the country's page, straight after the heading "Recorded votes in the General
-  Assembly", a line links to it as "{name}’s voting record: every recorded vote, by session.", and the link after
-  the latest votes stays. Decision 29 stands: votes are counted and listed, never compared. The implementer's
+  Assembly", a line links to it as "{name}’s voting record", and the link after the latest votes ("Every recorded
+  vote of {name}, by session") stays. Decision 29 stands: votes are counted and listed, never compared. The implementer's
   choices: the name as the UN writes it in a sentence ("The United Kingdom of Great Britain and Northern Ireland’s
   voting record"); a name ending in "s" takes an apostrophe alone ("The Philippines’ voting record"); and a name the
   UN writes with a part in brackets takes no possessive ("Voting record of Iran (Islamic Republic of)"), since "Iran
@@ -1637,3 +1637,14 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   included, though the site elsewhere writes "Member States". The implementer's choice: under the result, before the
   facts, in the body text; and on a recorded decision's page too, as the plan asks for every vote page, though the
   line speaks of resolutions.
+- **Find a vote by its title** (N2; the owner's plan, 8 December 2026). `/votes` has a search box, "Find a vote by
+  its title", that searches the titles of every recorded vote of the General Assembly. It is a plain GET form to
+  `/votes` (`?q=`), so it works with no script, as the rest of the vote pages do (decision 26). The implementer's
+  choices: a vote is found when every word typed is in its title or its symbol, in any case and with or without
+  accents; a word of letters may be the start of a word there ("palestin" finds "Palestinian"), and a number must be
+  a whole word ("79" finds A/RES/79/123, not a vote of 1979). The votes found take the place of the latest votes,
+  newest first, at most 200 (the line above them says how many there are and asks for another word when there are
+  more); the sessions stay below. A search's page has `/votes` as its canonical address and is kept out of search
+  engines (`noindex`), as decision 29 keeps query strings from giving one page many addresses; its title starts with
+  the words searched for. Decision 29's reason for a country's own list of votes, rather than a filter on `/votes`,
+  stands: this searches titles, not countries. Security Council votes are not searched; their index lists every year.
