@@ -389,7 +389,7 @@ def test_votes_with_the_same_title_allow_for_misspellings_but_not_other_words_or
                           title_words("Oil embargo against South Africa"))
 
 
-def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site, indexed):
+def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site, indexed):  # noqa: F811
     rows = pq.read_table(votes_path(indexed.parquet_dir)).to_pylist()
     title = "Peaceful settlement of the question of Palestine : resolution / adopted by the General Assembly"
     rows += vote("4080001", "A/RES/78/85", date(2023, 12, 5), title, {"GBR": "Y", "USA": "N", "KEN": "Y"},
