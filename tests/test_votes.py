@@ -66,6 +66,9 @@ def test_a_vote_has_a_page_of_its_own(site):
     assert "on 2 March 2022, at its 11th emergency special session: adopted by 3 votes to 2, with 2 abstentions." \
            in page and "1 Member State did not vote." in page
     assert '<a href="/votes/session-es-11">11th emergency special session</a>' in page
+    # what such a vote does, under the result, in the owner's words (answer 13 of the plan of 8 December 2026)
+    assert ("1 Member State did not vote.</p><p class=\"vote-binding\">General Assembly resolutions are "
+            "recommendations. They don’t bind member states, except on the UN’s own budget and workings.</p>") in page
     # the UN's record of it: the resolution and the meeting through undocs.org, and the Digital Library's record
     for link in ('href="https://undocs.org/en/A/RES/ES-11/1"', 'href="https://undocs.org/en/A/ES-11/PV.5"',
                  'href="https://undocs.org/en/A/ES-11/L.1"', 'href="https://undocs.org/en/A/ES-11/L.1/Add.1"', f'href="https://digitallibrary.un.org/record/{UKRAINE}"'):

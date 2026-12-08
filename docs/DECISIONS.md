@@ -1630,3 +1630,10 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   voting record"); a name ending in "s" takes an apostrophe alone ("The Philippines’ voting record"); and a name the
   UN writes with a part in brackets takes no possessive ("Voting record of Iran (Islamic Republic of)"), since "Iran
   (Islamic Republic of)’s" reads badly.
+- **What a General Assembly vote does** (N3a; answer 13, the owner, 8 December 2026). Every General Assembly vote's
+  page has one fixed line straight after its result: "General Assembly resolutions are recommendations. They don’t
+  bind member states, except on the UN’s own budget and workings." (`BINDING` in `wcs/api/votes.py`). A screenshot
+  of how a country voted then carries what the vote meant. The words are the owner's, "member states" in lower case
+  included, though the site elsewhere writes "Member States". The implementer's choice: under the result, before the
+  facts, in the body text; and on a recorded decision's page too, as the plan asks for every vote page, though the
+  line speaks of resolutions.

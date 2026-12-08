@@ -81,6 +81,12 @@ THE_STARTS = ("Central African Republic", "Democratic People", "Democratic Repub
               "Union of", "United ")
 
 
+# What a General Assembly vote does, on every vote page under its result, so that a screenshot of how a country voted
+# carries it: the owner's words (answer 13 of the plan of 8 December 2026; decision 56)
+BINDING = ("General Assembly resolutions are recommendations. They don’t bind member states, except on the UN’s own "
+           "budget and workings.")
+
+
 def in_a_sentence(name: str) -> str:
     """The name as the UN writes it inside a sentence: "the Russian Federation", "Italy"."""
     return f"the {name}" if name in THE or name.startswith(THE_STARTS) else name
@@ -589,6 +595,7 @@ class VotePages:
                  f"<h1>{e(v.heading)}</h1>",
                  f'<p class="wts-lede">A recorded vote of the General Assembly on {e(long_date(v.on))}, at its '
                  f"{e(v.session.label)}: {e(result_words(counts))}. {e(not_voting_words(counts))}</p>",
+                 f'<p class="vote-binding">{BINDING}</p>',
                  '<div class="vote-layout"><div class="vote-main">',
                  '<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{val}</dd></div>"
                                                            for k, val in facts) + "</dl>",
