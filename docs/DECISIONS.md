@@ -1818,12 +1818,16 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   "Vote, non-recorded", all of these before 1994), date, title, draft, meeting record, agenda item and, for a recorded
   vote, its totals. Its terms are the voting data's: "Copyright, United Nations; Non commercial use, with attribution"
   (the record's note 546, and its own description file). Its decisions are not in it: only resolutions. Reading it is
-  two requests (the record's MARC export, then the file), as for the voting data, so nothing waits on the reply to
-  the November letter (`outreach/2026-11/un-library.txt`), though that letter, already sent, does not list this file.
+  two requests (the record's MARC export, then the file), as for the voting data, so nothing waits on a reply from
+  the Library. The November letter to it (`outreach/2026-11/un-library.txt`) was never sent (the owner, 8 December
+  2026; this entry first said it had been): a letter of December replaces it, asking what it asked and naming this
+  file too, kept in the charity's repository (`outreach/2026-12/un-library.txt`) and to be sent after this batch is
+  deployed.
 - **Read in like the voting data** (the implementer's). `wcs.sources.outcomes` finds the current CSV from the
   record's MARC export, downloads it once and again only when a new version is published, and converts it to
   `data/parquet/outcomes.parquet`; `wcs update` does this after the voting data, and `wcs fetch-outcomes` by hand. The
-  requests for both files now name the program, as the letter says every request does (they had sent httpx's own).
+  requests for both files now name the program, as the letter says every request does (they had sent httpx's own;
+  the December letter says so).
 - **A page for each resolution adopted without a vote** (the owner's plan: the record should not look thinner than it
   is). At `/votes/<symbol>`, as a recorded vote's page is (decision 46), so `/votes/A/RES/80/310` and the UN Digital
   Library's number lead to it: its symbol and title, date, session, meeting record, draft, agenda item and "Result:
@@ -1855,7 +1859,9 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   search, a page at a time, which is the crawling of a library's catalogue that N4's rule rules out. The collection
   states no terms of its own, and OHCHR's terms of use page refused an automated request, so the plan's
   "non-commercial licence" could not be confirmed. N5 waits for a bulk file or the OHCHR Library's permission and
-  terms; a letter like the November one to the Dag Hammarskjöld Library would ask for both.
+  terms; a letter like the one to the Dag Hammarskjöld Library would ask for both. One was written on 8 December
+  2026, kept in the charity's repository (`outreach/2026-12/ohchr-library.txt`): OHCHR gives no address for its
+  Library, so it goes to OHCHR's general inquiries address, asking that it be passed on (the owner, 8 December 2026).
 
 ### wts-core 0.4.2
 
