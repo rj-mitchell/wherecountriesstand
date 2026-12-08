@@ -180,6 +180,10 @@ def record_source(n: int, r: dict[str, Any], group_by: str = "region", excerpt_w
         notes.append("text recognised from a scanned record and may contain errors")
     if r.get("text_source") in TEXT_SOURCE_NOTES:
         notes.append(TEXT_SOURCE_NOTES[r["text_source"]])
+    # an explanation of vote the record ties to a vote (decision 31), said so in its title (decision 57)
+    explained = [x for x in (r.get("explains") or "").split("|") if x]
+    if r.get("eov") in ("before", "after") and explained:
+        notes.append(f"an explanation of vote, {r['eov']} the vote on {' and '.join(explained)}")
     # a record stored before ligatures were written as letters is sent, checked and shown with them as letters too
     r = {**r, "text": untie(r["text"]), "excerpt": untie(r["excerpt"]) if r.get("excerpt") else r.get("excerpt")}
     blocks = blocks_for(r["text"])

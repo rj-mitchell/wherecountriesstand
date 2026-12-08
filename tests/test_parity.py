@@ -348,6 +348,18 @@ MODE_RULES += [
      f"never '**Israel - rejecting criticism**'; {_OBJECT}), one sentence"),
     ("opposed or divided, with a characterisation", f"opposed or divided ({_OBJECT}), with a characterisation"),
 ]
+# version 7 (8 December 2026, decision 57; the charity's research plan, N8): each side's explanations of vote in its own
+# words
+BRIEFING_RULES += [
+    ("""  a resolution is not a vote on every part of it, and the records do not say why a country voted as it did unless a
+  speech supplied says so.
+""", """  a resolution is not a vote on every part of it, and the records do not say why a country voted as it did unless a
+  speech supplied says so.
+- A statement whose title says it is "an explanation of vote" gives the speaking country's own reasons for its vote
+  on that resolution. Give each side's reasons in its own words, cited, in the same way for every side, and never
+  present one country's explanation as the reason of the others that voted the same way.
+"""),
+]
 READING_RULES = [  # (as the instructions for reading a question were, as they are)
     ("""If the topic is not one the UN would discuss, keep just the question's words:
   "No records found" is then the right answer.""", """If the topic is not one the UN would discuss, keep just the question's words

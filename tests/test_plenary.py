@@ -319,3 +319,41 @@ def test_a_record_whose_text_layer_is_glyph_numbers_is_no_text_not_a_failure():
 
     assert glyphs_only([line("(cid:1)(cid:2)(cid:3)")] * 30 + [line("A/ES-10/PV.15")])
     assert not glyphs_only([line("The President: I give the floor to the representative of Egypt.")] * 30)
+
+
+# The explanations of a vote a question is about, from each side (decision 57; the overnight audit's CTY-04)
+
+def test_the_explanations_of_a_vote_are_taken_from_each_side(site, indexed):  # noqa: F811
+    from wts_core.adapters.hashing import HashingEmbedder
+
+    eng = Engine(indexed, embedder=HashingEmbedder(64), today=date(2026, 11, 22))
+    sides = {"Y": ["GBR", "FRA", "KEN", "TUN", "RWA", "SLE"], "N": ["RUS", "BLR", "SYR"], "A": ["CHN", "IND", "ARE"]}
+    got = eng.vote_explanations("A/RES/ES-11/1", date(2022, 3, 2), sides)
+    # two at most from each way of voting, in the record's order: before the vote, then after
+    assert [(r["country_code"], r["eov"]) for r in got] == [("TUN", "after"), ("RWA", "after"), ("RUS", "before"),
+                                                           ("SYR", "before"), ("CHN", "after"), ("ARE", "after")]
+    assert all(r["explains"] == "A/RES/ES-11/1" and r["source"] == "ga" for r in got)
+    assert eng.vote_explanations("A/RES/ES-11/1", date(2022, 3, 2), {"N": ["BLR"]}) == []  # it gave none
+    assert eng.vote_explanations("A/RES/79/81", date(2022, 3, 2), sides) == []            # another vote
+
+
+def test_a_question_about_a_vote_hears_those_that_voted_against_it(site, indexed):  # noqa: F811
+    from wts_core.adapters.hashing import HashingEmbedder
+
+    from wcs.rag.pipeline import AskRequest, Pipeline
+
+    today = date(2026, 11, 22)
+    p = Pipeline(indexed, Engine(indexed, embedder=HashingEmbedder(64), today=today), today=today)
+    req = AskRequest(question="Why did countries vote against A/RES/ES-11/1?")
+    plan = parse_offline(req.question, p.engine.countries, today)
+    result, votes, sources = p.find(plan, req)
+    explained = [s for s in sources if "an explanation of vote" in s.title]
+    # the test's voting data has the Russian Federation and Belarus against, China and India abstaining
+    assert [s.meta["country_code"] for s in explained] == ["RUS", "CHN", "IND"]
+    assert "an explanation of vote, before the vote on A/RES/ES-11/1" in explained[0].title
+    assert len(result.records) <= 24 and votes[0]["resolution"] == "A/RES/ES-11/1"
+    # a question that chooses its speakers hears only them
+    req = AskRequest(question="Why did China abstain on A/RES/ES-11/1?")
+    plan = parse_offline(req.question, p.engine.countries, today)
+    _, _, sources = p.find(plan, req)
+    assert {s.meta["country_code"] for s in sources if "an explanation of vote" in s.title} <= {"CHN"}

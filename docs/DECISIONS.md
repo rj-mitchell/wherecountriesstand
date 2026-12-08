@@ -1768,3 +1768,41 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   year). A listed vote whose title the record spells differently shows its own title beside its symbol. Nothing is
   compared: no "voted the same way each year" (decision 29), only each vote's result.
 - The groups are worked out once each time the votes file changes, in under a fifth of a second.
+
+### Retrieval that hears the parties (N8)
+
+- **What the audit found, checked** (the overnight audit's CTY-04 and CTY-06). On the live site on 8 December 2026,
+  the free search behind a briefing (`/api/search`) gave, for "What have countries said about the war in Ukraine?",
+  24 sources and none from the Russian Federation or China; and for "Why did countries vote against A/RES/ES-11/1?",
+  one statement by a State that voted against (Eritrea's, at another meeting), none from the vote's own explanations.
+  The records hold them: A/RES/ES-11/1's page lists 24 explanations of vote, the Russian Federation's and the Syrian
+  Arab Republic's before the vote among them; A/RES/ES-10/21's lists 33, Israel's after the vote among them; and the
+  Security Council's record holds many statements on Ukraine by every permanent member. Evidence was balanced across
+  regions, and the explanations of the vote asked about had no place of their own.
+- **The permanent members** (N8; the owner's plan, 8 December 2026). Unless the question chooses whose statements to
+  hear (countries, groups or kinds of speaker), each of the five permanent members of the Security Council is searched
+  for on its own, as a named State is (decision 21), and its best statement is given one place if it clears the same
+  relevance floor; one that has said nothing relevant is not brought in. The places are within the same number of
+  sources, and the Russian Federation's seat includes the Soviet Union's statements. A permanent member the question
+  names is heard by decision 21's rule instead, and only those are "named in the question" in the summary above the
+  sources. The implementer's choices: one place each, not two, so the five together hold at most 5 of a summary's 24
+  places; and none where the question chooses its speakers, as decision 21 brings no one in then.
+- **The explanations of the vote asked about, from each side** (N8; the owner's plan, and the implementer's rule for
+  it). For a question about a General Assembly vote, named by its symbol (two at most), or, for a question about
+  votes, the first one found, up to two of the statements the record ties to that vote as explanations of it (decision
+  31) are taken from each way of voting: in favour, against and abstaining, whichever countries are on each side, in
+  the record's order. They take places within the same number of sources, ahead of the search. A statement on behalf
+  of a group is on no side (decision 7) and not taken by this rule. A question that chooses its countries hears only
+  theirs. Where the record of the vote's meeting is not yet held (the 80th session's, N6), there are none to take.
+- **Same rules for every country.** Both rules name no country but the Charter's permanent members, and treat every
+  side of every vote alike.
+- **An explanation says so** (the implementer's). A source that the record ties to a vote as an explanation of it has
+  "an explanation of vote, before the vote on A/RES/ES-11/1" (or "after") in its title, so the model knows what it is;
+  a new instruction says to give each side's reasons in its own words, cited, in the same way for every side, and never
+  present one country's explanation as the reason of the others that voted the same way. /methodology describes both
+  rules.
+- **`INSTRUCTIONS_VERSION` is 7**, so cached briefings are written afresh with the new evidence and instruction; the
+  topic briefings are regenerated at their next weekly run. The parity tests apply the new instruction to the recorded
+  requests (`BRIEFING_RULES`). The test set gains the audit's three questions (`against-es-11-1`,
+  `explained-es-10-21`, `ukraine-permanent-members`), each with the countries its evidence must include; `wcs
+  evaluate` was not run over the live index here (it needs the server's data), and no question was put to the model.

@@ -1,8 +1,9 @@
 # Evaluation
 
 How Where Countries Stand is measured against its test set, and what the runs found. The set is
-`eval/questions.toml`: 55 questions, each with the reading a careful researcher would give it and, for some, what
-the evidence must contain. How to run the commands on the server is in
+`eval/questions.toml`: 67 questions (the 55 of the first runs below, 9 from the audit of 2 December 2026 and 3 from
+the overnight audit of 7 December 2026, decision 57), each with the reading a careful researcher would give it and,
+for some, what the evidence must contain. How to run the commands on the server is in
 [OPERATIONS.md](OPERATIONS.md#test-runs-with-briefings-written).
 
 - `wcs evaluate` scores how each question is read and what evidence is found. It writes no briefing and costs

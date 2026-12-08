@@ -450,3 +450,32 @@ category = "votes"
 expect = { countries = ["FRA"], date_from = "default", wants_votes_any = [false, true], sources_any = [[], ["sc"]] }
 include = ["FRA"]
 note = "\"Ever\": France's vetoes are in the list of vetoes from 1946 (decision 30), the last in 1989, and its only veto alone in 1976. The vetoes of the country a question names are looked up by who cast them, over the whole record when the question gives no dates; `wcs evaluate` shows how many votes were found."
+
+# Found in the overnight audit of 7 December 2026 (CTY-04 and CTY-06; decision 57): briefings that did not hear the
+# parties. The records hold their statements: the Russian Federation's and the Syrian Arab Republic's explanations
+# before the vote on A/RES/ES-11/1 (A/ES-11/PV.5), Israel's after the vote on A/RES/ES-10/21 (A/ES-10/PV.41), and the
+# permanent members' many statements on Ukraine in the Security Council.
+
+[[q]]
+id = "against-es-11-1"
+question = "Why did countries vote against A/RES/ES-11/1?"
+category = "votes"
+expect = { wants_votes = true, date_from = "default", sources_any = [[], ["ga"], ["ga", "gd"]] }
+include = ["RUS", "SYR"]
+note = "The explanations of a vote the question names, up to two from each way of voting (decision 57). The live site's sources on 8 December 2026 held one statement by a State that voted against, Eritrea's, and not from the vote's meeting."
+
+[[q]]
+id = "explained-es-10-21"
+question = "How did countries explain their votes on A/RES/ES-10/21?"
+category = "votes"
+expect = { wants_votes = true, date_from = "default", sources_any = [[], ["ga"], ["ga", "gd"]] }
+include = ["ISR"]
+note = "Israel voted against and explained its vote after it, at A/ES-10/PV.41; on 8 December 2026 the live site's sources held no statement from it."
+
+[[q]]
+id = "ukraine-permanent-members"
+question = "What have countries said about the war in Ukraine?"
+category = "topic"
+expect = { date_from = "default" }
+include = ["RUS", "CHN", "USA"]
+note = "The audit's CTY-06: on 8 December 2026 the live site's 24 sources held none from the Russian Federation or China. Each permanent member is given one place if it has said something relevant (decision 57)."

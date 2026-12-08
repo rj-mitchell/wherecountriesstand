@@ -105,7 +105,7 @@ def test_the_harness_is_given_the_sites_own_scores(indexed, monkeypatch):  # noq
                               today=site.today)
     before = {r["id"]: r for r in shared.read("evaluation.json")["results"]}
     cases = site.cases()
-    assert [c.id for c in cases][:55] == list(before) and len(cases) == 64
+    assert [c.id for c in cases][:55] == list(before) and len(cases) == 67
     added = {r.id: r for r in ev.run(indexed, pipeline=site._pipeline, ids={c.id for c in cases[55:]})}
     for case in cases:
         sent = {e["type"]: e for e in site.ask(case, {})}
