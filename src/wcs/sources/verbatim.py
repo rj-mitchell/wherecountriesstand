@@ -30,13 +30,15 @@ from wcs.sources.pdftext import Line, two_column_order
 #    "Leone to the United Nations ...") is kept whole: its lines share a text box
 # 4: lines whose pieces the PDF interleaves are read top to bottom; a hyphen ending a line is kept unless the record
 #    has the word without it; no space inside a word whose letters are set a little apart (wcs.sources.pdftext)
-PARSER_VERSION = 4
+# 5: "The meeting was called order" (a misprint, A/80/PV.3) starts the meeting as "called to order" does
+PARSER_VERSION = 5
 
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
                                       "September", "October", "November", "December"], 1)}
 DATE = re.compile(r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+(\d{1,2})\s+(" +
                   "|".join(MONTHS) + r")\s+(\d{4})")
-START = re.compile(r"^The meeting (?:was called to order|was resumed|was opened|opened|resumed)\b")
+# (A/80/PV.3 prints "The meeting was called order at 10.05 a.m.": without "to", its first page was lost)
+START = re.compile(r"^The meeting (?:was called (?:to )?order|was resumed|was opened|opened|resumed)\b")
 END = re.compile(r"^The meeting (?:rose|was adjourned|was suspended and adjourned)\b")
 LEADER = re.compile(r"\s*(?:\.\s?){3,}\s*")
 # in the members list, two dots can be all that is left before a long name's representative

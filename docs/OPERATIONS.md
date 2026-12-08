@@ -99,9 +99,10 @@ changing how votes are read, having raised `wcs.sources.council.VERSION`.
 
 ## The General Assembly's plenary record
 
-The update keeps the two latest sessions and the emergency special sessions current
-([decision 31](DECISIONS.md#31-the-rest-of-the-general-assemblys-plenary-record-with-explanations-of-vote)). The
-sessions before, from the 49th (1994), and the special sessions are read once by the backfill, which runs beside the
+The update keeps the three latest sessions and the emergency special sessions current, and looks each week for
+the record of every meeting at which the voting data says a recorded vote was taken
+([decisions 31](DECISIONS.md#31-the-rest-of-the-general-assemblys-plenary-record-with-explanations-of-vote) and
+[57](DECISIONS.md#57-after-the-research-plan-of-8-december-2026-batch-2)). The sessions before, from the 49th (1994), and the special sessions are read once by the backfill, which runs beside the
 live site and the update for several hours:
 
 ```bash

@@ -354,7 +354,9 @@ def check(meeting: Meeting, records: list[dict[str, Any]], meta: dict[str, Any] 
 # The rest of the plenary record (decision 31): every statement at a plenary meeting that is not the General Debate's,
 # stored as source "ga", with explanations of vote linked to the recorded votes they explain.
 
-PLENARY_VERSION = 1   # of how plenary statements and explanations of vote are read: a higher one reads them again
+# of how plenary statements and explanations of vote are read: a higher one reads them again. 2: a decision taken by
+# a recorded vote is linked as "A/DEC/80/506", not "A/RES/80/506"; "adopted by 145 to 5" is a vote's result (N6)
+PLENARY_VERSION = 2
 PLENARY = re.compile(r"^A/(?:(?P<session>\d+)|ES-(?P<es>\d+)|S-(?P<special>\d+))/PV\.(?P<n>\d+)$")
 
 # The President's words before explanations of vote (and of position, given on a decision taken without a vote)
@@ -393,9 +395,10 @@ def plenary_label(symbol: str) -> str:
     return f"{found[0]}, {_ordinal(int(m['n']))} plenary meeting"
 
 
-def resolution_symbol(named: str) -> str:
-    """"79/81" or "ES-11/1" as a resolution's symbol: "A/RES/79/81"."""
-    return "A/RES/" + re.sub(r"\s+", "", named)
+def adopted_symbol(v: Any) -> str:
+    """What a vote adopted, by its symbol: "A/RES/79/81", or "A/DEC/80/506" for a decision taken by a recorded vote,
+    as the voting data and the vote pages name it."""
+    return ("A/DEC/" if v.decision else "A/RES/") + re.sub(r"\s+", "", v.resolution)
 
 
 @dataclass
@@ -493,13 +496,13 @@ def explanations(meeting: Meeting, votes: list[Any] | None = None) -> dict[int, 
         else:
             candidates = []
         text = " ".join(sp.text.split())
-        named_res = {resolution_symbol(x) for x in NAMED_RESOLUTION.findall(text) if "/" in x}
+        # "resolution 80/1" or "decision 80/506": the number is what is matched, as a speech may call either one
+        named_res = {re.sub(r"\s+", "", x) for x in NAMED_RESOLUTION.findall(text) if "/" in x}
         named_drafts = set(NAMED_DRAFT.findall(text))
-        named = [v for v in same_item if (v.resolution and resolution_symbol(v.resolution) in named_res) or
+        named = [v for v in same_item if (v.resolution and re.sub(r"\s+", "", v.resolution) in named_res) or
                  any(d in named_drafts for d in v.drafts)]
         chosen = named or (candidates if len(candidates) == 1 else [])
-        keys = [resolution_symbol(v.resolution) if v.resolution else v.drafts[0] for v in chosen
-                if v.resolution or v.drafts]
+        keys = [adopted_symbol(v) if v.resolution else v.drafts[0] for v in chosen if v.resolution or v.drafts]
         if when == "position" and chosen:
             # "in explanation of position" on a draft that was then put to a recorded vote: an explanation of vote,
             # before or after it as the record has it
@@ -562,11 +565,12 @@ def plenary_records_for(meeting: Meeting, meta: dict[str, Any], countries: Count
 
 
 def eov_counts(records: list[dict[str, Any]]) -> dict[str, int]:
-    """How many explanations of vote were linked to a resolution adopted by recorded vote (whose page shows them), how
-    many only to a draft or amendment voted on (not in the voting data, so on no page), how many could not be placed
-    with certainty, and how many explanations of position (on decisions taken without a vote) there were."""
+    """How many explanations of vote were linked to a resolution or decision adopted by recorded vote (whose page shows
+    them), how many only to a draft or amendment voted on (not in the voting data, so on no page), how many could not
+    be placed with certainty, and how many explanations of position (on decisions taken without a vote) there were."""
     eov = [r for r in records if r.get("eov") in ("before", "after")]
-    return {"placed": sum(1 for r in eov if "A/RES/" in (r.get("explains") or "")),
-            "drafts_only": sum(1 for r in eov if r.get("explains") and "A/RES/" not in r["explains"]),
+    adopted = re.compile(r"A/(?:RES|DEC)/")
+    return {"placed": sum(1 for r in eov if adopted.search(r.get("explains") or "")),
+            "drafts_only": sum(1 for r in eov if r.get("explains") and not adopted.search(r["explains"])),
             "unplaced": sum(1 for r in eov if not r.get("explains")),
             "positions": sum(1 for r in records if r.get("eov") == "position")}

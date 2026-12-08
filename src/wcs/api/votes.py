@@ -718,7 +718,7 @@ class VotePages:
         vote beside it: its members may have voted differently (decision 7)."""
         found = self.explanations(v)
         if not found:
-            return ""
+            return self._no_record_note(v)
         voted = {code: how for how, names in (members or {}).items() for _, code in names if code}
         items = []
         for i, x in enumerate(found, 1):
@@ -749,6 +749,35 @@ class VotePages:
                 "spoke for itself voted. A statement made on behalf of a group is the group’s. Only explanations the record ties to this vote are listed: those that name it "
                 "or its draft, or were given in a round of voting on it alone.</p>"
                 f'<ol class="country-statements">{"".join(items)}</ol>')
+
+    def _record_held(self, v: Vote) -> bool | None:
+        """Whether the site holds any statement from the plenary meetings of the vote's day; None where it holds none
+        of the plenary record from that year on (before the 49th session, or a site with none of it loaded)."""
+        folder = self.path.parent / "records" / "ga"
+        held = sorted(int(p.stem) for p in folder.glob("*.parquet") if p.stem.isdigit()) if folder.exists() else []
+        if not held or v.on.year < held[0]:
+            return None
+        path = folder / f"{v.on.year}.parquet"
+        if not path.exists():
+            return False
+        n = self._con.execute(
+            f"SELECT count(*) FROM read_parquet('{str(path).replace(chr(39), chr(39) * 2)}', union_by_name=true) "
+            "WHERE date = ?", [v.on]).fetchone()[0]
+        return bool(n)
+
+    def _no_record_note(self, v: Vote) -> str:
+        """Where the record of the vote's meeting is not in the site's data, so no explanation can be listed: a line
+        that says so, rather than a page that looks as if nobody explained their vote (decision 57). Since 2025 the
+        UN has issued many of the Assembly's meeting records long after the meeting (the 80th session's from its 38th
+        meeting on were not issued by December 2026)."""
+        if self._record_held(v) is not False:
+            return ""
+        meeting = f", {e(v.meeting)}," if v.meeting else ""
+        late = (" The UN has issued many of the General Assembly’s meeting records since 2025 long after the meeting; "
+                "this site reads each one in once it is issued." if v.on.year >= 2025 else "")
+        return ('<h2 id="explanations">Explanations of vote</h2>'
+                f'<p class="vote-no-record">The record of the meeting{meeting} is not yet in this site’s data, so '
+                f"what delegations said in explanation of this vote can’t be listed here yet.{late}</p>")
 
     def hidden_page(self, slug: str, note: str) -> str | None:
         """What stands in place of a vote's page while a concern about it is decided (the impartiality policy,

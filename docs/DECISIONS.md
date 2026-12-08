@@ -1712,3 +1712,38 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   The reason names no one who reported it. Withdrawing drops the cached copies, and the new instructions (version 6)
   would in any case write the question afresh. The spelling change was made by the shared British-spelling check,
   which wts-core 0.4.2 is to fix; until this site installs it, a quotation can still be changed so.
+
+## 57. After the research plan of 8 December 2026: batch 2
+
+The research plan's batch 2 (the charity's `plans/2026-12-08-research-plan.md`, items N4 to N8), for the week after
+the first. As in decision 56, "the owner's plan" marks what the plan itself says; the rest is the implementer's.
+
+### Explanations of vote for the 80th session (N6)
+
+- **Why none showed.** None of the 80th session's 193 vote pages listed an explanation of vote. Mostly, the records
+  are not there to read: on 8 December 2026 the UN had issued 19 of the session's plenary records, none found after its
+  meetings of 12 November 2025, and the meetings at which all but two of its recorded votes were taken had no record in
+  the Digital Library or on the document system (docs/DATA.md). The UN's Controller wrote on 24 February 2025 that
+  under the liquidity crisis the issuance of the General Assembly's and the Security Council's verbatim records "will
+  incur significant delays" (DMSPC-2025-00477). The UN's automatic transcripts (transcripts.un.org) say they are "not
+  official records", so the site does not use them (decision 4: the UN's own records).
+- **The two votes whose records were issued** showed none either, for three faults in reading them, now mended: the
+  vote at A/80/PV.2 is a decision taken by a recorded vote, "(decision 80/506)", and its explanations were linked to
+  "A/RES/80/506" where its page is A/DEC/80/506's (a fault for every decision so taken, in any session); A/80/PV.3
+  announces "adopted by 145 to 5", without "votes", so no vote was found at it; and it prints "The meeting was called
+  order", so its first page, with the United States' explanation before the vote, was lost. A/RES/80/1 now has 4
+  explanations (the United States before the vote; the Russian Federation, Iran and China after) and A/DEC/80/506 16.
+  `PLENARY_VERSION` is 2 and the parser's version 5, so cached records are read again with no download: the update
+  reads the latest sessions again at its next run, and `wcs backfill-plenary` the rest (the owner's step).
+- **Finding late records** (the implementer's). The update now keeps three sessions current, not two, and looks each
+  week for the record of every meeting at which the voting data says a recorded vote was taken, and of the meeting
+  after it (the data sometimes names the one before), whether or not the catalogue lists it, so a record the UN issues
+  late and out of order is found and its explanations linked. The backfill's default last session is three before the
+  one open now.
+- **Saying so on the page** (the implementer's). A vote whose meeting's record is not in the site's data (no plenary
+  statement on its day, in a year the plenary record covers) has, under "Explanations of vote", the line "The record of
+  the meeting, A/80/PV.40, is not yet in this site’s data, so what delegations said in explanation of this vote can’t
+  be listed here yet.", and for a vote since 2025 "The UN has issued many of the General Assembly’s meeting records
+  since 2025 long after the meeting; this site reads each one in once it is issued." A page with no explanations then
+  no longer looks as if no delegation explained its vote. Votes before the plenary record held (before the 49th
+  session) have no such line.

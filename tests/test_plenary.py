@@ -60,6 +60,33 @@ def test_an_emergency_special_session_with_explanations_before_and_after_the_vot
     assert [e.votes for e in found.values() if e.when == "position"] == [[]]
 
 
+def test_the_80th_sessions_records_explanations_are_linked_to_resolutions_and_decisions(settings):
+    """N6 of the research plan of 8 December 2026: none of the 80th session's vote pages showed an explanation of
+    vote. A/80/PV.3 announces "adopted by 145 to 5" without "votes", and prints "The meeting was called order", which
+    lost its first page (the United States' explanation before the vote); A/80/PV.2's vote is a decision, linked as
+    "A/RES/80/506" where the vote's page is A/DEC/80/506's."""
+    m = meeting("a-80-pv-3")
+    found = unga.explanations(m)
+    assert {m.speeches[i].label: (e.when, e.votes) for i, e in found.items()} == {
+        "United States of America": ("before", ["A/RES/80/1"]), "Russian Federation": ("after", ["A/RES/80/1"]),
+        "Islamic Republic of Iran": ("after", ["A/RES/80/1"]), "China": ("after", ["A/RES/80/1"])}
+    m = meeting("a-80-pv-2")
+    found = unga.explanations(m)
+    assert {v for e in found.values() for v in e.votes} == {"A/DEC/80/506"}
+    assert [m.speeches[i].label for i, e in found.items() if e.when == "before"] == ["Israel",
+                                                                                    "United States of America"]
+    assert len([e for e in found.values() if e.when == "after"]) == 14
+    rows = unga.plenary_records_for(m, {}, countries(), settings)
+    assert unga.eov_counts(rows)["placed"] == 16
+
+
+def test_a_record_that_prints_called_order_starts_its_meeting_there():
+    from wcs.sources.verbatim import START
+
+    assert START.match("The meeting was called order at 10.05 a.m.")
+    assert START.match("The meeting was called to order at 3 p.m.")
+
+
 def test_plenary_records_are_labelled_and_the_presidents_words_are_not_statements(settings):
     m = meeting("a-79-pv-46")
     rows = unga.plenary_records_for(m, {}, countries(), settings)
@@ -79,7 +106,7 @@ def test_plenary_records_are_labelled_and_the_presidents_words_are_not_statement
 
 
 def test_the_sessions_the_update_and_the_backfill_look_at():
-    assert live_plenary_sessions(date(2026, 11, 22)) == ["81", "80", "es-10", "es-11"]
+    assert live_plenary_sessions(date(2026, 11, 22)) == ["81", "80", "79", "es-10", "es-11"]
     assert plenary_prefix("es-11") == "A/ES-11/PV." and plenary_prefix("s-27") == "A/S-27/PV."
     assert plenary_prefix("80") == "A/80/PV."
 
@@ -201,6 +228,58 @@ def test_a_vote_page_lists_the_explanations_of_vote(site):
     assert section.count('class="country-statement"') == 4  # Iran before; Germany, Canada and Australia after
     assert "On behalf of the European Union" not in section  # its explanation is of 79/83, which has no page here
     assert "Iran (Islamic Republic of)</a> (voted in favour). Before the vote" in section
+
+
+@pytest.fixture
+def site80(indexed, monkeypatch):  # noqa: F811
+    """Three votes of the 80th session: two at meetings whose records the UN has issued (A/80/PV.2 and PV.3), and
+    one at a meeting whose record it had not issued by December 2026 (A/80/PV.22)."""
+    monkeypatch.setenv("WCS_SITE_URL", BASE)
+    votes_file(indexed)
+    rows = pq.read_table(votes_path(indexed.parquet_dir)).to_pylist()
+    rows += vote("4090001", "A/RES/80/1", date(2025, 9, 19), "Participation by the State of Palestine during the "
+                 "80th session : resolution / adopted by the General Assembly",
+                 {"USA": "N", "RUS": "Y", "IRN": "Y", "CHN": "Y", "GBR": "Y"}, session=80, draft="A/80/L.2/Rev.1",
+                 meeting="A/80/PV.3", agenda="Organization of work, adoption of the agenda and allocation of items.")
+    rows += vote("4090002", "A/DEC/80/506", date(2025, 9, 12), "Endorsement of the New York Declaration : decision "
+                 "/ adopted by the General Assembly", {"USA": "N", "ISR": "N", "BGR": "Y", "ZAF": "Y"}, session=80,
+                 draft="A/80/L.1/Rev.1", meeting="A/80/PV.2", agenda="Question of Palestine.")
+    rows += vote("4090003", "A/RES/80/4", date(2025, 10, 29), "Necessity of ending the economic, commercial and "
+                 "financial embargo : resolution / adopted by the General Assembly", {"USA": "N", "CUB": "Y"},
+                 session=80, draft="A/80/L.6", meeting="A/80/PV.22", agenda="Necessity of ending the embargo.")
+    write_votes(indexed.parquet_dir, rows)
+    for name in ("a-79-pv-46", "a-80-pv-2", "a-80-pv-3"):
+        parsed_meeting(indexed, name)
+    store_plenary(indexed)
+    api, _ = make(indexed, FakeClient(), requests_per_minute=1000)
+    api.app.state.countries.today = lambda: date(2026, 12, 8)
+    return api
+
+
+def test_the_80th_sessions_vote_pages_show_their_explanations_or_say_the_record_is_not_in(site80, settings):
+    page = site80.get("/votes/a-res-80-1").text
+    section = page[page.index('id="explanations"'):page.index("</ol>", page.index('id="explanations"'))]
+    assert "4 statements" in section
+    assert "United States of America</a> (voted against). Before the vote, A/80/PV.3" in section
+    assert "China</a> (voted in favour). After the vote, A/80/PV.3" in section
+    page = site80.get("/votes/a-dec-80-506").text
+    section = page[page.index('id="explanations"'):page.index("</ol>", page.index('id="explanations"'))]
+    assert "16 statements" in section and "Israel</a> (voted against). Before the vote, A/80/PV.2" in section
+    # a vote whose meeting record is not in the data: said, not left looking as if nobody explained their vote
+    text = words(site80.get("/votes/a-res-80-4").text)
+    assert ("Explanations of vote The record of the meeting, A/80/PV.22, is not yet in this site’s data, so what "
+            "delegations said in explanation of this vote can’t be listed here yet. The UN has issued many of the "
+            "General Assembly’s meeting records since 2025 long after the meeting") in text
+    # a vote from before the plenary record held: no such line
+    assert "not yet in this site’s data" not in words(site80.get("/votes/a-res-es-11-1").text)
+
+
+def test_the_update_looks_for_the_meetings_the_voting_data_names(site80, indexed):  # noqa: F811
+    from wcs.update import vote_meetings
+
+    assert vote_meetings(indexed, "A/80/PV.") == {"A/80/PV.2", "A/80/PV.3", "A/80/PV.4", "A/80/PV.22",
+                                                  "A/80/PV.23"}
+    assert vote_meetings(indexed, "A/81/PV.") == set()
 
 
 def test_a_countrys_page_has_its_plenary_statements_and_its_explanations_of_vote(site):

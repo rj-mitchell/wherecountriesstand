@@ -494,10 +494,35 @@ def plenary_number(symbol: str, prefix: str) -> int | None:
 
 
 def live_plenary_sessions(today: date | None = None) -> list[str]:
-    """What the update looks at: the session open now and the one before (records appear about a year late), and
-    the emergency special sessions, which the Assembly resumes."""
+    """What the update looks at: the session open now and the two before, and the emergency special sessions, which
+    the Assembly resumes. Records used to appear within weeks; since 2025 the UN has issued many of them more than a
+    year late (the 80th session's, decision 57), so the update keeps looking at a session for two more years."""
     current = unga.current_session(today)
-    return [str(current), str(current - 1), *(f"es-{n}" for n in EMERGENCY_SESSIONS)]
+    return [str(current), str(current - 1), str(current - 2), *(f"es-{n}" for n in EMERGENCY_SESSIONS)]
+
+
+def vote_meetings(settings: Settings, prefix: str) -> set[str]:
+    """The plenary records the voting data names as where a session's recorded votes were taken ("A/80/PV.40"), and
+    the one after each, since the data sometimes names the meeting before (A/RES/79/81: "A/79/PV.45", voted at
+    A/79/PV.46). They are looked for whether or not the catalogue lists them, so that a record the UN issues late,
+    out of order, is still found and its explanations of vote linked (decision 57)."""
+    from wcs.store.parquet import votes_path
+
+    path = votes_path(settings.parquet_dir)
+    if not path.exists():
+        return set()
+    try:
+        rows = duckdb.connect().execute(
+            f"SELECT DISTINCT meeting FROM read_parquet('{str(path).replace(chr(39), chr(39) * 2)}') "
+            "WHERE meeting LIKE ?", [prefix + "%"]).fetchall()
+    except duckdb.Error:
+        return set()
+    out: set[str] = set()
+    for (meeting,) in rows:
+        for part in (meeting or "").split("|"):
+            if (n := plenary_number(part.strip(), prefix)) is not None:
+                out.update({f"{prefix}{n}", f"{prefix}{n + 1}"})
+    return out
 
 
 def backfill_plenary_sessions(since: int, until: int) -> list[str]:
@@ -559,6 +584,10 @@ def update_plenary(settings: Settings, ref: Countries, docs: undocs.UNDocs, repo
             catalogue[f"{prefix}{n}"] = {"symbol": f"{prefix}{n}", "verbatim": True}
         for gap in todo_numbers:
             catalogue.setdefault(f"{prefix}{gap}", {"symbol": f"{prefix}{gap}", "verbatim": True})
+        # the meetings where the session's recorded votes were taken, catalogued or not, so that their explanations
+        # of vote are found as soon as the UN issues them; one not issued yet is looked for again each week
+        for symbol in vote_meetings(settings, prefix):
+            catalogue.setdefault(symbol, {"symbol": symbol, "verbatim": True})
         counts = {"catalogued": len(catalogue), "fetched": 0, "reparsed": 0, "missing": 0, "failed": 0}
         for symbol in sorted(catalogue, key=lambda s: plenary_number(s, prefix) or 0):
             if deadline is not None and time.monotonic() > deadline:

@@ -815,8 +815,8 @@ def backfill_replies(since: int = typer.Option(..., help="first session, e.g. 48
 @app.command("backfill-plenary")
 def backfill_plenary(since: int = typer.Option(None, help="first regular session (default: [live] "
                                                           "plenary_from_session, 49: 1994)"),
-                     until: int = typer.Option(None, help="last regular session (default: two before the one open "
-                                                          "now; the update keeps those two)"),
+                     until: int = typer.Option(None, help="last regular session (default: three before the one "
+                                                          "open now; the update keeps the two before it)"),
                      hours: float = typer.Option(None, help="stop starting new records after this long "
                                                             "(resumable)"),
                      max_new: int = typer.Option(None, help="download at most this many records"),
@@ -835,7 +835,7 @@ def backfill_plenary(since: int = typer.Option(None, help="first regular session
 
     s = load_settings()
     first = since or plenary_from_session(s)
-    last = until or unga.current_session() - 2
+    last = until or unga.current_session() - 3
     keys = list(sessions) if sessions else backfill_plenary_sessions(first, last)
     report = Report(started="backfill-plenary")
     deadline = time.monotonic() + hours * 3600 if hours else None
