@@ -37,6 +37,8 @@ ADDED = {
     # the Security Council's voting data and the UN Library's list of vetoes (decision 30)
     ("sources", "council_votes_record"): "https://digitallibrary.un.org/record/4055387",
     ("sources", "veto_list"): "https://research.un.org/en/docs/sc/quick/veto",
+    # the UN Library's file of the Assembly's resolutions, with how each was adopted (decision 57, N4)
+    ("sources", "outcomes_record"): "https://digitallibrary.un.org/record/4060945",
     # the rest of the General Assembly's plenary record, from the 49th session (decision 31)
     ("live", "plenary_from_session"): 49,
     # source excerpts (decision 32), off: every statement is sent to the model whole, as before

@@ -107,7 +107,12 @@ def bootstrap(embed_hours: float = typer.Option(0, help="embed for up to this lo
     if not votes_path(s.parquet_dir).exists():
         typer.echo("General Assembly votes: downloading and converting")
         votes.ingest(s, votes.fetch(s))
-    from wcs.sources import council
+    from wcs.sources import council, outcomes
+    from wcs.store.parquet import outcomes_path
+
+    if not outcomes_path(s.parquet_dir).exists():
+        typer.echo("General Assembly resolutions adopted without a vote: downloading and converting")
+        outcomes.ingest(s, outcomes.fetch(s))
 
     if council.latest_csv(s) is None:
         typer.echo("Security Council votes: downloading the voting data and the list of vetoes")
@@ -227,6 +232,8 @@ def update(votes: bool = typer.Option(True, help="check the voting data"),
                    f"passages indexed: {report.indexed}; embedded: {report.embedded}")
         if report.votes:
             typer.echo(f"votes: {report.votes}")
+        if report.outcomes:
+            typer.echo(f"resolutions file: {report.outcomes}")
         if report.council_votes:
             typer.echo(f"Security Council votes: {report.council_votes}")
         for key, info in report.plenary.get("sessions", {}).items():
@@ -885,6 +892,16 @@ def fetch_votes(force: bool = False) -> None:
     from wcs.sources import votes
 
     typer.echo(votes.fetch(load_settings(), force=force))
+
+
+@app.command("fetch-outcomes")
+def fetch_outcomes(force: bool = False) -> None:
+    """Download the UN Library's file of the General Assembly's resolutions, with how each was adopted, and convert it
+    (decision 57, N4). The update does this itself whenever a new version is published."""
+    from wcs.sources import outcomes
+
+    s = load_settings()
+    typer.echo(f"{outcomes.ingest(s, outcomes.fetch(s, force=force))} resolutions adopted without a vote")
 
 
 @app.command("council-votes")

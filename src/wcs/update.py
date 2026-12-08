@@ -39,7 +39,7 @@ from wts_core.ports import SYSTEM_CLOCK, Clock
 
 from wcs.config import Settings
 from wcs.reference.countries import Countries, countries
-from wcs.sources import council, gadebate, undocs, unga, ungd
+from wcs.sources import council, gadebate, outcomes, undocs, unga, ungd
 from wcs.sources import votes as vote_source
 from wcs.sources.verbatim import PARSER_VERSION
 from wcs.store.parquet import read_year, record_path, write_year, years
@@ -55,6 +55,7 @@ class Report:
     started: str
     finished: str | None = None
     votes: dict[str, Any] = field(default_factory=dict)
+    outcomes: dict[str, Any] = field(default_factory=dict)  # the resolutions file (decision 57, N4)
     council_votes: dict[str, Any] = field(default_factory=dict)
     discovered: int = 0
     fetched: list[str] = field(default_factory=list)
@@ -124,6 +125,24 @@ def update_votes(settings: Settings, report: Report) -> bool:
         return False
     path = vote_source.fetch(settings)
     report.votes["votes"] = vote_source.ingest(settings, path)
+    return True
+
+
+def update_outcomes(settings: Settings, report: Report) -> bool:
+    """The Library's file of every resolution the Assembly adopted, with how (decision 57, N4): read in when a new
+    version is published, as the voting data is."""
+    try:
+        url = outcomes.file_url(settings)
+    except Exception as exc:
+        report.warnings.append(f"resolutions file: could not read the record ({exc})")
+        return False
+    name = url.rsplit("/", 1)[-1]
+    current = outcomes.latest_csv(settings)
+    report.outcomes = {"file": name, "had": current.name if current else None}
+    if current and current.name == name:
+        return False
+    path = outcomes.fetch(settings)
+    report.outcomes["without_a_vote"] = outcomes.ingest(settings, path)
     return True
 
 
@@ -858,6 +877,11 @@ def run(settings: Settings, *, do_votes: bool = True, do_sc: bool = True, do_gd:
         except Exception as exc:
             log.exception("votes update failed")
             report.errors.append(f"voting data: {type(exc).__name__}: {exc}")
+        try:
+            update_outcomes(settings, report)
+        except Exception as exc:
+            log.exception("resolutions file update failed")
+            report.errors.append(f"resolutions file: {type(exc).__name__}: {exc}")
     if do_sc:
         try:
             docs = docs or undocs.UNDocs(settings)

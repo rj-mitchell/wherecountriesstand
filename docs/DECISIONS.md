@@ -1767,7 +1767,8 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   627 groups, the largest 89 votes ("Report of the Special Committee to Investigate Israeli Practices …", several a
   year). A listed vote whose title the record spells differently shows its own title beside its symbol. Nothing is
   compared: no "voted the same way each year" (decision 29), only each vote's result.
-- The groups are worked out once each time the votes file changes, in under a fifth of a second.
+- The groups are worked out once each time the votes file changes, in under a fifth of a second. (Since N4, below, the list
+  takes in the resolutions adopted without a vote, and is headed "Others with the same title".)
 
 ### Retrieval that hears the parties (N8)
 
@@ -1806,3 +1807,52 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   requests (`BRIEFING_RULES`). The test set gains the audit's three questions (`against-es-11-1`,
   `explained-es-10-21`, `ukraine-permanent-members`), each with the countries its evidence must include; `wcs
   evaluate` was not run over the live index here (it needs the server's data), and no question was put to the model.
+
+### Resolutions adopted without a vote (N4)
+
+- **What the data offers, checked first** (the owner's plan: only if the UN Digital Library offers them as a bulk
+  file, and no crawling of its catalogue). It does. Beside the voting data (record 4060887), the Dag Hammarskjöld
+  Library publishes "United Nations General Assembly resolutions" (UN Digital Library record 4060945, version 6 of
+  15 October 2026): one CSV of 7.5 MB, a row for each of the 20,834 resolutions the Assembly adopted from resolution 1
+  (1946) to 81/1 (17 September 2026), with its "modality" (13,433 "Without a vote", 5,730 "Vote, recorded" and 1,671
+  "Vote, non-recorded", all of these before 1994), date, title, draft, meeting record, agenda item and, for a recorded
+  vote, its totals. Its terms are the voting data's: "Copyright, United Nations; Non commercial use, with attribution"
+  (the record's note 546, and its own description file). Its decisions are not in it: only resolutions. Reading it is
+  two requests (the record's MARC export, then the file), as for the voting data, so nothing waits on the reply to
+  the November letter (`outreach/2026-11/un-library.txt`), though that letter, already sent, does not list this file.
+- **Read in like the voting data** (the implementer's). `wcs.sources.outcomes` finds the current CSV from the
+  record's MARC export, downloads it once and again only when a new version is published, and converts it to
+  `data/parquet/outcomes.parquet`; `wcs update` does this after the voting data, and `wcs fetch-outcomes` by hand. The
+  requests for both files now name the program, as the letter says every request does (they had sent httpx's own).
+- **A page for each resolution adopted without a vote** (the owner's plan: the record should not look thinner than it
+  is). At `/votes/<symbol>`, as a recorded vote's page is (decision 46), so `/votes/A/RES/80/310` and the UN Digital
+  Library's number lead to it: its symbol and title, date, session, meeting record, draft, agenda item and "Result:
+  Adopted without a vote", the links to the resolution, its Library record and the meeting record, and the right of
+  reply panel, as on every vote page. It says that no vote was taken, so the record lists no country's vote and the
+  page gives none, and that adopted without a vote does not by itself mean every Member State agreed with all of it: a
+  delegation may say where it disagrees, in explanation of its position, in the meeting's record, which this site does
+  not yet tie to the resolution (the plenary parser links explanations of position only where a recorded vote
+  follows, decision 31). No country page or briefing changes: there is no country's vote to show.
+- **Where they are listed.** Each session's page lists them under "Adopted without a vote", after its recorded votes;
+  a session with none of the latter (23 of 122, mostly special sessions) gets a page of its own, titled "Resolutions
+  adopted without a vote, …". The index says how many there are and lists each session's count; its latest votes are
+  still recorded votes. A search of titles lists them below the recorded votes found. They are in the sitemap.
+- **N7's list now includes them.** The section on a vote's or resolution's page is "Others with the same title", with
+  how many of each kind ("1 other recorded vote and 13 resolutions adopted without a vote"), each with its date and
+  "adopted without a vote" or the vote's result. On the data of 15 October 2026, A/RES/80/310 (Multilingualism) lists
+  its versions every other year back to 1995, the earliest the only one put to a recorded vote. Grouping all 19,163
+  titles takes about 1.8 seconds, once each time either file changes.
+- The glossary gains "Adopted without a vote", and /methodology and /data name the file. CI's sample data has one such
+  resolution, so the accessibility check covers its page.
+
+### Human Rights Council votes (N5): not done
+
+- **What was found** (8 December 2026). The UN Digital Library's datasets (its collection "Datasets") hold the
+  General Assembly's and the Security Council's voting data and resolutions, and no Human Rights Council file. The
+  Council's votes are kept by the OHCHR Library, in the "Voting" collection of its catalogue
+  (searchlibrary.ohchr.org): one record for each resolution and decision, with how it was adopted, its totals and, for
+  a recorded vote, each member's vote. It offers no bulk file: the records can be read only through the catalogue's
+  search, a page at a time, which is the crawling of a library's catalogue that N4's rule rules out. The collection
+  states no terms of its own, and OHCHR's terms of use page refused an automated request, so the plan's
+  "non-commercial licence" could not be confirmed. N5 waits for a bulk file or the OHCHR Library's permission and
+  terms; a letter like the November one to the Dag Hammarskjöld Library would ask for both.

@@ -399,6 +399,7 @@ def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site
     write_votes(indexed.parquet_dir, rows)
     page = site.get("/votes/a-res-78-85").text
     section = page[page.index('id="same-title"'):page.index("</ul>", page.index('id="same-title"'))]
+    assert "Others with the same title" in page
     assert "2 other recorded votes of the General Assembly have this title, newest first" in section
     assert section.index("A/RES/79/81") < section.index("A/RES/78/85") < section.index("A/RES/77/25")
     assert '<a href="/votes/a-res-79-81">A/RES/79/81</a>' in section
@@ -406,3 +407,85 @@ def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site
     assert "30 November 2022, adopted by 2 votes to 1, with 1 abstention" in section
     # a vote with no other of its title has no such section
     assert 'id="same-title"' not in site.get("/votes/a-res-es-11-1").text
+
+
+# Resolutions adopted without a vote (decision 57, N4)
+
+OUTCOMES_HEAD = ("undl_id,resolution,session,date,title,modality,draft,amended_draft,committee_report,meeting,"
+                 "agenda_title,subjects,vote_note,total_yes,total_no,total_abstentions,total_non_voting,total_ms,"
+                 "undl_link\n")
+
+
+def outcomes_file(settings, lines):
+    """The UN Library's file of the Assembly's resolutions, as it is published, cut down to ``lines``; read in."""
+    from wcs.sources import outcomes
+
+    folder = settings.raw_dir / "outcomes"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "2026_10_15_outcomes_ga.csv"
+    path.write_text(OUTCOMES_HEAD + "".join(line + "\n" for line in lines), encoding="utf-8")
+    return outcomes.ingest(settings, path)
+
+
+TITLE = "Peaceful settlement of the question of Palestine : resolution / adopted by the General Assembly"
+ADOPTED = [
+    # adopted without a vote, with the same title as A/RES/79/81
+    f'4000001,A/RES/78/300,78,2024-06-01,{TITLE},Without a vote,A/78/L.90,,,A/78/PV.99,Question of Palestine.,,,,,,,,'
+    "https://digitallibrary.un.org/record/4000001",
+    # a special session's, whose session has no recorded vote
+    "4000002,A/RES/S-30/1,30sp,2016-04-19,Our world drug problem : resolution / adopted by the General Assembly,"
+    "Without a vote,A/S-30/L.1,,,A/S-30/PV.1,World drug problem.,,,,,,,,https://digitallibrary.un.org/record/4000002",
+    # adopted by recorded vote: in the voting data already, and not read from this file
+    f"{PALESTINE},A/RES/79/81,79,2024-12-03,{TITLE},\"Vote, recorded\",A/79/L.24,,,A/79/PV.45,Question of Palestine.,"
+    ",,157.0,8.0,7.0,1.0,193.0,https://digitallibrary.un.org/record/4069004",
+]
+
+
+def test_the_resolutions_file_is_read_in_with_how_each_was_adopted(indexed):  # noqa: F811
+    from wcs.store.parquet import outcomes_path
+
+    assert outcomes_file(indexed, ADOPTED) == 2
+    rows = pq.read_table(outcomes_path(indexed.parquet_dir)).to_pylist()
+    assert [(r["resolution"], r["modality"], r["session"]) for r in rows] == [
+        ("A/RES/S-30/1", "Without a vote", None), ("A/RES/78/300", "Without a vote", 78),
+        ("A/RES/79/81", "Vote, recorded", 79)]
+    assert rows[1]["date"] == date(2024, 6, 1) and rows[1]["meeting"] == "A/78/PV.99"
+
+
+def test_a_resolution_adopted_without_a_vote_has_a_page_with_no_countrys_vote(site, indexed):  # noqa: F811
+    outcomes_file(indexed, ADOPTED)
+    page = site.get("/votes/a-res-78-300").text
+    assert title_of(page).startswith("A/RES/78/300: Peaceful settlement of the question of Palestine |")
+    assert "A resolution the General Assembly adopted without a vote on 1 June 2024, at its 78th session." in page
+    assert "<dt>Result</dt><dd>Adopted without a vote</dd>" in page
+    assert "the record lists no country’s vote" in page
+    assert 'id="how"' not in page and "/countries/" not in page.split('id="same-title"')[0]
+    assert "record/4060945" in page   # the Library's file it comes from, credited
+    # listed with the recorded vote of the same title, on both pages
+    section = page[page.index('id="same-title"'):page.index("</ul>", page.index('id="same-title"'))]
+    assert "1 other recorded vote of the General Assembly has this title" in section
+    assert '<a href="/votes/a-res-79-81">A/RES/79/81</a>' in section and "(this resolution)" in section
+    other = site.get("/votes/a-res-79-81").text
+    section = other[other.index('id="same-title"'):other.index("</ul>", other.index('id="same-title"'))]
+    assert "1 resolution adopted without a vote of the General Assembly has this title" in section
+    assert "1 June 2024, adopted without a vote" in section
+    # by its symbol or its record in the UN Digital Library
+    assert site.get("/votes/A/RES/78/300", follow_redirects=False).headers["location"].endswith("/votes/a-res-78-300")
+    assert site.get("/votes/4000001", follow_redirects=False).headers["location"].endswith("/votes/a-res-78-300")
+    # in its session's list, a session with no recorded vote has a page of its own, and both are in the sitemap
+    session = site.get("/votes/session-78").text
+    assert 'id="without-a-vote"' in session and 'href="/votes/a-res-78-300"' in session
+    special = site.get("/votes/session-s-30")
+    assert special.status_code == 200
+    assert "Resolutions adopted without a vote, 30th special session" in title_of(special.text)
+    assert "no recorded vote, 1 resolution adopted without a vote" in site.get("/votes").text
+    sitemap = site.get("/sitemap-votes.xml").text
+    assert "/votes/a-res-78-300</loc>" in sitemap and "/votes/session-s-30</loc>" in sitemap
+    # found by a search of titles, below the recorded votes
+    found = site.get("/votes", params={"q": "palestine"}).text
+    assert found.index('id="found"') < found.index('id="found-without"')
+    assert "1 resolution adopted without a vote has every word you typed" in found
+    # the recorded votes' index is as it was: the latest votes are recorded votes
+    latest = site.get("/votes").text
+    latest = latest[latest.index('id="latest"'):]
+    assert "a-res-78-300" not in latest.split("</ul>")[0]

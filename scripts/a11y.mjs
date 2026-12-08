@@ -45,6 +45,8 @@ pages.push("/votes?q=sample+resolution", "/votes?q=zzzz");
 // An Assembly vote with explanations of vote (decision 31): CI's sample gives the first of its two votes two.
 const explainedVote = votesIndex.includes('href="/votes/a-res-80-901"') ? "/votes/a-res-80-901" : null;
 if (explainedVote && explainedVote !== votePage) pages.push(explainedVote);
+// A resolution adopted without a vote (decision 57, N4): CI's sample gives one, with the first vote's title.
+if (votesIndex.includes("adopted without a vote")) pages.push("/votes/a-res-80-903");
 // The Security Council's votes (decision 30): the index, its first year, a resolution's page and a vetoed draft's.
 // CI writes three made-up Council votes with the Assembly's (scripts/sample_votes.py).
 const councilIndex = await fetch(`${base}/security-council-votes`).then((r) => r.text());

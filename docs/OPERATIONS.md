@@ -14,7 +14,10 @@ On the server, run each `wcs` command in `/opt/wherecountriesstand/deploy` as
 ### What a run does
 
 1. General Assembly votes. It reads the voting data record in the UN Digital Library. If the UN has published a new
-   file, it downloads and converts it (about 370 MB, 5 seconds) and deletes the files it replaces. After the
+   file, it downloads and converts it (about 370 MB, 5 seconds) and deletes the files it replaces. It does the same
+   for the Library's file of every resolution the Assembly adopted, with how (about 8 MB), from which the resolutions
+   adopted without a vote get their pages ([decision 57](DECISIONS.md#57-after-the-research-plan-of-8-december-2026-batch-2),
+   N4); the first run after deploying reads it in by itself. After the
    records below, the Security Council's votes: a new file of its voting data (16 MB), the UN Library's list of
    vetoes (once a day), and, when either or the Council's records changed, the drafts not adopted read again from the
    records and checked against the list (a minute or two;

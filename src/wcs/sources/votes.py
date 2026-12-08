@@ -21,6 +21,9 @@ from wcs.store.parquet import votes_path
 
 log = logging.getLogger(__name__)
 
+# how every request to the UN Digital Library names this program (the letter to the Library, November 2026)
+HEADERS = {"User-Agent": "WhereCountriesStand/0.1 (independent research; https://github.com/rj-mitchell/wherecountriesstand)"}
+
 
 def raw_dir(settings: Settings, folder: str = "votes") -> Path:
     return settings.raw_dir / folder
@@ -30,7 +33,7 @@ def file_url(settings: Settings, record_key: str = "votes_record") -> str:
     """The current CSV's address, read from the record's MARC export (the file name carries its date). The
     Security Council's voting data (``wcs.sources.council``) is found the same way, by its own record."""
     record = settings.sources[record_key].rstrip("/")
-    xml = httpx.get(f"{record}/export/xm", timeout=60, follow_redirects=True).text
+    xml = httpx.get(f"{record}/export/xm", headers=HEADERS, timeout=60, follow_redirects=True).text
     for url in re.findall(r"<subfield code=\"u\">([^<]+\.csv)</subfield>", xml):
         return url
     raise RuntimeError("no CSV file listed in the voting data record")
@@ -59,7 +62,7 @@ def fetch(settings: Settings, force: bool = False, record_key: str = "votes_reco
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".part")
     log.info("downloading %s", url)
-    with httpx.stream("GET", url, follow_redirects=True, timeout=600) as r:
+    with httpx.stream("GET", url, headers=HEADERS, follow_redirects=True, timeout=600) as r:
         r.raise_for_status()
         with open(tmp, "wb") as fh:
             for chunk in r.iter_bytes(1 << 20):
