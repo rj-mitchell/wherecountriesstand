@@ -1726,7 +1726,7 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   the Digital Library or on the document system (docs/DATA.md). The UN's Controller wrote on 24 February 2025 that
   under the liquidity crisis the issuance of the General Assembly's and the Security Council's verbatim records "will
   incur significant delays" (DMSPC-2025-00477). The UN's automatic transcripts (transcripts.un.org) say they are "not
-  official records", so the site does not use them (decision 4: the UN's own records).
+  official records", so the site does not use them: it reads the UN's verbatim records (decision 4).
 - **The two votes whose records were issued** showed none either, for three faults in reading them, now mended: the
   vote at A/80/PV.2 is a decision taken by a recorded vote, "(decision 80/506)", and its explanations were linked to
   "A/RES/80/506" where its page is A/DEC/80/506's (a fault for every decision so taken, in any session); A/80/PV.3
@@ -1747,3 +1747,24 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   since 2025 long after the meeting; this site reads each one in once it is issued." A page with no explanations then
   no longer looks as if no delegation explained its vote. Votes before the plenary record held (before the 49th
   session) have no such line.
+
+### Earlier versions of a recurring resolution (N7)
+
+- **Other votes with the same title** (N7; the owner's plan, 8 December 2026). A vote's page lists, under "Other votes
+  with the same title", every other recorded vote of the General Assembly with its title, newest first, each with its
+  date and result in the UN's words, and this vote among them, unlinked and marked "(this vote)". The line above them
+  says that a resolution the Assembly adopts every year usually keeps its title, so these are often its earlier and
+  later versions; that some titles cover several different resolutions, even in one session; and that a year with no
+  recorded vote is not listed, since the resolution may have been adopted without a vote, or not at all (the voting
+  data holds recorded votes only; N4). A page with no other vote of its title has no such section.
+- **What "the same title" is** (the implementer's). The voting data spells a title differently from year to year:
+  "Unites States" (A/RES/59/11), "nulear", "resolultion / adopted by the General Assemly" left in the title, capitals,
+  "behaviour" and "behavior". So titles are compared word for word without case, accents, punctuation, the small words
+  "a", "an", "and", "the", "of", "on", "in", "to" and "for", and a catalogue suffix left in; and two titles with as many
+  words are the same if at most two words differ, each by one letter (two in a word of seven letters or more), and
+  neither has a digit. "Admission of Ghana" and "Admission of Oman", or the "2015 Review Conference" and the "2020
+  Review Conference", are not the same title. On the voting data of 15 October 2026 this puts 4,540 of 5,730 votes in
+  627 groups, the largest 89 votes ("Report of the Special Committee to Investigate Israeli Practices …", several a
+  year). A listed vote whose title the record spells differently shows its own title beside its symbol. Nothing is
+  compared: no "voted the same way each year" (decision 29), only each vote's result.
+- The groups are worked out once each time the votes file changes, in under a fifth of a second.

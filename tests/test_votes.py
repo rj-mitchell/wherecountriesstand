@@ -4,12 +4,13 @@ import json
 import re
 from datetime import date
 
+import pyarrow.parquet as pq
 import pytest
 from test_api import make
 from test_pipeline import FakeClient, indexed  # noqa: F401  (the fixture)
 
 from wcs.api.votes import catalog_of, clean_title, result_words, session_of, slug_of
-from wcs.store.parquet import write_votes
+from wcs.store.parquet import votes_path, write_votes
 
 UKRAINE = "4045155"
 PALESTINE = "4069004"
@@ -354,3 +355,54 @@ def test_the_record_is_read_as_the_un_writes_it():
            "Report of the Special Committee"
     assert clean_title("Peoples' rights : decision / adopted by the General Assembly") == "Peoples’ rights"
     assert result_words({"Y": 120, "N": 1, "A": 0}) == "adopted by 120 votes to 1, with no abstentions"
+
+
+# Votes with the same title (N7 of the research plan of 8 December 2026; decision 57)
+
+def test_votes_with_the_same_title_allow_for_misspellings_but_not_other_words_or_numbers():
+    from wcs.api.votes import catalog_of, same_title, title_words
+
+    def row(n, symbol, on, title, y=180, no=2, a=1):
+        return (str(n), symbol, on, None, "", "", title, "", "", None, None, None, None, None, "", y, no, a, 0)
+
+    cuba = "Necessity of ending the economic, commercial and financial embargo imposed by the United States of " \
+           "America against Cuba : resolution / adopted by the General Assembly"
+    cat = catalog_of([
+        row(1, "A/RES/80/4", date(2025, 10, 29), cuba, 165, 7, 12),
+        row(2, "A/RES/79/7", date(2024, 10, 30), cuba, 187, 2, 1),
+        row(3, "A/RES/59/11", date(2004, 10, 28), cuba.replace("United States", "Unites States"), 179, 4, 1),
+        row(4, "A/RES/58/7", date(2003, 11, 4), cuba.replace(" : resolution / adopted by the General Assembly",
+                                                              ": resolultion / adopted by the General Assemly")),
+        row(5, "A/RES/13/1", date(1958, 12, 1), "Admission of Ghana to membership in the United Nations"),
+        row(6, "A/RES/14/1", date(1959, 12, 1), "Admission of Oman to membership in the United Nations"),
+        row(7, "A/RES/70/1", date(2015, 12, 1), "2015 Review Conference of the Parties to the Treaty"),
+        row(8, "A/RES/74/1", date(2019, 12, 1), "2020 Review Conference of the Parties to the Treaty"),
+        row(9, "A/RES/40/1", date(1985, 12, 1), "Prevention of an arms race in outer space"),
+        row(10, "A/RES/41/1", date(1986, 12, 1), "Prevention of arms race in outer space"),
+    ])
+    v = cat.votes["a-res-80-4"]
+    assert [x.symbol for x in cat.same_title(v)] == ["A/RES/80/4", "A/RES/79/7", "A/RES/59/11", "A/RES/58/7"]
+    assert cat.same_title(cat.votes["a-res-13-1"]) == []      # Ghana and Oman: another word
+    assert cat.same_title(cat.votes["a-res-70-1"]) == []      # 2015 and 2020: another number
+    assert len(cat.same_title(cat.votes["a-res-41-1"])) == 2  # "an" left out
+    assert not same_title(title_words("Arms embargo against South Africa"),
+                          title_words("Oil embargo against South Africa"))
+
+
+def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site, indexed):
+    rows = pq.read_table(votes_path(indexed.parquet_dir)).to_pylist()
+    title = "Peaceful settlement of the question of Palestine : resolution / adopted by the General Assembly"
+    rows += vote("4080001", "A/RES/78/85", date(2023, 12, 5), title, {"GBR": "Y", "USA": "N", "KEN": "Y"},
+                 session=78, meeting="A/78/PV.45")
+    rows += vote("4070001", "A/RES/77/25", date(2022, 11, 30), title.replace("question", "Question"),
+                 {"GBR": "A", "USA": "N", "KEN": "Y", "FRA": "Y"}, session=77, meeting="A/77/PV.47")
+    write_votes(indexed.parquet_dir, rows)
+    page = site.get("/votes/a-res-78-85").text
+    section = page[page.index('id="same-title"'):page.index("</ul>", page.index('id="same-title"'))]
+    assert "2 other recorded votes of the General Assembly have this title, newest first" in section
+    assert section.index("A/RES/79/81") < section.index("A/RES/78/85") < section.index("A/RES/77/25")
+    assert '<a href="/votes/a-res-79-81">A/RES/79/81</a>' in section
+    assert '<strong>A/RES/78/85</strong> (this vote)' in section and 'href="/votes/a-res-78-85"' not in section
+    assert "30 November 2022, adopted by 2 votes to 1, with 1 abstention" in section
+    # a vote with no other of its title has no such section
+    assert 'id="same-title"' not in site.get("/votes/a-res-es-11-1").text

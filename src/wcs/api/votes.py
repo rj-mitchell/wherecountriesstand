@@ -244,9 +244,17 @@ class Catalog:
     by_undl: dict[str, str]           # UN Digital Library record -> slug
     sessions: dict[str, Session]      # by key
 
+    _titles: dict[str, list[str]] | None = field(default=None, repr=False)
+
     @property
     def newest_first(self) -> list[Vote]:
         return sorted(self.votes.values(), key=lambda v: (v.on, v.symbol), reverse=True)
+
+    def same_title(self, v: Vote) -> list[Vote]:
+        """Every vote with this vote's title (``title_groups``), itself included, newest first; empty if it has none."""
+        if self._titles is None:
+            self._titles = title_groups(list(self.votes.values()))
+        return [self.votes[s] for s in self._titles.get(v.slug, [])]
 
     def sessions_of(self, kind: str) -> list[Session]:
         return sorted((s for s in self.sessions.values() if s.of.kind == kind), key=lambda s: s.of.number,
@@ -305,6 +313,11 @@ def breadcrumbs(trail: list[tuple[str, str]]) -> dict[str, Any]:
                                 for n, (name, path) in enumerate(trail, 1)]}
 
 
+def _same_title_note(x: Vote, v: Vote) -> str:
+    """The title of a vote listed under another's, where the record spells it differently."""
+    return f": {e(x.title)}" if x.title != v.title else ""
+
+
 def _vote_line(v: Vote) -> str:
     return (f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}, '
             f"{e(result_words(v.counts))}</span></li>")
@@ -321,6 +334,86 @@ def matches(v: Vote, asked: list[str]) -> bool:
     ("palestin" finds "Palestinian"), a number as a whole word ("79" finds A/RES/79/123, not 1979)."""
     have = _words(f"{v.title} {v.symbol}")
     return all(any(h == w if w.isdigit() else h.startswith(w) for h in have) for w in asked)
+
+
+# Votes under the same title (N7 of the research plan of 8 December 2026; decision 57): a resolution the Assembly
+# adopts each year usually keeps its title, so a vote's page lists the other recorded votes whose title is the same,
+# allowing for the voting data's misspellings ("Unites States", "nulear") and British or American spelling, but never
+# for a different word or number ("Ghana" and "Oman", "2015" and "2020")
+TITLE_STOP = frozenset({"a", "an", "and", "the", "of", "on", "in", "to", "for"})
+TITLE_JUNK = re.compile(r"\s*\b[a-z]*resol\w*\s+adopted\s+by\s+the\s+general\s+ass\w*$")
+
+
+def title_words(title: str) -> tuple[str, ...]:
+    """A title's words for comparing it with others: lower case, no accents or punctuation, without small words or a
+    misspelt catalogue suffix left in it ("… resolultion adopted by the General Assemly")."""
+    plain = " ".join(_words(title.replace("-", " ")))
+    plain = TITLE_JUNK.sub("", plain)
+    return tuple(w for w in plain.split() if w not in TITLE_STOP)
+
+
+def _close(a: str, b: str) -> bool:
+    """Two words that are one word spelt two ways: no digits, and at most one letter different (two in a word of seven
+    letters or more), counting letters added, dropped or changed."""
+    if any(c.isdigit() for c in a + b) or min(len(a), len(b)) < 4:
+        return False
+    most = 2 if min(len(a), len(b)) >= 7 else 1
+    if abs(len(a) - len(b)) > most:
+        return False
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+        if min(row) > most:
+            return False
+    return row[-1] <= most
+
+
+def same_title(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
+    """Whether two titles' words are the same title: the same words in the same order, at most two of them spelt
+    differently."""
+    if len(a) != len(b) or not a:
+        return False
+    differ = [(x, y) for x, y in zip(a, b, strict=True) if x != y]
+    return len(differ) <= 2 and all(_close(x, y) for x, y in differ)
+
+
+def title_groups(votes: list[Vote]) -> dict[str, list[str]]:
+    """Each vote's slug, and the slugs of every vote with the same title (itself included), newest first. Titles are
+    compared only with those of as many words, so the whole record takes well under a second."""
+    exact: dict[tuple[str, ...], list[Vote]] = {}
+    for v in votes:
+        exact.setdefault(title_words(v.title), []).append(v)
+    keys = list(exact)
+    parent = {k: k for k in keys}
+
+    def root(k: tuple[str, ...]) -> tuple[str, ...]:
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    by_length: dict[int, list[tuple[str, ...]]] = {}
+    for k in keys:
+        by_length.setdefault(len(k), []).append(k)
+    for group in by_length.values():
+        for i, a in enumerate(group):
+            for b in group[i + 1:]:
+                if root(a) != root(b) and same_title(a, b):
+                    parent[root(b)] = root(a)
+    members: dict[tuple[str, ...], list[Vote]] = {}
+    for k, vs in exact.items():
+        if k:
+            members.setdefault(root(k), []).extend(vs)
+    out: dict[str, list[str]] = {}
+    for vs in members.values():
+        if len(vs) < 2:
+            continue
+        order = [v.slug for v in sorted(vs, key=lambda v: (v.on, v.symbol), reverse=True)]
+        for v in vs:
+            out[v.slug] = order
+    return out
 
 
 # The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
@@ -679,6 +772,7 @@ class VotePages:
                          f'<ul class="vote-list" aria-labelledby="{anchor}">'
                          + "".join(self._country(name, code) for name, code in names) + "</ul>")
         parts.append(self._explanations_html(v, members))
+        parts.append(self._same_title_html(v))
         parts.append('<p class="vote-source">Each country is given the UN’s short name, as everywhere on this site; '
                      "China’s seat to 25 October 1971 is the Republic of China’s, and Germany before 3 October "
                      "1990 is the Federal Republic of Germany. The voting data itself gives each Member State’s "
@@ -749,6 +843,31 @@ class VotePages:
                 "spoke for itself voted. A statement made on behalf of a group is the group’s. Only explanations the record ties to this vote are listed: those that name it "
                 "or its draft, or were given in a round of voting on it alone.</p>"
                 f'<ol class="country-statements">{"".join(items)}</ol>')
+
+    def _same_title_html(self, v: Vote) -> str:
+        """The other recorded votes under the same title, with their results, newest first, this one among them
+        unlinked: a resolution's earlier and later versions, where the Assembly adopts it each year (decision 57)."""
+        found = self.catalog().same_title(v)
+        if len(found) < 2:
+            return ""
+        lines = []
+        for x in found:
+            meta = f"{e(long_date(x.on))}, {e(result_words(x.counts))}"
+            if x.slug == v.slug:
+                lines.append(f'<li aria-current="page"><strong>{e(x.name)}</strong> (this vote)'
+                             f'<span class="vote-index__meta">{meta}</span></li>')
+            else:
+                lines.append(f'<li><a href="{x.path}">{e(x.name)}</a>{_same_title_note(x, v)}'
+                             f'<span class="vote-index__meta">{meta}</span></li>')
+        others = len(found) - 1
+        return ('<h2 id="same-title">Other votes with the same title</h2>'
+                f"<p>{_plural(others, 'other recorded vote', 'other recorded votes')} of the General Assembly "
+                f"{'has' if others == 1 else 'have'} this title, newest first, with this one among them. A resolution "
+                "the Assembly adopts every year usually keeps its title, so these are often its earlier and later "
+                "versions; some titles cover several different resolutions, even in one session. A year with no "
+                "recorded vote is not listed: the resolution may have been adopted without a vote, or not at "
+                "all.</p>"
+                f'<ul class="vote-index">{"".join(lines)}</ul>')
 
     def _record_held(self, v: Vote) -> bool | None:
         """Whether the site holds any statement from the plenary meetings of the vote's day; None where it holds none
