@@ -1648,3 +1648,11 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   engines (`noindex`), as decision 29 keeps query strings from giving one page many addresses; its title starts with
   the words searched for. Decision 29's reason for a country's own list of votes, rather than a filter on `/votes`,
   stands: this searches titles, not countries. Security Council votes are not searched; their index lists every year.
+- **A home page example about votes** (N3; the owner's plan, 8 December 2026). "How has the United Kingdom voted on
+  resolutions about Gaza since 2023?" is one of the home page's example questions. The implementer's choice: it
+  takes the place of "How has the humanitarian situation in Gaza been described in the Security Council since
+  2023?", so that the five examples are not two about Gaza. The records hold such votes: on the live site on
+  8 December 2026 the United Kingdom abstained on A/RES/ES-10/21 (27 October 2023) and A/RES/ES-10/22 (12 December
+  2023) and voted in favour of A/RES/ES-10/26, "Demand for ceasefire in Gaza" (11 December 2024), and A/RES/ES-10/27
+  (12 June 2025). The question was not put to the live site's Ask box; whether a briefing finds them depends on the
+  vote search's words (`wcs.votes`), which match a resolution's title, agenda item and subjects.
