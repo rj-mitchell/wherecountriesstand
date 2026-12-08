@@ -66,6 +66,9 @@ def test_a_vote_has_a_page_of_its_own(site):
     assert "on 2 March 2022, at its 11th emergency special session: adopted by 3 votes to 2, with 2 abstentions." \
            in page and "1 Member State did not vote." in page
     assert '<a href="/votes/session-es-11">11th emergency special session</a>' in page
+    # what such a vote does, under the result, in the owner's words (answer 13 of the plan of 8 December 2026)
+    assert ("1 Member State did not vote.</p><p class=\"vote-binding\">General Assembly resolutions are "
+            "recommendations. They don’t bind member states, except on the UN’s own budget and workings.</p>") in page
     # the UN's record of it: the resolution and the meeting through undocs.org, and the Digital Library's record
     for link in ('href="https://undocs.org/en/A/RES/ES-11/1"', 'href="https://undocs.org/en/A/ES-11/PV.5"',
                  'href="https://undocs.org/en/A/ES-11/L.1"', 'href="https://undocs.org/en/A/ES-11/L.1/Add.1"', f'href="https://digitallibrary.un.org/record/{UKRAINE}"'):
@@ -214,6 +217,49 @@ def test_the_index_and_each_sessions_list_link_every_vote(site):
     # reached from the home page, in the record's section, with no script
     home = site.get("/").text
     assert '<a href="/votes">Recorded votes in the General Assembly</a>' in home[home.index('id="record-head"'):]
+
+
+def test_a_vote_is_found_by_words_from_its_title_with_no_script(site):
+    """N2 of the plan of 8 December 2026: a plain form on /votes searches every recorded vote's title and symbol."""
+    page = site.get("/votes").text
+    form = page[page.index('<form class="vote-find"'):page.index("</form>")]
+    assert 'action="/votes" method="get" role="search"' in form and 'name="q"' in form and 'value=""' in form
+    assert '<label class="wts-label" id="find-label" for="find-q">Find a vote by its title</label>' in form
+    assert "<script" not in page[page.index("<main"):page.index("</main>")]
+    assert 'id="found"' not in page and "noindex" not in page
+
+    found = site.get("/votes", params={"q": "palestin"}).text  # the start of a word
+    assert '<h2 id="found">Votes found for “palestin”</h2>' in found
+    assert "1 recorded vote has every word you typed in its title or symbol." in found
+    listed = found[found.index('id="found"'):found.index('id="regular"')]
+    assert "/votes/a-res-79-81" in listed and "/votes/a-res-es-11-1" not in listed
+    assert 'id="latest"' not in found and 'value="palestin"' in found
+    # one canonical address, kept out of search engines
+    assert '<link rel="canonical" href="https://countries.example/votes">' in found
+    assert '<meta name="robots" content="noindex">' in found
+    assert title_of(found) == "“palestin”: Recorded votes in the General Assembly | Where Countries Stand"
+
+    # every word must be there, in any case and with or without accents; a number is a whole word of the symbol
+    assert "/votes/a-res-es-11-1" in site.get("/votes", params={"q": "AGGRESSION  ukraine"}).text
+    assert "/votes/a-res-es-11-1" in site.get("/votes", params={"q": "Ukraïne"}).text
+    assert "/votes/a-res-79-81" in site.get("/votes", params={"q": "A/RES/79/81"}).text
+    assert "No recorded vote has every word" in site.get("/votes", params={"q": "aggression palestine"}).text
+    assert "No recorded vote has every word" in site.get("/votes", params={"q": "7"}).text
+    # what was typed is shown as text, never as markup
+    odd = site.get("/votes", params={"q": '<b>"x"</b>'}).text
+    assert "<b>" not in odd and "&lt;b&gt;" in odd
+
+
+def test_a_vote_found_lists_at_most_the_newest():
+    from wcs.api.votes import FOUND_MOST, VotePages, catalog_of
+
+    rows = [(str(n), f"A/RES/70/{n}", date(2015, 12, 1 + n % 28), 70, "", "", f"Nuclear item {n}", "", "",
+             None, None, None, None, None, "", 1, 0, 0, 0) for n in range(1, FOUND_MOST + 6)]
+    votes = catalog_of(rows).newest_first
+    text = VotePages._found(votes, "nuclear", ["nuclear"])
+    assert f"{FOUND_MOST + 5:,} recorded votes have every word you typed" in text
+    assert f"The newest {FOUND_MOST} are listed: add a word to narrow them." in text
+    assert text.count("<li>") == FOUND_MOST
 
 
 def test_the_sitemap_is_an_index_of_the_pages_and_the_votes(site):

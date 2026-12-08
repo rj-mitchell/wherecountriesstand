@@ -19,6 +19,7 @@ the tests together.
 | `/about`, `/methodology`, `/glossary`, `/corrections`, `/named`, `/privacy`, `/small-print`, `/use-it`, `/status`, `/data` | The site's own pages (`web/site/<name>.html`). The small print holds the terms (`#terms`, with `#reuse`) and the accessibility statement (`#accessibility`); `/data`, Data and API, describes the read-only API |
 | `/corrections?kind=error&page=<address>#report` | The report form, filled in. `kind` is `error`, `unfair`, `takedown`, `statement` or `other` |
 | `/votes` | The General Assembly's recorded votes: the latest, then every session |
+| `/votes?q=<words>` | The recorded votes whose title or symbol has every word, newest first (the form at the top of `/votes`). Its canonical address is `/votes`, and it is kept out of search engines (`noindex`) |
 | `/votes/session-<n>` | A session's votes (`session-79`, `session-es-11`, `session-s-8`, `session-other`) |
 | `/votes/<symbol>` | One vote, by its symbol in lower case with every run of other characters made one hyphen: `/votes/a-res-79-123`, `/votes/a-res-es-11-1`; a Security Council resolution or draft the same way: `/votes/s-res-2728-2024`, `/votes/s-2024-239` |
 | `/security-council-votes` | The Security Council's votes: the latest, the drafts not adopted, and every year |

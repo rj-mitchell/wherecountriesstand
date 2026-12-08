@@ -835,6 +835,62 @@
    "blocks": "<p>Kenya spoke for a fund.⁠<button type=\"button\" class=\"wts-chip\" data-source=\"1\" data-seg=\"0\" data-wts-conversion=\"source_opened\"><span class=\"wts-chip__in\"><span class=\"wts-chip__n\"><span class=\"wts-vh\">Source</span> 1</span> <span>Italy, Security Council, 14 November 2025</span></span><span class=\"wts-vh\">. Show the passage</span></button></p><ul><li><span class=\"wts-nosource\" id=\"nosource-1\" data-seg=\"1\">Chile backed it<span class=\"wts-nosource__tag\" aria-hidden=\"true\">No source</span><span class=\"wts-vh\"> (no source)</span></span></li><li><span class=\"wts-nosource\" data-seg=\"1\">Peru did not<span class=\"wts-vh\"> (no source)</span></span></li></ul>",
    "briefing_id": "split-bullets",
    "details": "<section class=\"check-details\" id=\"check-details\" aria-labelledby=\"check-details-head\" data-wts-conversion=\"briefing_read\" data-wts-briefing=\"split-bullets\"><h2 id=\"check-details-head\">How this briefing was checked</h2><ul><li>The AI was given only the 1 record found for the question, listed under Sources, and may use nothing else.</li><li>Each of the 1 citation was checked against the text of its source: all matched.</li><li>1 sentence that no source supports is marked with a dotted underline, and the first with “No source”. Short joining phrases are not counted.</li><li>Some errors can still get through: check the record before relying on a point.</li></ul><p><a href=\"/methodology#checked\">How every briefing is checked, on the methodology page</a></p></section>"
+  },
+  {
+   "name": "misquote-in-brief",
+   "answer": {
+    "segments": [
+     {
+      "text": "**In brief**\n- Kenya said it would “never accept such a fund at all”",
+      "sources": [
+       1
+      ],
+      "status": "cited",
+      "misquotes": [
+       {
+        "start": 35,
+        "end": 68
+       }
+      ]
+     },
+     {
+      "text": "\n\n**African States – opposed**\n- Kenya said it would “never accept such a fund at all”",
+      "sources": [
+       1
+      ],
+      "status": "cited",
+      "misquotes": [
+       {
+        "start": 53,
+        "end": 86
+       }
+      ]
+     }
+    ],
+    "citations_total": 2,
+    "citations_invalid": 0,
+    "quotes_total": 2,
+    "quotes_unverified": 2,
+    "unsupported_segments": 0,
+    "loaded_words": 0
+   },
+   "sources": [
+    {
+     "n": 1,
+     "kind": "record",
+     "date": "2025-11-14",
+     "date_precision": "day",
+     "on_behalf_of": null,
+     "country_name": "Italy",
+     "speaker_name": "Mr. Greco",
+     "body": "Security Council"
+    }
+   ],
+   "found": 1,
+   "strip": "<section class=\"wts-check\" aria-labelledby=\"check-title\" id=\"check\"><div class=\"wts-check__head\"><h2 class=\"wts-check__title\" id=\"check-title\">Checked against the UN record</h2><a class=\"wts-check__more\" href=\"#check-details\">How it was checked</a></div><ul class=\"wts-check__list\"><li class=\"wts-check__item\"><span class=\"wts-check__count\"><span class=\"wts-check__glyph\" aria-hidden=\"true\">✓</span><span class=\"wts-check__num\">2</span><span>of 2</span></span><span>citations matched to the record</span></li><li class=\"wts-check__item\"><span class=\"wts-check__count\"><span class=\"wts-check__glyph\" aria-hidden=\"true\">!</span><span class=\"wts-check__num\">0</span><span>of 2</span><span class=\"wts-check__badge\">To check</span></span><span>quotations found word for word. <a class=\"wts-check__first\" href=\"#misquote-0-35\">Show the first</a></span></li><li class=\"wts-check__item\"><span class=\"wts-check__count\"><span class=\"wts-check__glyph\" aria-hidden=\"true\">✓</span><span class=\"wts-check__num\">0</span></span><span>sentences without a source</span></li></ul></section>",
+   "blocks": "<h2 class=\"briefing-head\">In brief</h2><ul><li>Kenya said it would <span class=\"wts-quote wts-quote--missing\" id=\"misquote-0-35\" data-seg=\"0\">never accept such a fund at all<span class=\"wts-quote__tick\" aria-hidden=\"true\">Not found word for word</span><span class=\"wts-vh\"> (not found word for word in source 1)</span></span></li></ul><h2 class=\"briefing-head\">African States – opposed</h2><ul><li>Kenya said it would <span class=\"wts-quote wts-quote--missing\" id=\"misquote-1-53\" data-seg=\"1\">“never accept such a fund at all”<span class=\"wts-quote__tick\" aria-hidden=\"true\">Not found word for word</span><span class=\"wts-vh\"> (quotation not found word for word in source 1)</span></span>⁠<button type=\"button\" class=\"wts-chip\" data-source=\"1\" data-seg=\"1\" data-wts-conversion=\"source_opened\"><span class=\"wts-chip__in\"><span class=\"wts-chip__n\"><span class=\"wts-vh\">Source</span> 1</span> <span>Italy, Security Council, 14 November 2025</span></span><span class=\"wts-vh\">. Show the passage</span></button></li></ul>",
+   "briefing_id": "misquote-in-brief",
+   "details": "<section class=\"check-details\" id=\"check-details\" aria-labelledby=\"check-details-head\" data-wts-conversion=\"briefing_read\" data-wts-briefing=\"misquote-in-brief\"><h2 id=\"check-details-head\">How this briefing was checked</h2><ul><li>The AI was given only the 1 record found for the question, listed under Sources, and may use nothing else.</li><li>Each of the 2 citations was checked against the text of its source: all matched.</li><li>Each of the 2 quotations was looked for word for word in its source: 2 could not be found and are marked “Not found word for word” with a wavy underline.</li><li>No sentence was found without a source. Short joining phrases are not counted.</li><li>Some errors can still get through: check the record before relying on a point.</li></ul><p><a href=\"/methodology#checked\">How every briefing is checked, on the methodology page</a></p></section>"
   }
  ]
 }

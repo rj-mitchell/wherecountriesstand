@@ -116,3 +116,12 @@ def test_un_regional_groups_income_and_au_suspensions():
     assert "income:middle" in c.groups_on("IND", on) and "income:high" in c.groups_on("GBR", date(1995, 1, 1))
     assert "au_suspended" in c.groups_on("MLI", date(2023, 1, 1)) and "au" in c.groups_on("MLI", date(2023, 1, 1))
     assert "au_suspended" not in c.groups_on("EGY", date(2015, 1, 1))
+
+
+def test_nauru_has_its_english_name():
+    """The UN Statistics Division's M49 page gave Nauru as "Naoero", its name in Nauruan (decision 56): the site uses
+    the UN's English name, and "Naoero" in a record still finds it."""
+    c = countries()
+    assert c.get("NRU").name == "Nauru"
+    assert c.name_on("NRU") == "Nauru"
+    assert c.resolve("Naoero") == "NRU" and c.resolve("Nauru") == "NRU"

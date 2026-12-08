@@ -115,6 +115,7 @@ body { overflow-wrap: break-word; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }
 .record-more { margin: 0.75rem 0 0; font-size: 1rem; }
+.record-more--top { margin: 0 0 0.75rem; }  /* a country's voting record, under its heading (decision 56) */
 .record-note { margin: 0.5rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }  /* why a source ends earlier */
 .wts-panel .facts > div { border-color: var(--rule); }
 .prose .facts { margin-block-end: 1rem; }
@@ -340,6 +341,11 @@ body { overflow-wrap: break-word; }
 .country-filter[hidden] { display: none; }
 .country-filter__hint { margin: 0; font-size: 0.9375rem; color: var(--ink-muted); }
 .country-list__status { color: var(--ink-muted); font-size: 1rem; }
+/* a search of every vote's title on /votes, a plain form with no script (decision 56) */
+.vote-find { display: grid; gap: 0.4rem; max-width: 36rem; margin: 1.5rem 0; }
+.vote-find .wts-label, .vote-find .wts-hint { margin: 0; }
+.vote-find__row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.vote-find__row .wts-field { flex: 1 1 14rem; inline-size: auto; min-inline-size: 0; }
 @media (max-width: 30rem) {
   .country-list { columns: 9rem; column-gap: 1.25rem; font-size: 1rem; }
 }

@@ -127,6 +127,22 @@ def path_of(code: str) -> str:
     return f"/countries/{code.lower()}"
 
 
+def voting_record(name: str) -> str:
+    """The link from a country's page to its full list of votes, in everyday words (the owner's plan of 8 December
+    2026, N1): "Italy’s voting record", "The Philippines’ voting record". A name the UN writes with a part in
+    brackets ("Iran (Islamic Republic of)") takes no possessive: "Voting record of Iran (Islamic Republic of)"."""
+    if name.endswith(")"):
+        return f"Voting record of {in_a_sentence(name)}"
+    named = in_a_sentence(name)
+    named = named[0].upper() + named[1:]
+    return f"{named}’ voting record" if named.endswith("s") else f"{named}’s voting record"
+
+
+def votes_page_name(x_name: str, former: bool) -> str:
+    """A country's full list of votes, as its title and heading say it, in the words people search with (N1)."""
+    return f"How {in_a_sentence(x_name)} {'voted' if former else 'has voted'} at the UN: General Assembly voting record"
+
+
 def votes_path_of(code: str) -> str:
     return f"/countries/{code.lower()}/votes"
 
@@ -810,7 +826,9 @@ class CountryPages:
         which = "last" if x.last_day else "most recent"
         # the note on China's seat is about the list of latest votes, so it goes with that, not between the line
         # that introduces the counts and the counts (the UX audit of December 2026)
-        return (head + intro + self._counts_table(cast, start, end)
+        # the full list, under the country's name, straight after the heading (N1 of the plan of 8 December 2026)
+        record = f'<p class="record-more record-more--top"><a href="{x.votes_path}">{e(voting_record(x.name))}</a></p>'
+        return (head + record + intro + self._counts_table(cast, start, end)
                 + f'<h3 id="latest-votes">{e(its_latest(len(latest), which))}</h3>'
                 + (f"<p>{e(period.main_note)}</p>" if period else "")
                 + '<ul class="vote-index">'
@@ -1131,7 +1149,7 @@ class CountryPages:
         cast = [(v, how) for v, how in self.cast(x.code) if v.on <= end]
         if not cast:
             return None
-        name = f"{x.name}: recorded votes in the General Assembly"
+        name = votes_page_name(x.name, bool(x.last_day))
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (x.name, x.path), (name, x.votes_path)]
         sessions: dict[str, list[tuple[Vote, str]]] = {}
         labels: dict[str, str] = {}

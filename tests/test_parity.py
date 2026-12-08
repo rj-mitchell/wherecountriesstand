@@ -304,6 +304,50 @@ MODE_RULES = [  # (as the instructions for a briefing's form were, as they are; 
      "then positions by group, each under a bold label giving the group and its stance and nothing else, the stance "
      "being one of supportive, supportive with reservations, sceptical, opposed or divided, with a characterisation"),
 ]
+# version 6 (8 December 2026, decision 56; the charity's research plan, B5 and N9, and the owner's answer 11): a premise
+# the records do not show is said in the first bullet of "In brief", a group's label fits every quotation under it, a
+# quotation keeps its subject, a resolution is named by its symbol and title, and a stance names what it is towards
+# only where a heading already does
+BRIEFING_RULES += [
+    ("""  said, preferably as a short exact quotation.
+""", """  said, preferably as a short exact quotation.
+- A group's label and stance must fit every quotation and example under it. If one does not fit, put it under
+  another group, or give it as a dissenting voice and choose the stance that fits them all (divided, if none does).
+"""),
+    ("""Only headings, bold group labels and the closing note may go uncited.""",
+     """Only headings, bold group labels, the closing note and a bullet saying the
+  records do not show what a question takes for granted may go uncited."""),
+    ("""  the records supplied"): start with the substance.
+""", """  the records supplied"): start with the substance. The one exception is the next rule.
+- A question can take for granted something the records supplied do not show: that a country voted a certain way,
+  said or proposed something, or acted from a certain motive. Then the first "In brief" bullet says so, before
+  anything else, beginning "The records supplied do not show" ("The records supplied do not show that Kenya voted
+  against the resolution"), and, where a record shows something different, it says what that record shows, cited, in
+  the same sentence. Never answer as though the premise were true, and never leave it to the closing paragraph.
+"""),
+    ("""   aggressor, victim and so on). Use the country's name as given.
+""", """   aggressor, victim and so on). Use the country's name as given.
+11. A quotation keeps its subject. When a speaker's words are about others ("nuclear-weapon States should ...", "all
+   parties must ..."), say so: the country said that nuclear-weapon States should "...", or said "nuclear-weapon
+   States should ...", and never that the country itself should do it ("China should ..."). Never make a statement
+   about a group into one about a single country, or the reverse.
+12. Name a resolution or draft by its symbol and its title as the records give them ("A/RES/80/53, ..."), never by
+   a description of your own of what it says or does.
+"""),
+]
+_OBJECT = ("the stance may be followed by what it is towards only when a heading of the briefing already names that, "
+           "in the heading's words: '**European Union - supportive of Ukraine's position**' under a heading about "
+           "Ukraine's position")
+_PREMISE = "(first, if the question takes for granted something the records supplied do not show, the bullet that says so)"
+MODE_RULES += [
+    ("the line '**In brief**' followed by two to four bullets, each one",
+     f"the line '**In brief**' followed by two to four bullets {_PREMISE}, each one"),
+    ("the line '**In brief**' followed by three to five bullets, each one",
+     f"the line '**In brief**' followed by three to five bullets {_PREMISE}, each one"),
+    ("never '**Israel - rejecting criticism**'), one sentence",
+     f"never '**Israel - rejecting criticism**'; {_OBJECT}), one sentence"),
+    ("opposed or divided, with a characterisation", f"opposed or divided ({_OBJECT}), with a characterisation"),
+]
 READING_RULES = [  # (as the instructions for reading a question were, as they are)
     ("""If the topic is not one the UN would discuss, keep just the question's words:
   "No records found" is then the right answer.""", """If the topic is not one the UN would discuss, keep just the question's words

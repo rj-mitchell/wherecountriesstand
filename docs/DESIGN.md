@@ -145,13 +145,18 @@ into `web/partials/record-page.html`, which carries the same head, header and fo
 
 - Above the heading, a link back to the index ("Recorded votes in the General Assembly"), which is also the page's
   breadcrumb trail. The heading is the vote's symbol and title; the line under it gives the date, the session and the
-  result in words.
+  result in words. On a General Assembly vote's page the next line, in the body text, says what such a vote does, in
+  the owner's words: "General Assembly resolutions are recommendations. They don’t bind member states, except on the
+  UN’s own budget and workings." ([decision 56](DECISIONS.md#56-after-the-research-plan-of-8-december-2026)).
 - On screens 64rem wide and over, the facts (a label beside each value, on one rule each) and the lists sit in the
   main column with the "If you're named" panel (the kit's, with its spine) beside them; on narrower screens the panel follows the
   facts. Running text keeps to the reading width.
 - The totals are a small table. Every Member State is listed under how it voted, in columns about 10rem wide (two
   on a phone, four on a computer), each name on its own hairline. Nothing is coloured by how a country voted.
 - Statements beside a vote use the same dashed box as beside a briefing, after the table.
+- The index has a search of every vote's title and symbol straight after its opening line ("Find a vote by its title"): the
+  kit's label, hint, field and button in a plain GET form to `/votes`, with no script. The votes found take the
+  latest votes' place, under "Votes found for “…”", with a line saying how many and a link back to the latest votes.
 - Lists of votes give the vote's heading as the link and its date and result under it in muted text; the sessions
   are listed in columns, each with its number of votes and its dates.
 - "Votes" in the menu (the owner, 4 December 2026) leads to this index. Under its heading, and under the Security

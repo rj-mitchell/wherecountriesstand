@@ -203,8 +203,15 @@ def test_its_recorded_votes_are_counted_and_listed_and_never_compared(site):
            "Northern Ireland, by session</a>: 2 votes, from 2 March 2022." in section
     full = site.get("/countries/gbr/votes")
     assert full.status_code == 200
-    assert title_of(full.text) == ("United Kingdom of Great Britain and Northern Ireland: recorded votes in the "
-                                   "General Assembly | Where Countries Stand")
+    # its title in the words people search with, and the country's page links to it under its own name (the plan of
+    # 8 December 2026, N1)
+    assert title_of(full.text) == ("How the United Kingdom of Great Britain and Northern Ireland has voted at the UN: "
+                                   "General Assembly voting record | Where Countries Stand")
+    assert ("<h1>How the United Kingdom of Great Britain and Northern Ireland has voted at the UN: General Assembly "
+            "voting record</h1>") in full.text
+    assert ('id="votes">Recorded votes in the General Assembly</h2><p class="record-more record-more--top"><a '
+            'href="/countries/gbr/votes">The United Kingdom of Great Britain and Northern Ireland’s voting record</a>'
+            "</p>") in section
     # under its decade, each session in a disclosure, the newest three open (here there are only two: nothing is
     # folded, so there is no list of sessions at the top)
     assert ('<h2 id="decade-2020s">2020s</h2><details class="vote-group" id="session-79" open><summary>79th session, '
@@ -288,7 +295,9 @@ def test_a_former_member_state_shows_its_record_to_its_last_day(site):
     assert "a-res-79-81" not in page  # nothing after its last day
     assert "USSR statement." in page
     assert ">Between 1945 and 1991, what did the Union of Soviet Socialist Republics say about </textarea>" in page
-    assert site.get("/countries/sun/votes").status_code == 200
+    sun = site.get("/countries/sun/votes")
+    assert sun.status_code == 200
+    assert title_of(sun.text).startswith("How the Union of Soviet Socialist Republics voted at the UN: ")
 
 
 def test_kosovo_has_a_page_under_the_records_own_name(site):
@@ -568,3 +577,12 @@ def test_on_this_page_links_the_sections_a_country_page_has(site):
     assert jumps("/countries/ken")[-1] == "Topic briefings"
     assert "Topic briefings" not in jumps("/countries/ita")
     assert not any("%" in j for path in ("/countries/chn", "/countries/ken", "/countries/gbr") for j in jumps(path))
+
+
+def test_the_voting_record_in_everyday_words():
+    """N1 of the plan of 8 December 2026: "{name}’s voting record", and a name with a part in brackets takes none."""
+    from wcs.api.country_pages import voting_record
+
+    assert voting_record("Italy") == "Italy’s voting record"
+    assert voting_record("Philippines") == "The Philippines’ voting record"
+    assert voting_record("Iran (Islamic Republic of)") == "Voting record of Iran (Islamic Republic of)"

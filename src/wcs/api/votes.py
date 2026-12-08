@@ -55,6 +55,8 @@ INDEX_PATH = "/votes"
 INDEX_NAME = "Recorded votes in the General Assembly"
 KEEP = 1000  # vote pages kept once written (about 30 KB each)
 LATEST = 20  # votes listed first on the index
+FOUND_MOST = 200  # votes listed for a search of their titles (/votes?q=…), newest first
+QUERY_MOST = 200  # characters of a search read
 TITLE_SUBJECT_MAX = 70  # characters of a resolution's title in a page's <title>
 DESCRIPTION_MAX = 160
 VOTES_IN_ORDER = ("Y", "N", "A", "X")
@@ -79,6 +81,12 @@ THE = {"Bahamas", "Comoros", "Congo", "Gambia", "Holy See", "Maldives", "Marshal
 THE_STARTS = ("Central African Republic", "Democratic People", "Democratic Republic", "Dominican Republic",
               "German Democratic", "Lao People", "Republic of", "Russian Federation", "State of", "Syrian",
               "Union of", "United ")
+
+
+# What a General Assembly vote does, on every vote page under its result, so that a screenshot of how a country voted
+# carries it: the owner's words (answer 13 of the plan of 8 December 2026; decision 56)
+BINDING = ("General Assembly resolutions are recommendations. They don’t bind member states, except on the UN’s own "
+           "budget and workings.")
 
 
 def in_a_sentence(name: str) -> str:
@@ -302,6 +310,19 @@ def _vote_line(v: Vote) -> str:
             f"{e(result_words(v.counts))}</span></li>")
 
 
+def _words(text: str) -> list[str]:
+    """Lower-case words without accents: "Côte d’Ivoire" is ["cote", "d", "ivoire"]."""
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.findall(r"[a-z0-9]+", plain.replace("'", "").replace("’", ""))
+
+
+def matches(v: Vote, asked: list[str]) -> bool:
+    """Whether every word asked is in the vote's title or symbol: a word of letters as the start of a word there
+    ("palestin" finds "Palestinian"), a number as a whole word ("79" finds A/RES/79/123, not 1979)."""
+    have = _words(f"{v.title} {v.symbol}")
+    return all(any(h == w if w.isdigit() else h.startswith(w) for h in have) for w in asked)
+
+
 # The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
 # 2026), and each index opens with this choice between them, its own marked
 COUNCIL_INDEX_PATH, COUNCIL_INDEX_NAME = "/security-council-votes", "Votes in the Security Council"
@@ -455,10 +476,15 @@ class VotePages:
                 + f'  <script type="application/ld+json">\n{data}\n  </script>\n')
         return (frame or self.frame).replace("<!--#head-->", head.rstrip("\n"), 1).replace("<!--#main-->", main, 1)
 
-    def index(self) -> str:
+    def index(self, q: str = "") -> str:
+        """The index: the latest votes, then every session. With ``q``, the words of a search of every vote's title
+        (the plain form at its top, which needs no script), the votes found take the latest votes' place, and the
+        page is kept out of search engines, its canonical address the index's own."""
         cat = self.catalog()
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH)]
         votes = cat.newest_first
+        q = " ".join(q[:QUERY_MOST].split())
+        asked = _words(q)
         parts = [f"<h1>{INDEX_NAME}</h1>", bodies_nav(INDEX_PATH)]
         if not votes:
             parts.append('<p class="wts-lede">No recorded votes have been read in yet.</p>')
@@ -467,13 +493,17 @@ class VotePages:
             parts.append(f'<p class="wts-lede">Every resolution and decision the General Assembly has adopted by recorded '
                          f"vote, with how each Member State voted, from the UN’s own voting data: "
                          f"{len(votes):,} votes, from {e(long_date(first.on))} to {e(long_date(last.on))}.</p>")
+            parts.append(self._find_form(q))
             parts.append("<p>Votes on separate paragraphs of a draft, and drafts that were not adopted, are not in the "
                          "UN’s voting data, so they are not listed here. Each vote’s page links to the UN’s own "
                          "record of it.</p>")
             parts.append('<p>The Security Council’s votes, with the drafts it did not adopt, are in <a '
                          f'href="{COUNCIL_INDEX_PATH}">{COUNCIL_INDEX_NAME}</a>.</p>')
-            parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
-                         + "".join(_vote_line(v) for v in votes[:LATEST]) + "</ul>")
+            if asked:
+                parts.append(self._found(votes, q, asked))
+            else:
+                parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
+                             + "".join(_vote_line(v) for v in votes[:LATEST]) + "</ul>")
             for kind, heading in (("regular", "Regular sessions"), ("emergency", "Emergency special sessions"),
                                   ("special", "Special sessions"), ("other", "Session not recorded")):
                 listed = cat.sessions_of(kind)
@@ -490,8 +520,41 @@ class VotePages:
         parts.append(_named_aside(None))
         description = ("Every General Assembly resolution adopted by recorded vote since 1946, with how each Member "
                        "State voted, by session, from the UN’s own voting data.")
-        return self.page(title=f"{INDEX_NAME} | {SITE_NAME}", description=description, path=INDEX_PATH, trail=trail,
-                         main="".join(parts))
+        title = f"“{shorten(q, TITLE_SUBJECT_MAX)}”: {INDEX_NAME} | {SITE_NAME}" if asked else f"{INDEX_NAME} | {SITE_NAME}"
+        return self.page(title=title, description=description, path=INDEX_PATH, trail=trail,
+                         main="".join(parts), noindex=bool(asked))
+
+    @staticmethod
+    def _find_form(q: str) -> str:
+        """A search of every vote's title and symbol: a plain GET form to the index, which needs no script."""
+        return ('<form class="vote-find" action="/votes" method="get" role="search" aria-labelledby="find-label">'
+                '<label class="wts-label" id="find-label" for="find-q">Find a vote by its title</label>'
+                '<p class="wts-hint" id="find-hint">Words from its title, such as Gaza or nuclear disarmament, or its '
+                "symbol, such as A/RES/79/123.</p>"
+                '<div class="vote-find__row">'
+                f'<input class="wts-field" id="find-q" name="q" type="search" value="{e(q)}" maxlength="{QUERY_MOST}" '
+                'autocomplete="off" spellcheck="false" aria-describedby="find-hint">'
+                '<button type="submit" class="wts-button">Find</button></div></form>')
+
+    @staticmethod
+    def _found(votes: list[Vote], q: str, asked: list[str]) -> str:
+        """The votes whose title or symbol has every word asked, newest first, the newest ``FOUND_MOST`` of them."""
+        found = [v for v in votes if matches(v, asked)]
+        head = f'<h2 id="found">Votes found for “{e(q)}”</h2>'
+        back = f'<p><a href="{INDEX_PATH}">The latest votes</a></p>'
+        if not found:
+            return (head + "<p>No recorded vote has every word you typed in its title or symbol. Try fewer words, or "
+                    "another spelling.</p>" + back)
+        n = len(found)
+        if n == 1:
+            said = "1 recorded vote has every word you typed in its title or symbol."
+        elif n > FOUND_MOST:
+            said = (f"{n:,} recorded votes have every word you typed in their title or symbol. The newest {FOUND_MOST} "
+                    "are listed: add a word to narrow them.")
+        else:
+            said = f"{n:,} recorded votes have every word you typed in their title or symbol, newest first."
+        return (head + f'<p>{said}</p><ul class="vote-index">'
+                + "".join(_vote_line(v) for v in found[:FOUND_MOST]) + "</ul>" + back)
 
     @staticmethod
     def _span(s: Session) -> str:
@@ -589,6 +652,7 @@ class VotePages:
                  f"<h1>{e(v.heading)}</h1>",
                  f'<p class="wts-lede">A recorded vote of the General Assembly on {e(long_date(v.on))}, at its '
                  f"{e(v.session.label)}: {e(result_words(counts))}. {e(not_voting_words(counts))}</p>",
+                 f'<p class="vote-binding">{BINDING}</p>',
                  '<div class="vote-layout"><div class="vote-main">',
                  '<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{val}</dd></div>"
                                                            for k, val in facts) + "</dl>",
