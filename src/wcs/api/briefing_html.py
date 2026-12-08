@@ -146,8 +146,8 @@ def quotations(segments: list[Mapping[str, Any]]) -> list[list[dict[str, Any]]]:
                 continue
             start, end = max(a, s0) - s0, min(b, s1) - s0
             missing = any(x["start"] < end and start < x["end"] for x in s.get("misquotes") or [])
-            out[i].append({"start": start, "end": end, "quote": quote, "missing": missing, "ends_here": b <= s1,
-                           "sources": sources})
+            out[i].append({"start": start, "end": end, "quote": quote, "missing": missing, "opens_here": a >= s0,
+                           "ends_here": b <= s1, "sources": sources})
     return out
 
 
@@ -242,6 +242,15 @@ def _piece_nodes(seg: Mapping[str, Any], i: int, start: int, end: int, quotes: l
         return max(a, start) - start, min(b, end) - start
 
     qs = [{**q, "range": local(q["start"], q["end"])} for q in quotes if q["start"] < end and start < q["end"]]
+    # in "In brief", a quotation not found word for word loses its quotation marks: its words are shown as the
+    # briefing's own, still marked (the owner's answer 10 of 8 December 2026, decision 56)
+    for q in qs:
+        if not (q["missing"] and ctx.get("in_brief")):
+            continue
+        if q["opens_here"] and q["start"] >= start:
+            drop.add(q["start"] - start)
+        if q["ends_here"] and q["end"] <= end:
+            drop.add(q["end"] - 1 - start)
     loaded = [local(x["start"], x["end"]) for x in seg.get("loaded") or [] if x["start"] < end and start < x["end"]]
     cuts = {0, len(text)}
     for a, b in [*bold, *loaded, *(q["range"] for q in qs)]:
@@ -283,12 +292,12 @@ def _quote_node(q: dict[str, Any], seg: Mapping[str, Any], i: int, inner: list[A
         ident = f"misquote-{i}-{q['start']}"
         fresh = ident not in ctx["missing_ids"]
         ctx["missing_ids"].add(ident)
+        said = "not found word for word" if ctx.get("in_brief") else "quotation not found word for word"
         return [h("span", {"class": "wts-quote wts-quote--missing", "id": ident if fresh else None, "data-seg": i},
                   inner,
                   q["ends_here"] and h("span", {"class": "wts-quote__tick", "aria-hidden": "true"},
                                        "Not found word for word"),
-                  q["ends_here"] and h("span", {"class": "wts-vh"},
-                                       f" (quotation not found word for word in {where})"))]
+                  q["ends_here"] and h("span", {"class": "wts-vh"}, f" ({said} in {where})"))]
     if not n or flagged(seg):
         return inner
     return [h("span", {"class": "wts-quote wts-quote--checked", "data-seg": i, "data-source": n},
@@ -306,7 +315,8 @@ def briefing_blocks(answer: Mapping[str, Any], sources_by_n: Mapping[Any, Mappin
     segments = answer.get("segments") or []
     quotes = quotations(segments)
     ctx: dict[str, Any] = {"missing_ids": set(),
-                           "first_no_source": next((i for i, s in enumerate(segments) if flagged(s)), -1)}
+                           "first_no_source": next((i for i, s in enumerate(segments) if flagged(s)), -1),
+                           "in_brief": False}
     every = lines(segments)
     seen: set[int] = set()
 
@@ -358,8 +368,9 @@ def briefing_blocks(answer: Mapping[str, Any], sources_by_n: Mapping[Any, Mappin
             para = listed = None
             continue
         if not cites and (re.match(r"^#+\s", plain) or re.match(r"^\*\*[^*]+\*\*:?$", plain)):
-            blocks.append(h("h2", {"class": "briefing-head"},
-                            re.sub(r"^\*\*|\*\*:?$", "", re.sub(r"^#+\s*", "", plain))))
+            head = re.sub(r"^\*\*|\*\*:?$", "", re.sub(r"^#+\s*", "", plain))
+            blocks.append(h("h2", {"class": "briefing-head"}, head))
+            ctx["in_brief"] = bool(re.fullmatch(r"in brief:?", head.strip(), re.I))  # until the next heading
             para = listed = None
             continue
         if re.match(r"^[-*•]\s", plain):

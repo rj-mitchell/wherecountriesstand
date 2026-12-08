@@ -137,6 +137,28 @@ def test_the_server_writes_the_briefing_as_the_page_script_does():
     cases.append({"name": "split-bullets", "answer": split, "sources": one, "found": 1,
                   "strip": B.to_html(B.strip(split)), "blocks": blocks, "briefing_id": "split-bullets",
                   "details": B.to_html(B.details(split, 1, "split-bullets"))})
+    # a quotation not found word for word: in "In brief" shown without its quotation marks, as the briefing's own
+    # words and still marked; under a group's label, as before (the owner's answer 10 of 8 December 2026, decision 56)
+    brief = "**In brief**\n- Kenya said it would “never accept such a fund at all”"
+    group = "\n\n**African States – opposed**\n- Kenya said it would “never accept such a fund at all”"
+    misquoted = {"segments": [
+        {"text": brief, "sources": [1], "status": "cited",
+         "misquotes": [{"start": brief.index("“"), "end": len(brief)}]},
+        {"text": group, "sources": [1], "status": "cited",
+         "misquotes": [{"start": group.index("“"), "end": len(group)}]}],
+        "citations_total": 2, "citations_invalid": 0, "quotes_total": 2, "quotes_unverified": 2,
+        "unsupported_segments": 0, "loaded_words": 0}
+    blocks = B.html_of(B.briefing_blocks(misquoted, {1: sources[0]}))
+    first, second = blocks.split('<h2 class="briefing-head">African States – opposed</h2>')
+    assert ('<li>Kenya said it would <span class="wts-quote wts-quote--missing" id="misquote-0-35" data-seg="0">never '
+            'accept such a fund at all<span class="wts-quote__tick" aria-hidden="true">Not found word for word</span>'
+            '<span class="wts-vh"> (not found word for word in source 1)</span></span>') in first
+    assert "“" not in first and "”" not in first
+    assert ("“never accept such a fund at all”<span class=\"wts-quote__tick\" aria-hidden=\"true\">Not found word "
+            "for word</span><span class=\"wts-vh\"> (quotation not found word for word in source 1)</span>") in second
+    cases.append({"name": "misquote-in-brief", "answer": misquoted, "sources": one, "found": 1,
+                  "strip": B.to_html(B.strip(misquoted)), "blocks": blocks, "briefing_id": "misquote-in-brief",
+                  "details": B.to_html(B.details(misquoted, 1, "misquote-in-brief"))})
     fixture = {"cases": cases}
     if os.environ.get("WCS_WRITE_FIXTURES"):
         SERVER.write_text(json.dumps(fixture, ensure_ascii=False, indent=1) + "\n")

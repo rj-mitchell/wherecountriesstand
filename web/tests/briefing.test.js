@@ -205,11 +205,12 @@ test("a quotation no source is given for is left as the model's words, and every
 // A topic briefing's page is written by the server (src/wcs/api/briefing_html.py, decision 27), so that a reader
 // without scripts and a search engine see the whole briefing; the page's script then shows it again. The two must
 // make the same markup: tests/test_topics.py writes the server's for two briefings (kGfKBI3cRLw as shown, and a
-// made-up one with every kind of mark, and a passage with no source split across two bullets) into
+// made-up one with every kind of mark, a passage with no source split across two bullets, and a quotation not found
+// word for word in "In brief" and under a group's label, decision 56) into
 // fixtures/server-briefings.json, and this script must give exactly it.
 test("the server writes the strip, the text and the check details exactly as this script does", () => {
   const server = require("./fixtures/server-briefings.json");
-  assert.equal(server.cases.length, 3);
+  assert.equal(server.cases.length, 4);
   for (const c of server.cases) {
     const byN = Object.fromEntries(c.sources.map((s) => [s.n, s]));
     assert.equal(B.toHTML(B.strip(c.answer)), c.strip, `${c.name}: the strip`);

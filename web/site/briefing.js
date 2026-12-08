@@ -82,7 +82,8 @@
   const ELLIPSIS = /\s*(?:\.\.\.|…|\[[^\]]{0,40}\])\s*/;
   const wordsIn = (s) => s.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
 
-  // Each segment's quotations, at their places in the segment: [{start, end, quote, missing, endsHere, sources}].
+  // Each segment's quotations, at their places in the segment: [{start, end, quote, missing, opensHere, endsHere,
+  // sources}].
   // A quotation of a word or two is a term, not a quotation, as the verifier counts them. Its sources are the
   // verifier's: those of the passages it is part of, or of the cited passage straight after it (within three
   // characters), which is how a quotation in a lead-in is checked against the citation that follows.
@@ -108,7 +109,7 @@
         if (!(s0 < b && a < s1)) return;
         const start = Math.max(a, s0) - s0, end = Math.min(b, s1) - s0;
         const missing = (s.misquotes || []).some((x) => x.start < end && start < x.end);
-        out[i].push({ start, end, quote, missing, endsHere: b <= s1, sources });
+        out[i].push({ start, end, quote, missing, opensHere: a >= s0, endsHere: b <= s1, sources });
       });
     }
     return out;
@@ -194,6 +195,13 @@
     }
     const local = (a, b) => [Math.max(a, start) - start, Math.min(b, end) - start];
     const qs = quotes.filter((q) => q.start < end && start < q.end).map((q) => ({ ...q, range: local(q.start, q.end) }));
+    // in "In brief", a quotation not found word for word loses its quotation marks: its words are shown as the
+    // briefing's own, still marked (the owner's answer 10 of 8 December 2026, decision 56)
+    for (const q of qs) {
+      if (!(q.missing && ctx.inBrief)) continue;
+      if (q.opensHere && q.start >= start) drop.add(q.start - start);
+      if (q.endsHere && q.end <= end) drop.add(q.end - 1 - start);
+    }
     const loaded = (seg.loaded || []).filter((l) => l.start < end && start < l.end).map((l) => local(l.start, l.end));
     const cuts = new Set([0, text.length]);
     for (const [a, b] of [...bold, ...loaded, ...qs.map((q) => q.range)]) { cuts.add(a); cuts.add(b); }
@@ -234,9 +242,10 @@
       const id = `misquote-${i}-${q.start}`;
       const fresh = !ctx.missingIds.has(id);
       ctx.missingIds.add(id);
+      const said = ctx.inBrief ? "not found word for word" : "quotation not found word for word";
       return h("span", { class: "wts-quote wts-quote--missing", id: fresh ? id : null, "data-seg": i },
         inner, q.endsHere && h("span", { class: "wts-quote__tick", "aria-hidden": "true" }, "Not found word for word"),
-        q.endsHere && h("span", { class: "wts-vh" }, ` (quotation not found word for word in ${where})`));
+        q.endsHere && h("span", { class: "wts-vh" }, ` (${said} in ${where})`));
     }
     if (!n || flagged(seg)) return inner;
     return h("span", { class: "wts-quote wts-quote--checked", "data-seg": i, "data-source": n },
@@ -249,7 +258,7 @@
   function briefingBlocks(answer, sourcesByN) {
     const segments = answer.segments || [];
     const quotes = quotations(segments);
-    const ctx = { missingIds: new Set(), firstNoSource: segments.findIndex(flagged) };
+    const ctx = { missingIds: new Set(), firstNoSource: segments.findIndex(flagged), inBrief: false };
     const all = lines(segments);
     const seen = new Set();
     const inlineOf = (line, li) => {
@@ -291,7 +300,9 @@
       const cites = line.some((p) => p.chips);
       if (!plain && !cites) { para = null; list = null; return; }
       if (!cites && (/^#+\s/.test(plain) || /^\*\*[^*]+\*\*:?$/.test(plain))) {
-        blocks.push(h("h2", { class: "briefing-head" }, plain.replace(/^#+\s*/, "").replace(/^\*\*|\*\*:?$/g, "")));
+        const head = plain.replace(/^#+\s*/, "").replace(/^\*\*|\*\*:?$/g, "");
+        blocks.push(h("h2", { class: "briefing-head" }, head));
+        ctx.inBrief = /^in brief:?$/i.test(head.trim());  // until the next heading
         para = null; list = null;
         return;
       }

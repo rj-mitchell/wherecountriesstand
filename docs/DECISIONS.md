@@ -1656,3 +1656,59 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   2023) and voted in favour of A/RES/ES-10/26, "Demand for ceasefire in Gaza" (11 December 2024), and A/RES/ES-10/27
   (12 June 2025). The question was not put to the live site's Ask box; whether a briefing finds them depends on the
   vote search's words (`wcs.votes`), which match a resolution's title, agenda item and subjects.
+
+### Briefings and loaded questions (the plan's B1, B5 and N9)
+
+- **A premise the records don't show is said first** (B5; the owner's plan, 8 December 2026). When a question takes
+  for granted something the records supplied do not show (that a country voted a certain way, said something, or
+  acted from a motive), the first bullet of "In brief" says so, beginning "The records supplied do not show", and,
+  where a record shows something different, says what it shows, cited, in the same sentence. Before, the
+  instructions put every remark about the records in the closing "About the evidence:" paragraph, so a loaded
+  premise was answered first and corrected last, where a screenshot leaves it out. This is now the one remark about
+  the records that may come first, and the one bullet of "In brief" that may go uncited (the checks already take a
+  sentence about what the records supplied do or do not show as a note, not a claim: wts-core's
+  `EVIDENCE_NOTES_WIDE`). /methodology says so under "Impartiality".
+- **A group's label fits every quotation under it** (B5). A group's label and stance must fit every quotation and
+  example under it; one that does not goes under another group, or is given as a dissenting voice, with the stance
+  that fits them all ("divided" if none does).
+- **The stance words stay, with their object only where a heading names it** (answer 11; the owner, 8 December
+  2026). Decision 55's five stance words stay. A label may add what the stance is towards ("European Union –
+  supportive of Ukraine's position") only when a heading of the briefing already names that, in the heading's words
+  (`STANCE_OBJECT` in `rag/prompts.py`). The implementer's reading of "where the model's heading already names it":
+  a heading the briefing itself writes, so the object is never a new characterisation of the group's own.
+- **A quotation keeps its subject, and resolutions are named by their titles** (N9; the plan's audit item CTY-05,
+  brought forward to go with B5's version). Two grounding rules: a speaker's words about others ("nuclear-weapon
+  States should …") are never written as being about the speaker's own country ("China should …"), nor a statement
+  about a group as one about a single country, or the reverse; and a resolution or draft is named by its symbol and
+  title as the records give them, never by a description of the model's own.
+- **`INSTRUCTIONS_VERSION` is 6**, so cached briefings are written again under the new instructions; the topic
+  briefings are regenerated on the server at their next weekly run (or at once with `wcs topics refresh --force`).
+  The parity tests apply the changes to the recorded requests (`BRIEFING_RULES` and `MODE_RULES` in
+  `tests/test_parity.py`). The instructions were not tried against the live model here: no question was put to the
+  live site, and `wcs evaluate` needs the data and a key this environment does not have.
+- **A quotation not found word for word, in "In brief"** (answer 10; the owner, 8 December 2026). In "In brief" it
+  is shown without its quotation marks, as the briefing's own words, and still marked "Not found word for word" with
+  the wavy underline; for a screen reader, "(not found word for word in source n)". Everywhere else it is shown as
+  before, in its quotation marks. Where Where MPs Stand's decision 45 set the marks, this changes it for this site
+  too. The page's script (`briefing.js`) and the server's copy for topic pages (`briefing_html.py`) do the same, and
+  the parity fixture has a case for it (`misquote-in-brief`). "In brief" is the part of a briefing from a heading
+  that reads "In brief" to the next heading. /methodology says so.
+- **The briefing that wrote "China should …"** (B1; answer 12, the owner, 8 December 2026). Saved briefing
+  `/b/IEnr5xal5wM` ("What have countries said at the UN about nuclear disarmament?", written on 8 December 2026)
+  said "Mr. Zhang Jun said China should “negotiate and conclude a treaty on no first use of nuclear weapons against
+  each other”", where the record has China saying that the nuclear-weapon States should; and its quotation of the
+  Holy See printed "modernisation" where the record has "modernization". It is withdrawn with a correction note.
+  The corrections log here is written from the site's database (withdrawn briefings with their reasons, and the
+  owner's public notes on closing reports), not from a file, so the entry is made by the withdrawal itself, on the
+  server, with the reason as its note; there is nothing to add to `config/corrections.toml`, which lists only
+  briefings left off the log. The owner's command, after this change is deployed (docs/OPERATIONS.md, "Problems,
+  corrections and withdrawn briefings"):
+
+  ```bash
+  cd /opt/wherecountriesstand/deploy
+  docker compose run --rm -T app wcs withdraw IEnr5xal5wM --reason "It said China should negotiate a treaty on no first use of nuclear weapons, where China's statement said that the nuclear-weapon States should; and it changed the spelling of \"modernization\" in a quotation from the Holy See. The same question is now answered afresh."
+  ```
+
+  The reason names no one who reported it. Withdrawing drops the cached copies, and the new instructions (version 6)
+  would in any case write the question afresh. The spelling change was made by the shared British-spelling check,
+  which wts-core 0.4.2 is to fix; until this site installs it, a quotation can still be changed so.
