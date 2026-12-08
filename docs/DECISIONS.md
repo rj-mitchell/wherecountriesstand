@@ -1597,3 +1597,23 @@ the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follow
   no sentence (the plan's batch 2, item 1). Reports are stamped `"rules": 3`; the tests say so. There are no recorded
   briefings in `eval/` to replay, so the free replay was not run; the parity tests, which run the checks over every
   recorded case, pass unchanged but for the version.
+
+## 56. After the research plan of 8 December 2026
+
+On 8 December 2026 the owner approved a plan (the charity's `plans/2026-12-08-research-plan.md`) drawn from outside
+research on what people search for and from an overnight audit that played partisan readers, asking loaded
+questions and making "receipts" of the pages. The owner reads that audit as a test of how the sites cope with such
+readers, not as a call for the sites to be more partisan (answer 8). What follows is this site's part. Where it says
+"the owner, 8 December 2026" it is one of the owner's numbered answers in that plan; the rest is the implementer's.
+
+### Nauru's name (the plan's B6)
+
+- **"Nauru", not "Naoero"** (the implementer's). The UN Statistics Division's M49 page, from which
+  `data_static/m49.csv` takes the site's names, gives Nauru as "Naoero", its name in Nauruan; the UN's list of
+  Member States and its records say "Nauru", and decision 6 takes names from those. The row now says "Nauru", and
+  `scripts/fetch_m49.py` writes that name whatever the page gives (`NAMES`), so fetching the page again does not
+  bring "Naoero" back. "Naoero" stays in `data_static/aliases.csv`, so a record that uses it still finds Nauru. The
+  General Debate files committed in `data_static/gd_website/` keep the label they were read with; the site names a
+  statement's country from its code. The keyword index takes the new name when it is next built (`wcs index`).
+  No entry in /corrections: "Naoero" is one of the country’s own names, not something said about it, and the
+  corrections log here is written from the owner's withdrawals and notes on closing reports (decision 55).

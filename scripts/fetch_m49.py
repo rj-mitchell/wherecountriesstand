@@ -31,6 +31,9 @@ COLUMNS = {
     "Land Locked Developing Countries (LLDC)": "lldc",
     "Small Island Developing States (SIDS)": "sids",
 }
+# Names the page gets wrong, by ISO code: on 8 December 2026 its English table gave Nauru as "Naoero", its name in
+# Nauruan, where the UN's English name, in its list of Member States and its records, is "Nauru" (docs/DECISIONS.md, 56)
+NAMES = {"NRU": "Nauru"}
 
 
 def cells(row_html: str) -> list[str]:
@@ -50,6 +53,7 @@ def parse(page: str) -> list[dict[str, str]]:
         item = {COLUMNS[k]: rec.get(k, "") for k in COLUMNS}
         for flag in ("ldc", "lldc", "sids"):
             item[flag] = "1" if item[flag].strip().lower() == "x" else ""
+        item["name"] = NAMES.get(item["iso3"], item["name"])
         out.append(item)
     return out
 
