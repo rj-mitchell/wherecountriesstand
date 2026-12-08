@@ -152,24 +152,46 @@ def as_under_rules_2(name: str, answer: dict) -> dict:
             "grounded_ratio": round(1.0 if not cited + unsupported else cited / (cited + unsupported), 3)}
 
 
+# wts-core 0.4.2: in a cited passage, the British-spelling pass keeps every word the record's cited text spells as it
+# is, so that a quotation whose marks are missing keeps the record's spelling. The site's own words in that passage
+# keep it too: here "organization", which the cited statement spells so ("criticized" is still respelt). The one
+# word that differs, in the one case it differs in; no status, count or flag changes.
+SPELLING_0_4_2 = {
+    "American spelling in the site's words, and in a quotation": ("criticised the organisation",
+                                                                  "criticised the organization"),
+}
+
+
+def as_under_0_4_2(name: str, answer: dict) -> dict:
+    """A report recorded under version 1 of the checking rules as wts-core gives it now: ``as_under_rules_2``, and the
+    words ``SPELLING_0_4_2`` names for the case as the record spells them, in its passage and its markdown."""
+    answer = as_under_rules_2(name, answer)
+    if name not in SPELLING_0_4_2:
+        return answer
+    old, new = SPELLING_0_4_2[name]
+    assert sum(s["text"].count(old) for s in answer["segments"]) == 1 and answer["markdown"].count(old) == 1, name
+    return {**answer, "markdown": answer["markdown"].replace(old, new),
+            "segments": [{**s, "text": s["text"].replace(old, new)} for s in answer["segments"]]}
+
+
 def test_the_checks_report_what_they_reported():
-    """Each test briefing through every check, as the pipeline runs them. Two differences, each listed: an answer
+    """Each test briefing through every check, as the pipeline runs them. Three differences, each listed: an answer
     now carries the version of the checking rules that wrote it, as a new key, ``rules`` (2 since wts-core 0.3.2);
-    and the short uncited claims in ``RULES_2_CLAIMS`` are marked as unsupported. Everything else is what it was:
-    never a flag fewer."""
+    the short uncited claims in ``RULES_2_CLAIMS`` are marked as unsupported; and, since wts-core 0.4.2, the word in
+    ``SPELLING_0_4_2`` keeps the record's spelling. Everything else is what it was: never a flag fewer."""
     from wts_core.checks import RULES_VERSION
 
     from wcs.rag.checks import checked
     from wcs.rag.sources import Source
 
-    assert RULES_VERSION == 3  # 3 since wts-core 0.4.1: an initial's full stop ends no sentence
+    assert RULES_VERSION == 4  # 4 since wts-core 0.4.2: empty cited blocks, venues after a citation, "no records"
     sources = [Source(**s) for s in shared.SOURCES]
     before = by_name(shared.read("checks.json")["written"])
     assert before.keys() == {case["name"] for case in shared.CHECK_CASES} >= RULES_2_CLAIMS.keys()
     for case in shared.CHECK_CASES:
         answer = dict(checked(case["blocks"], sources))
         assert answer.pop("rules") == RULES_VERSION, case["name"]
-        assert answer == as_under_rules_2(case["name"], before[case["name"]]["answer"]), case["name"]
+        assert answer == as_under_0_4_2(case["name"], before[case["name"]]["answer"]), case["name"]
 
 
 def test_saved_briefings_are_shown_again_as_they_were():

@@ -1856,3 +1856,24 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   states no terms of its own, and OHCHR's terms of use page refused an automated request, so the plan's
   "non-commercial licence" could not be confirmed. N5 waits for a bulk file or the OHCHR Library's permission and
   terms; a letter like the November one to the Dag Hammarskjöld Library would ask for both.
+
+### wts-core 0.4.2
+
+- The site installs wts-core 0.4.2 (its wheel's address in `pyproject.toml`, the lock file, and the shared workflows
+  and actions at `@v0.4.2`): version 4 of the checks on briefings (the plan's Batch 0, item B6, and Batch 2, item
+  M8). Reports are stamped `"rules": 4`; the tests say so. There are no recorded briefings in `eval/` to replay, so
+  the free replay was not run.
+- **What a reader sees change.** A briefing saved under version 3 or older is judged again when shown, as before, now
+  by version 4: a citation the model sent on a block with no words of its own, straight after an uncited passage,
+  counts for that passage's last sentence, which is then shown as cited (by wts-core's changelog, two saved briefings
+  here showed "16 without a source" for it); the venue and date of words just cited, closing their sentence ("… [Source 1] in the
+  General Assembly on 14 October 2025."), is no longer a point to check; and a "No records found" answer has no
+  quotation checked, so its strip counts none. Nothing is newly flagged.
+- **Spelling.** The British-spelling pass never changes a quotation: it reads single curly marks (‘…’) as one too,
+  and in a cited passage it keeps every word the cited record spells as it is. So the site's own words in that
+  passage keep the record's spelling of such a word: in the parity tests, "Fiji criticised the organization of the
+  work, saying “The organization of this work has been slow.”", where it was "organisation" in the site's words
+  (`SPELLING_0_4_2` in `tests/test_parity.py`, the one difference from the recorded reports beside version 2's
+  claims). This is wts-core's rule for every site, chosen so that a quotation whose marks the model left off keeps
+  the record's spelling, as the Holy See's "modernization" in `/b/IEnr5xal5wM` did not (decision 56). "Belize" at
+  the start of a sentence is no longer printed "Belise".
