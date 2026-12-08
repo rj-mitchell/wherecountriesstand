@@ -107,7 +107,12 @@ def bootstrap(embed_hours: float = typer.Option(0, help="embed for up to this lo
     if not votes_path(s.parquet_dir).exists():
         typer.echo("General Assembly votes: downloading and converting")
         votes.ingest(s, votes.fetch(s))
-    from wcs.sources import council
+    from wcs.sources import council, outcomes
+    from wcs.store.parquet import outcomes_path
+
+    if not outcomes_path(s.parquet_dir).exists():
+        typer.echo("General Assembly resolutions adopted without a vote: downloading and converting")
+        outcomes.ingest(s, outcomes.fetch(s))
 
     if council.latest_csv(s) is None:
         typer.echo("Security Council votes: downloading the voting data and the list of vetoes")
@@ -227,6 +232,8 @@ def update(votes: bool = typer.Option(True, help="check the voting data"),
                    f"passages indexed: {report.indexed}; embedded: {report.embedded}")
         if report.votes:
             typer.echo(f"votes: {report.votes}")
+        if report.outcomes:
+            typer.echo(f"resolutions file: {report.outcomes}")
         if report.council_votes:
             typer.echo(f"Security Council votes: {report.council_votes}")
         for key, info in report.plenary.get("sessions", {}).items():
@@ -815,8 +822,8 @@ def backfill_replies(since: int = typer.Option(..., help="first session, e.g. 48
 @app.command("backfill-plenary")
 def backfill_plenary(since: int = typer.Option(None, help="first regular session (default: [live] "
                                                           "plenary_from_session, 49: 1994)"),
-                     until: int = typer.Option(None, help="last regular session (default: two before the one open "
-                                                          "now; the update keeps those two)"),
+                     until: int = typer.Option(None, help="last regular session (default: three before the one "
+                                                          "open now; the update keeps the two before it)"),
                      hours: float = typer.Option(None, help="stop starting new records after this long "
                                                             "(resumable)"),
                      max_new: int = typer.Option(None, help="download at most this many records"),
@@ -835,7 +842,7 @@ def backfill_plenary(since: int = typer.Option(None, help="first regular session
 
     s = load_settings()
     first = since or plenary_from_session(s)
-    last = until or unga.current_session() - 2
+    last = until or unga.current_session() - 3
     keys = list(sessions) if sessions else backfill_plenary_sessions(first, last)
     report = Report(started="backfill-plenary")
     deadline = time.monotonic() + hours * 3600 if hours else None
@@ -885,6 +892,16 @@ def fetch_votes(force: bool = False) -> None:
     from wcs.sources import votes
 
     typer.echo(votes.fetch(load_settings(), force=force))
+
+
+@app.command("fetch-outcomes")
+def fetch_outcomes(force: bool = False) -> None:
+    """Download the UN Library's file of the General Assembly's resolutions, with how each was adopted, and convert it
+    (decision 57, N4). The update does this itself whenever a new version is published."""
+    from wcs.sources import outcomes
+
+    s = load_settings()
+    typer.echo(f"{outcomes.ingest(s, outcomes.fetch(s, force=force))} resolutions adopted without a vote")
 
 
 @app.command("council-votes")

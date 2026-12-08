@@ -23,8 +23,10 @@ STATIC_DIR = REPO_ROOT / "data_static"
 # Raise when the briefing instructions (rag/prompts.py) change: it is part of the answer cache's key, so a briefing
 # written under the old instructions is written again, never served as if written under the new.
 # 5: fixed stance words, citations after the whole clause (decision 55); 6: a question's unshown premise said first,
-# a label that fits every quotation, a quotation keeps its subject, resolutions by their titles (decision 56)
-INSTRUCTIONS_VERSION = 6
+# a label that fits every quotation, a quotation keeps its subject, resolutions by their titles (decision 56);
+# 7: a place for each permanent member, the explanations of a vote asked about from each side, and each side's reasons
+# in its own words (decision 57)
+INSTRUCTIONS_VERSION = 7
 
 
 def _version() -> str:

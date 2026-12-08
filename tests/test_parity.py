@@ -37,6 +37,8 @@ ADDED = {
     # the Security Council's voting data and the UN Library's list of vetoes (decision 30)
     ("sources", "council_votes_record"): "https://digitallibrary.un.org/record/4055387",
     ("sources", "veto_list"): "https://research.un.org/en/docs/sc/quick/veto",
+    # the UN Library's file of the Assembly's resolutions, with how each was adopted (decision 57, N4)
+    ("sources", "outcomes_record"): "https://digitallibrary.un.org/record/4060945",
     # the rest of the General Assembly's plenary record, from the 49th session (decision 31)
     ("live", "plenary_from_session"): 49,
     # source excerpts (decision 32), off: every statement is sent to the model whole, as before
@@ -347,6 +349,18 @@ MODE_RULES += [
     ("never '**Israel - rejecting criticism**'), one sentence",
      f"never '**Israel - rejecting criticism**'; {_OBJECT}), one sentence"),
     ("opposed or divided, with a characterisation", f"opposed or divided ({_OBJECT}), with a characterisation"),
+]
+# version 7 (8 December 2026, decision 57; the charity's research plan, N8): each side's explanations of vote in its own
+# words
+BRIEFING_RULES += [
+    ("""  a resolution is not a vote on every part of it, and the records do not say why a country voted as it did unless a
+  speech supplied says so.
+""", """  a resolution is not a vote on every part of it, and the records do not say why a country voted as it did unless a
+  speech supplied says so.
+- A statement whose title says it is "an explanation of vote" gives the speaking country's own reasons for its vote
+  on that resolution. Give each side's reasons in its own words, cited, in the same way for every side, and never
+  present one country's explanation as the reason of the others that voted the same way.
+"""),
 ]
 READING_RULES = [  # (as the instructions for reading a question were, as they are)
     ("""If the topic is not one the UN would discuss, keep just the question's words:

@@ -4,12 +4,13 @@ import json
 import re
 from datetime import date
 
+import pyarrow.parquet as pq
 import pytest
 from test_api import make
 from test_pipeline import FakeClient, indexed  # noqa: F401  (the fixture)
 
 from wcs.api.votes import catalog_of, clean_title, result_words, session_of, slug_of
-from wcs.store.parquet import write_votes
+from wcs.store.parquet import votes_path, write_votes
 
 UKRAINE = "4045155"
 PALESTINE = "4069004"
@@ -354,3 +355,137 @@ def test_the_record_is_read_as_the_un_writes_it():
            "Report of the Special Committee"
     assert clean_title("Peoples' rights : decision / adopted by the General Assembly") == "Peoples’ rights"
     assert result_words({"Y": 120, "N": 1, "A": 0}) == "adopted by 120 votes to 1, with no abstentions"
+
+
+# Votes with the same title (N7 of the research plan of 8 December 2026; decision 57)
+
+def test_votes_with_the_same_title_allow_for_misspellings_but_not_other_words_or_numbers():
+    from wcs.api.votes import catalog_of, same_title, title_words
+
+    def row(n, symbol, on, title, y=180, no=2, a=1):
+        return (str(n), symbol, on, None, "", "", title, "", "", None, None, None, None, None, "", y, no, a, 0)
+
+    cuba = "Necessity of ending the economic, commercial and financial embargo imposed by the United States of " \
+           "America against Cuba : resolution / adopted by the General Assembly"
+    cat = catalog_of([
+        row(1, "A/RES/80/4", date(2025, 10, 29), cuba, 165, 7, 12),
+        row(2, "A/RES/79/7", date(2024, 10, 30), cuba, 187, 2, 1),
+        row(3, "A/RES/59/11", date(2004, 10, 28), cuba.replace("United States", "Unites States"), 179, 4, 1),
+        row(4, "A/RES/58/7", date(2003, 11, 4), cuba.replace(" : resolution / adopted by the General Assembly",
+                                                              ": resolultion / adopted by the General Assemly")),
+        row(5, "A/RES/13/1", date(1958, 12, 1), "Admission of Ghana to membership in the United Nations"),
+        row(6, "A/RES/14/1", date(1959, 12, 1), "Admission of Oman to membership in the United Nations"),
+        row(7, "A/RES/70/1", date(2015, 12, 1), "2015 Review Conference of the Parties to the Treaty"),
+        row(8, "A/RES/74/1", date(2019, 12, 1), "2020 Review Conference of the Parties to the Treaty"),
+        row(9, "A/RES/40/1", date(1985, 12, 1), "Prevention of an arms race in outer space"),
+        row(10, "A/RES/41/1", date(1986, 12, 1), "Prevention of arms race in outer space"),
+    ])
+    v = cat.votes["a-res-80-4"]
+    assert [x.symbol for x in cat.same_title(v)] == ["A/RES/80/4", "A/RES/79/7", "A/RES/59/11", "A/RES/58/7"]
+    assert cat.same_title(cat.votes["a-res-13-1"]) == []      # Ghana and Oman: another word
+    assert cat.same_title(cat.votes["a-res-70-1"]) == []      # 2015 and 2020: another number
+    assert len(cat.same_title(cat.votes["a-res-41-1"])) == 2  # "an" left out
+    assert not same_title(title_words("Arms embargo against South Africa"),
+                          title_words("Oil embargo against South Africa"))
+
+
+def test_a_vote_page_lists_the_other_votes_with_its_title_and_their_results(site, indexed):  # noqa: F811
+    rows = pq.read_table(votes_path(indexed.parquet_dir)).to_pylist()
+    title = "Peaceful settlement of the question of Palestine : resolution / adopted by the General Assembly"
+    rows += vote("4080001", "A/RES/78/85", date(2023, 12, 5), title, {"GBR": "Y", "USA": "N", "KEN": "Y"},
+                 session=78, meeting="A/78/PV.45")
+    rows += vote("4070001", "A/RES/77/25", date(2022, 11, 30), title.replace("question", "Question"),
+                 {"GBR": "A", "USA": "N", "KEN": "Y", "FRA": "Y"}, session=77, meeting="A/77/PV.47")
+    write_votes(indexed.parquet_dir, rows)
+    page = site.get("/votes/a-res-78-85").text
+    section = page[page.index('id="same-title"'):page.index("</ul>", page.index('id="same-title"'))]
+    assert "Others with the same title" in page
+    assert "2 other recorded votes of the General Assembly have this title, newest first" in section
+    assert section.index("A/RES/79/81") < section.index("A/RES/78/85") < section.index("A/RES/77/25")
+    assert '<a href="/votes/a-res-79-81">A/RES/79/81</a>' in section
+    assert '<strong>A/RES/78/85</strong> (this vote)' in section and 'href="/votes/a-res-78-85"' not in section
+    assert "30 November 2022, adopted by 2 votes to 1, with 1 abstention" in section
+    # a vote with no other of its title has no such section
+    assert 'id="same-title"' not in site.get("/votes/a-res-es-11-1").text
+
+
+# Resolutions adopted without a vote (decision 57, N4)
+
+OUTCOMES_HEAD = ("undl_id,resolution,session,date,title,modality,draft,amended_draft,committee_report,meeting,"
+                 "agenda_title,subjects,vote_note,total_yes,total_no,total_abstentions,total_non_voting,total_ms,"
+                 "undl_link\n")
+
+
+def outcomes_file(settings, lines):
+    """The UN Library's file of the Assembly's resolutions, as it is published, cut down to ``lines``; read in."""
+    from wcs.sources import outcomes
+
+    folder = settings.raw_dir / "outcomes"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "2026_10_15_outcomes_ga.csv"
+    path.write_text(OUTCOMES_HEAD + "".join(line + "\n" for line in lines), encoding="utf-8")
+    return outcomes.ingest(settings, path)
+
+
+TITLE = "Peaceful settlement of the question of Palestine : resolution / adopted by the General Assembly"
+ADOPTED = [
+    # adopted without a vote, with the same title as A/RES/79/81
+    f'4000001,A/RES/78/300,78,2024-06-01,{TITLE},Without a vote,A/78/L.90,,,A/78/PV.99,Question of Palestine.,,,,,,,,'
+    "https://digitallibrary.un.org/record/4000001",
+    # a special session's, whose session has no recorded vote
+    "4000002,A/RES/S-30/1,30sp,2016-04-19,Our world drug problem : resolution / adopted by the General Assembly,"
+    "Without a vote,A/S-30/L.1,,,A/S-30/PV.1,World drug problem.,,,,,,,,https://digitallibrary.un.org/record/4000002",
+    # adopted by recorded vote: in the voting data already, and not read from this file
+    f"{PALESTINE},A/RES/79/81,79,2024-12-03,{TITLE},\"Vote, recorded\",A/79/L.24,,,A/79/PV.45,Question of Palestine.,"
+    ",,157.0,8.0,7.0,1.0,193.0,https://digitallibrary.un.org/record/4069004",
+]
+
+
+def test_the_resolutions_file_is_read_in_with_how_each_was_adopted(indexed):  # noqa: F811
+    from wcs.store.parquet import outcomes_path
+
+    assert outcomes_file(indexed, ADOPTED) == 2
+    rows = pq.read_table(outcomes_path(indexed.parquet_dir)).to_pylist()
+    assert [(r["resolution"], r["modality"], r["session"]) for r in rows] == [
+        ("A/RES/S-30/1", "Without a vote", None), ("A/RES/78/300", "Without a vote", 78),
+        ("A/RES/79/81", "Vote, recorded", 79)]
+    assert rows[1]["date"] == date(2024, 6, 1) and rows[1]["meeting"] == "A/78/PV.99"
+
+
+def test_a_resolution_adopted_without_a_vote_has_a_page_with_no_countrys_vote(site, indexed):  # noqa: F811
+    outcomes_file(indexed, ADOPTED)
+    page = site.get("/votes/a-res-78-300").text
+    assert title_of(page).startswith("A/RES/78/300: Peaceful settlement of the question of Palestine |")
+    assert "A resolution the General Assembly adopted without a vote on 1 June 2024, at its 78th session." in page
+    assert "<dt>Result</dt><dd>Adopted without a vote</dd>" in page
+    assert "the record lists no country’s vote" in page
+    assert 'id="how"' not in page and "/countries/" not in page.split('id="same-title"')[0]
+    assert "record/4060945" in page   # the Library's file it comes from, credited
+    # listed with the recorded vote of the same title, on both pages
+    section = page[page.index('id="same-title"'):page.index("</ul>", page.index('id="same-title"'))]
+    assert "1 other recorded vote of the General Assembly has this title" in section
+    assert '<a href="/votes/a-res-79-81">A/RES/79/81</a>' in section and "(this resolution)" in section
+    other = site.get("/votes/a-res-79-81").text
+    section = other[other.index('id="same-title"'):other.index("</ul>", other.index('id="same-title"'))]
+    assert "1 resolution adopted without a vote of the General Assembly has this title" in section
+    assert "1 June 2024, adopted without a vote" in section
+    # by its symbol or its record in the UN Digital Library
+    assert site.get("/votes/A/RES/78/300", follow_redirects=False).headers["location"].endswith("/votes/a-res-78-300")
+    assert site.get("/votes/4000001", follow_redirects=False).headers["location"].endswith("/votes/a-res-78-300")
+    # in its session's list, a session with no recorded vote has a page of its own, and both are in the sitemap
+    session = site.get("/votes/session-78").text
+    assert 'id="without-a-vote"' in session and 'href="/votes/a-res-78-300"' in session
+    special = site.get("/votes/session-s-30")
+    assert special.status_code == 200
+    assert "Resolutions adopted without a vote, 30th special session" in title_of(special.text)
+    assert "no recorded vote, 1 resolution adopted without a vote" in site.get("/votes").text
+    sitemap = site.get("/sitemap-votes.xml").text
+    assert "/votes/a-res-78-300</loc>" in sitemap and "/votes/session-s-30</loc>" in sitemap
+    # found by a search of titles, below the recorded votes
+    found = site.get("/votes", params={"q": "palestine"}).text
+    assert found.index('id="found"') < found.index('id="found-without"')
+    assert "1 resolution adopted without a vote has every word you typed" in found
+    # the recorded votes' index is as it was: the latest votes are recorded votes
+    latest = site.get("/votes").text
+    latest = latest[latest.index('id="latest"'):]
+    assert "a-res-78-300" not in latest.split("</ul>")[0]

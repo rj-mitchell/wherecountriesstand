@@ -73,7 +73,9 @@ LISTS = re.compile(r"In favour\s*(?:\(\d+\))?\s*:\s*(?P<Y>.*?)\s*A[gs]ainst\s*(?
 
 # The announcement. Security Council: "The draft resolution received 11 votes in favour, 3 against and 1 abstention."
 # or "The result of the voting is as follows: 13 votes in favour, 2 against ..."; the 2020 letters name the members
-# in brackets. General Assembly: "Draft resolution A/80/L.12 was adopted by 141 votes to 5, with 35 abstentions".
+# in brackets. General Assembly: "Draft resolution A/80/L.12 was adopted by 141 votes to 5, with 35 abstentions"
+# (A/80/PV.3 leaves out "votes": "was adopted by 145 to 5, with 6 abstentions (resolution 80/1)"), and a decision taken
+# by a recorded vote "(decision 80/506)".
 _COUNTS = (rf"(?P<y>{NUM})(?: votes?)? in favour(?:\s*\((?P<yn>[^()]*)\))?,?\s*(?P<n>{NUM})(?: votes?)? against"
            rf"(?:\s*\((?P<nn>[^()]*)\))?,?\s*(?:and|with)\s+(?P<a>{NUM}) abstentions?(?:\s*\((?P<an>[^()]*)\))?"
            rf"(?:,?\s*(?:and|with)\s+(?P<x>{NUM}) (?:members?|delegations?) not participating(?: in the vot\w+)?)?")
@@ -83,8 +85,8 @@ NOT_PARTICIPATING = re.compile(rf"\b(?P<x>{NUM}) (?:Council )?members? did not p
 ADOPTED_BY = re.compile(rf"\b(?P<what>draft\s+resolution|draft\s+decision|amendment|proposed\s+amendment|draft\s+"
                         rf"amendment|motion|proposal)(?P<label>(?:\s+(?:{SYMBOL}|[IVXLC]+|[A-Z]))?(?:,?\s*as\s+a\s+"
                         rf"whole,?)?(?:,\s*as\s+orally\s+(?:revised|corrected|amended),)?)\s+was\s+(?P<outcome>adopted|"
-                        rf"rejected)\s+by\s+(?P<y>{NUM})\s+votes?\s+to\s+(?P<n>{NUM})(?:,?\s+with\s+(?P<a>{NUM})\s+"
-                        rf"abstentions?)?(?:\s*\((?:resolution|decision)\s+(?P<res>[^)]+)\))?", re.I | re.S)
+                        rf"rejected)\s+by\s+(?P<y>{NUM})\s+(?:votes?\s+)?to\s+(?P<n>{NUM})(?:,?\s+with\s+(?P<a>{NUM})\s+"
+                        rf"abstentions?)?(?:\s*\((?P<reskind>resolution|decision)\s+(?P<res>[^)]+)\))?", re.I | re.S)
 VETO = re.compile(r"owing\s+to\s+the\s+negative\s+votes?\s+of\s+(?:a\s+|one\s+|two\s+|three\s+)?permanent members? of the (?:Security )?Council",
                   re.I)
 NOT_ENOUGH = re.compile(r"(?:having )?failed to obtain the (?:required )?(?:number of|majority of the) votes|"
@@ -114,7 +116,8 @@ class Vote:
     totals: dict[str, int]            # "Y", "N", "A" (and "X" when the record says so), as announced
     adopted: bool | None
     reason: str | None = None         # for a draft not adopted: "veto" or "votes", in the record's words
-    resolution: str | None = None     # "2774 (2025)", "ES-11/1"
+    resolution: str | None = None     # "2774 (2025)", "ES-11/1"; a decision's number, "80/506", when ``decision``
+    decision: bool = False            # the Assembly's announcement names a decision, not a resolution
     words: str = ""                   # the announcement, in the record's words
     chunk: int = 0                    # the chunk of the announcement
     lists_chunk: int | None = None    # the chunk the lists are printed in
@@ -267,6 +270,7 @@ def votes_in(chunks: list[Chunk]) -> list[Vote]:
                 drafts = []  # a draft in a committee's report, known by its number there, not a document
             adopted = m.group("outcome").lower() == "adopted"
             resolution = " ".join((m.group("res") or "").split()) or None
+            decision = (m.group("reskind") or "").lower() == "decision"
             reason = None if adopted else "votes"
             words = " ".join(m.group(0).split()).rstrip(".") + "."
         else:
@@ -284,7 +288,7 @@ def votes_in(chunks: list[Chunk]) -> list[Vote]:
                     break
             else:
                 words, outcome = first, ""
-            adopted, reason, resolution = None, None, None
+            adopted, reason, resolution, decision = None, None, None, False
             if VETO.search(outcome):
                 adopted, reason = False, "veto"
             elif NOT_ENOUGH.search(outcome):
@@ -298,7 +302,8 @@ def votes_in(chunks: list[Chunk]) -> list[Vote]:
             if "oral" in what:
                 drafts = []  # an oral amendment has no document: the one named is the draft it would amend
         v = Vote(what=_what(what or kind), drafts=drafts, lists=lists, totals=totals, adopted=adopted, reason=reason,
-                 resolution=resolution, words=words, chunk=ci, lists_chunk=lists_chunk, agenda=c.agenda, label=label)
+                 resolution=resolution, decision=decision, words=words, chunk=ci, lists_chunk=lists_chunk,
+                 agenda=c.agenda, label=label)
         if not drafts and not v.label and v.what not in ("proposal", "motion") and "oral" not in what:
             # nothing named since the vote before (an oral amendment to it came between): the last draft named
             # earlier in the meeting that has not been voted on yet

@@ -6,7 +6,9 @@ form (``wcs.store.parquet.VOTE_SCHEMA``); and three Security Council votes by th
 resolution, a draft not adopted owing to a permanent member's negative vote and one that did not get the votes it
 needed), in ``COUNCIL_VOTE_SCHEMA``; and two made-up statements of the General Assembly's plenary record in explanation
 of the first Assembly vote (decision 31), so that the vote's page lists them and Kenya's page has its explanations of
-vote. They are labelled as samples, and never go near the live site's data.
+vote; and a made-up resolution adopted without a vote, with the first vote's title, in the form of the UN Library's
+file of resolutions (decision 57, N4), so that its page and the list of its title are checked too. They are labelled
+as samples, and never go near the live site's data.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 from wcs.reference.countries import countries
-from wcs.store.parquet import write_by_year, write_council_votes, write_votes
+from wcs.store.parquet import outcomes_path, write_by_year, write_council_votes, write_votes
 
 ON = (date(2025, 12, 3), date(2025, 12, 10))
 
@@ -93,6 +95,22 @@ def plenary_rows() -> list[dict]:
     return out
 
 
+def write_outcomes(root: Path) -> Path:
+    """One made-up resolution adopted without a vote, as ``wcs.sources.outcomes`` stores the Library's file."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path = outcomes_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.Table.from_pylist([{
+        "undl_id": "4999903", "resolution": "A/RES/80/903", "session": 80, "date": date(2025, 12, 17),
+        "title": "Sample resolution 1 for the accessibility check : resolution / adopted by the General Assembly",
+        "modality": "Without a vote", "draft": "A/80/L.93", "committee_report": None, "meeting": "A/80/PV.93",
+        "agenda_title": "A sample agenda item.", "subjects": "SAMPLES", "vote_note": None,
+        "url": "https://digitallibrary.un.org/record/4999903"}]), path)
+    return path
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: python scripts/sample_votes.py <data folder>")
@@ -100,3 +118,4 @@ if __name__ == "__main__":
     print(f"wrote {path}")
     print(f"wrote {write_council_votes(Path(sys.argv[1]) / 'parquet', council_rows())}")
     print(f"wrote plenary records {write_by_year(Path(sys.argv[1]) / 'parquet', 'ga', plenary_rows())}")
+    print(f"wrote {write_outcomes(Path(sys.argv[1]) / 'parquet')}")

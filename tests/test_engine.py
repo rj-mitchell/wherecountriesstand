@@ -222,6 +222,64 @@ def test_the_engine_searches_for_a_named_state_on_its_own(narrow):
 
 
 
+# The permanent members are heard if they have spoken on the subject (docs/DECISIONS.md, 57)
+
+
+def test_a_permanent_member_that_has_spoken_has_a_place_and_one_that_has_not_none():
+    from wcs.rank.evidence import select_evidence
+
+    pool = field_of_ten() + [scored("chn", "CHN", "asia", 0.3), scored("rus", "SUN", "europe", 0.3)]
+    plain = [s.candidate.record_id for s in select_evidence(pool, 6)]
+    assert "chn" not in plain and "rus" not in plain
+    chosen = [s.candidate.record_id for s in select_evidence(pool, 6, reserved=[("CHN",), ("RUS", "SUN"),
+                                                                                 ("USA",)])]
+    # one each, within the same number; the Soviet Union's statement is the Russian Federation's seat's; the United
+    # States' is below the relevance floor, so it is not brought in
+    assert {"chn", "rus"} <= set(chosen) and "usa" not in chosen and len(chosen) == 6
+
+
+@pytest.fixture
+def permanent(tmp_path, monkeypatch):
+    """Strong statements by six elected or invited members, weaker ones on the subject by China and the Russian
+    Federation, and the United States on another subject."""
+    from wcs.config import load_settings
+
+    monkeypatch.setenv("WCS_DATA_DIR", str(tmp_path / "data"))
+    settings = load_settings(**{"embedding.backend": "hashing", "embedding.dim": 64, "live.gd_bundled": "",
+                                "ranking.candidates_bm25": 3, "ranking.candidates_vector": 3})
+    text = "The war in Ukraine, the grain corridor and the protection of civilians in Ukraine."
+    recs = [speech(f"sc:S/PV.9200:{n:04}", D, code, f"{code}: {text}", symbol="S/PV.9200", n=n)
+            for n, code in enumerate(["KEN", "BRA", "DEU", "NGA", "MEX", "JPN"], start=1)]
+    recs += [speech("sc:S/PV.9200:0007", D, "RUS", "The Russian Federation on the war in Ukraine.", symbol="S/PV.9200",
+                    n=7),
+             speech("sc:S/PV.9200:0008", D, "CHN", "China calls for talks to end the war in Ukraine.",
+                    symbol="S/PV.9200", n=8),
+             speech("sc:S/PV.9200:0009", D, "USA", "The United States on fisheries management in the Pacific.",
+                    symbol="S/PV.9200", n=9)]
+    write_by_year(settings.parquet_dir, "sc", recs)
+    idx = Indexer(settings, countries())
+    idx.index_all()
+    emb = HashingEmbedder(64)
+    embed_pending(settings, idx.index, idx.state, emb)
+    return Engine(settings, embedder=emb, today=date(2026, 10, 1))
+
+
+def test_the_engine_gives_the_permanent_members_a_place_when_the_question_leaves_its_speakers_open(permanent):
+    query = "war ukraine"
+    assert not {"RUS", "CHN"} <= {r["country_code"] for r in permanent.search(query, limit=5).records}
+    res = permanent.search(query, limit=5, permanent=True)
+    found = {r["country_code"] for r in res.records}
+    assert len(res.records) == 5 and {"RUS", "CHN"} <= found and "USA" not in found
+    assert "named" not in res.evidence          # they are not named in the question, and are not said to be
+    # a question that chooses its speakers, by country or by group, hears only them
+    for f in (Filters(countries=["KEN"]), Filters(groups=["region:africa"])):
+        assert not {"RUS", "CHN"} & {r["country_code"] for r in permanent.search(query, f, limit=5,
+                                                                                permanent=True).records}
+    # a permanent member the question names is heard by that rule (decision 21), and counted as named
+    named = permanent.search(query, limit=5, named=["RUS"], permanent=True)
+    assert named.evidence["named"] == [{"code": "RUS", "name": "Russian Federation", "records": 1}]
+
+
 # A group the question restricts speakers to is heard in its own voice (docs/DECISIONS.md, 39)
 
 

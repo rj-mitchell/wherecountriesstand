@@ -76,6 +76,9 @@ What a good briefing does
   and figures in those records, separately from what was said; name the resolution and its date. A recorded vote on
   a resolution is not a vote on every part of it, and the records do not say why a country voted as it did unless a
   speech supplied says so.
+- A statement whose title says it is "an explanation of vote" gives the speaking country's own reasons for its vote
+  on that resolution. Give each side's reasons in its own words, cited, in the same way for every side, and never
+  present one country's explanation as the reason of the others that voted the same way.
 - Put every remark about the evidence itself (what the records cover, their dates, how many countries each group
   rests on, what is missing) in one short closing paragraph that begins "About the evidence:". Never begin the
   briefing, a section or a sentence with a remark about the records themselves ("Across the records retrieved", "In

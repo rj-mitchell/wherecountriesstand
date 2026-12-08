@@ -131,6 +131,7 @@ through axe (WCAG 2.2 AA) in light and dark, at desktop and phone widths and at 
 | [UN General Debate Corpus](https://doi.org/10.7910/DVN/0TJX8Y) (Jankin, Baturo, Dasandi) | 1946 to 2023 as used here | CC0 |
 | UN verbatim records (`S/PV`, `A/<session>/PV`) | From 2024, and rights of reply from 1993 | © United Nations, non-commercial use with attribution |
 | [General Assembly voting data](https://digitallibrary.un.org/record/4060887) (UN Dag Hammarskjöld Library) | From 1946 | © United Nations, non-commercial use with attribution |
+| [General Assembly resolutions](https://digitallibrary.un.org/record/4060945) (UN Dag Hammarskjöld Library), for those adopted without a vote | From 1946 | © United Nations, non-commercial use with attribution |
 | [Security Council voting data](https://digitallibrary.un.org/record/4055387) (UN Dag Hammarskjöld Library) | From 1946 | © United Nations, non-commercial use with attribution |
 | [UN General Debate website](https://gadebate.un.org) | Recent statements until the official record is published | © United Nations |
 | [UN M49 standard](https://unstats.un.org/unsd/methodology/m49/overview/) | Country names, regions and UN country lists | United Nations |

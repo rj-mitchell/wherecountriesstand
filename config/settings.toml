@@ -49,6 +49,9 @@ sc_speeches = "https://dataverse.harvard.edu/api/access/datafile/10809805"
 ungd_guestbook = { institution = "Where They Stand", position = "Project lead", purpose = "Research" }
 # UN Digital Library: General Assembly voting data (non-commercial use, with attribution).
 votes_record = "https://digitallibrary.un.org/record/4060887"
+# UN Digital Library: every resolution the General Assembly adopted, with how it was adopted (by recorded vote or
+# without a vote), published with the voting data under the same terms (decision 57, N4).
+outcomes_record = "https://digitallibrary.un.org/record/4060945"
 # UN Digital Library: Security Council voting data, adopted resolutions (non-commercial use, with attribution;
 # decision 30), and the Dag Hammarskjöld Library's list of vetoes, read from its research guide.
 council_votes_record = "https://digitallibrary.un.org/record/4055387"

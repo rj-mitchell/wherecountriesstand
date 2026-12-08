@@ -14,7 +14,10 @@ On the server, run each `wcs` command in `/opt/wherecountriesstand/deploy` as
 ### What a run does
 
 1. General Assembly votes. It reads the voting data record in the UN Digital Library. If the UN has published a new
-   file, it downloads and converts it (about 370 MB, 5 seconds) and deletes the files it replaces. After the
+   file, it downloads and converts it (about 370 MB, 5 seconds) and deletes the files it replaces. It does the same
+   for the Library's file of every resolution the Assembly adopted, with how (about 8 MB), from which the resolutions
+   adopted without a vote get their pages ([decision 57](DECISIONS.md#57-after-the-research-plan-of-8-december-2026-batch-2),
+   N4); the first run after deploying reads it in by itself. After the
    records below, the Security Council's votes: a new file of its voting data (16 MB), the UN Library's list of
    vetoes (once a day), and, when either or the Council's records changed, the drafts not adopted read again from the
    records and checked against the list (a minute or two;
@@ -99,9 +102,10 @@ changing how votes are read, having raised `wcs.sources.council.VERSION`.
 
 ## The General Assembly's plenary record
 
-The update keeps the two latest sessions and the emergency special sessions current
-([decision 31](DECISIONS.md#31-the-rest-of-the-general-assemblys-plenary-record-with-explanations-of-vote)). The
-sessions before, from the 49th (1994), and the special sessions are read once by the backfill, which runs beside the
+The update keeps the three latest sessions and the emergency special sessions current, and looks each week for
+the record of every meeting at which the voting data says a recorded vote was taken
+([decisions 31](DECISIONS.md#31-the-rest-of-the-general-assemblys-plenary-record-with-explanations-of-vote) and
+[57](DECISIONS.md#57-after-the-research-plan-of-8-december-2026-batch-2)). The sessions before, from the 49th (1994), and the special sessions are read once by the backfill, which runs beside the
 live site and the update for several hours:
 
 ```bash

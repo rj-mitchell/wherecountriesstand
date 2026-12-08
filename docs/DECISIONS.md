@@ -1712,3 +1712,147 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   The reason names no one who reported it. Withdrawing drops the cached copies, and the new instructions (version 6)
   would in any case write the question afresh. The spelling change was made by the shared British-spelling check,
   which wts-core 0.4.2 is to fix; until this site installs it, a quotation can still be changed so.
+
+## 57. After the research plan of 8 December 2026: batch 2
+
+The research plan's batch 2 (the charity's `plans/2026-12-08-research-plan.md`, items N4 to N8), for the week after
+the first. As in decision 56, "the owner's plan" marks what the plan itself says; the rest is the implementer's.
+
+### Explanations of vote for the 80th session (N6)
+
+- **Why none showed.** None of the 80th session's 193 vote pages listed an explanation of vote. Mostly, the records
+  are not there to read: on 8 December 2026 the UN had issued 19 of the session's plenary records, none found after its
+  meetings of 12 November 2025, and the meetings at which all but two of its recorded votes were taken had no record in
+  the Digital Library or on the document system (docs/DATA.md). The UN's Controller wrote on 24 February 2025 that
+  under the liquidity crisis the issuance of the General Assembly's and the Security Council's verbatim records "will
+  incur significant delays" (DMSPC-2025-00477). The UN's automatic transcripts (transcripts.un.org) say they are "not
+  official records", so the site does not use them: it reads the UN's verbatim records (decision 4).
+- **The two votes whose records were issued** showed none either, for three faults in reading them, now mended: the
+  vote at A/80/PV.2 is a decision taken by a recorded vote, "(decision 80/506)", and its explanations were linked to
+  "A/RES/80/506" where its page is A/DEC/80/506's (a fault for every decision so taken, in any session); A/80/PV.3
+  announces "adopted by 145 to 5", without "votes", so no vote was found at it; and it prints "The meeting was called
+  order", so its first page, with the United States' explanation before the vote, was lost. A/RES/80/1 now has 4
+  explanations (the United States before the vote; the Russian Federation, Iran and China after) and A/DEC/80/506 16.
+  `PLENARY_VERSION` is 2 and the parser's version 5, so cached records are read again with no download: the update
+  reads the latest sessions again at its next run, and `wcs backfill-plenary` the rest (the owner's step).
+- **Finding late records** (the implementer's). The update now keeps three sessions current, not two, and looks each
+  week for the record of every meeting at which the voting data says a recorded vote was taken, and of the meeting
+  after it (the data sometimes names the one before), whether or not the catalogue lists it, so a record the UN issues
+  late and out of order is found and its explanations linked. The backfill's default last session is three before the
+  one open now.
+- **Saying so on the page** (the implementer's). A vote whose meeting's record is not in the site's data (no plenary
+  statement on its day, in a year the plenary record covers) has, under "Explanations of vote", the line "The record of
+  the meeting, A/80/PV.40, is not yet in this site’s data, so what delegations said in explanation of this vote can’t
+  be listed here yet.", and for a vote since 2025 "The UN has issued many of the General Assembly’s meeting records
+  since 2025 long after the meeting; this site reads each one in once it is issued." A page with no explanations then
+  no longer looks as if no delegation explained its vote. Votes before the plenary record held (before the 49th
+  session) have no such line.
+
+### Earlier versions of a recurring resolution (N7)
+
+- **Other votes with the same title** (N7; the owner's plan, 8 December 2026). A vote's page lists, under "Other votes
+  with the same title", every other recorded vote of the General Assembly with its title, newest first, each with its
+  date and result in the UN's words, and this vote among them, unlinked and marked "(this vote)". The line above them
+  says that a resolution the Assembly adopts every year usually keeps its title, so these are often its earlier and
+  later versions; that some titles cover several different resolutions, even in one session; and that a year with no
+  recorded vote is not listed, since the resolution may have been adopted without a vote, or not at all (the voting
+  data holds recorded votes only; N4). A page with no other vote of its title has no such section.
+- **What "the same title" is** (the implementer's). The voting data spells a title differently from year to year:
+  "Unites States" (A/RES/59/11), "nulear", "resolultion / adopted by the General Assemly" left in the title, capitals,
+  "behaviour" and "behavior". So titles are compared word for word without case, accents, punctuation, the small words
+  "a", "an", "and", "the", "of", "on", "in", "to" and "for", and a catalogue suffix left in; and two titles with as many
+  words are the same if at most two words differ, each by one letter (two in a word of seven letters or more), and
+  neither has a digit. "Admission of Ghana" and "Admission of Oman", or the "2015 Review Conference" and the "2020
+  Review Conference", are not the same title. On the voting data of 15 October 2026 this puts 4,540 of 5,730 votes in
+  627 groups, the largest 89 votes ("Report of the Special Committee to Investigate Israeli Practices …", several a
+  year). A listed vote whose title the record spells differently shows its own title beside its symbol. Nothing is
+  compared: no "voted the same way each year" (decision 29), only each vote's result.
+- The groups are worked out once each time the votes file changes, in under a fifth of a second. (Since N4, below, the list
+  takes in the resolutions adopted without a vote, and is headed "Others with the same title".)
+
+### Retrieval that hears the parties (N8)
+
+- **What the audit found, checked** (the overnight audit's CTY-04 and CTY-06). On the live site on 8 December 2026,
+  the free search behind a briefing (`/api/search`) gave, for "What have countries said about the war in Ukraine?",
+  24 sources and none from the Russian Federation or China; and for "Why did countries vote against A/RES/ES-11/1?",
+  one statement by a State that voted against (Eritrea's, at another meeting), none from the vote's own explanations.
+  The records hold them: A/RES/ES-11/1's page lists 24 explanations of vote, the Russian Federation's and the Syrian
+  Arab Republic's before the vote among them; A/RES/ES-10/21's lists 33, Israel's after the vote among them; and the
+  Security Council's record holds many statements on Ukraine by every permanent member. Evidence was balanced across
+  regions, and the explanations of the vote asked about had no place of their own.
+- **The permanent members** (N8; the owner's plan, 8 December 2026). Unless the question chooses whose statements to
+  hear (countries, groups or kinds of speaker), each of the five permanent members of the Security Council is searched
+  for on its own, as a named State is (decision 21), and its best statement is given one place if it clears the same
+  relevance floor; one that has said nothing relevant is not brought in. The places are within the same number of
+  sources, and the Russian Federation's seat includes the Soviet Union's statements. A permanent member the question
+  names is heard by decision 21's rule instead, and only those are "named in the question" in the summary above the
+  sources. The implementer's choices: one place each, not two, so the five together hold at most 5 of a summary's 24
+  places; and none where the question chooses its speakers, as decision 21 brings no one in then.
+- **The explanations of the vote asked about, from each side** (N8; the owner's plan, and the implementer's rule for
+  it). For a question about a General Assembly vote, named by its symbol (two at most), or, for a question about
+  votes, the first one found, up to two of the statements the record ties to that vote as explanations of it (decision
+  31) are taken from each way of voting: in favour, against and abstaining, whichever countries are on each side, in
+  the record's order. They take places within the same number of sources, ahead of the search. A statement on behalf
+  of a group is on no side (decision 7) and not taken by this rule. A question that chooses its countries hears only
+  theirs. Where the record of the vote's meeting is not yet held (the 80th session's, N6), there are none to take.
+- **Same rules for every country.** Both rules name no country but the Charter's permanent members, and treat every
+  side of every vote alike.
+- **An explanation says so** (the implementer's). A source that the record ties to a vote as an explanation of it has
+  "an explanation of vote, before the vote on A/RES/ES-11/1" (or "after") in its title, so the model knows what it is;
+  a new instruction says to give each side's reasons in its own words, cited, in the same way for every side, and never
+  present one country's explanation as the reason of the others that voted the same way. /methodology describes both
+  rules.
+- **`INSTRUCTIONS_VERSION` is 7**, so cached briefings are written afresh with the new evidence and instruction; the
+  topic briefings are regenerated at their next weekly run. The parity tests apply the new instruction to the recorded
+  requests (`BRIEFING_RULES`). The test set gains the audit's three questions (`against-es-11-1`,
+  `explained-es-10-21`, `ukraine-permanent-members`), each with the countries its evidence must include; `wcs
+  evaluate` was not run over the live index here (it needs the server's data), and no question was put to the model.
+
+### Resolutions adopted without a vote (N4)
+
+- **What the data offers, checked first** (the owner's plan: only if the UN Digital Library offers them as a bulk
+  file, and no crawling of its catalogue). It does. Beside the voting data (record 4060887), the Dag Hammarskjöld
+  Library publishes "United Nations General Assembly resolutions" (UN Digital Library record 4060945, version 6 of
+  15 October 2026): one CSV of 7.5 MB, a row for each of the 20,834 resolutions the Assembly adopted from resolution 1
+  (1946) to 81/1 (17 September 2026), with its "modality" (13,433 "Without a vote", 5,730 "Vote, recorded" and 1,671
+  "Vote, non-recorded", all of these before 1994), date, title, draft, meeting record, agenda item and, for a recorded
+  vote, its totals. Its terms are the voting data's: "Copyright, United Nations; Non commercial use, with attribution"
+  (the record's note 546, and its own description file). Its decisions are not in it: only resolutions. Reading it is
+  two requests (the record's MARC export, then the file), as for the voting data, so nothing waits on the reply to
+  the November letter (`outreach/2026-11/un-library.txt`), though that letter, already sent, does not list this file.
+- **Read in like the voting data** (the implementer's). `wcs.sources.outcomes` finds the current CSV from the
+  record's MARC export, downloads it once and again only when a new version is published, and converts it to
+  `data/parquet/outcomes.parquet`; `wcs update` does this after the voting data, and `wcs fetch-outcomes` by hand. The
+  requests for both files now name the program, as the letter says every request does (they had sent httpx's own).
+- **A page for each resolution adopted without a vote** (the owner's plan: the record should not look thinner than it
+  is). At `/votes/<symbol>`, as a recorded vote's page is (decision 46), so `/votes/A/RES/80/310` and the UN Digital
+  Library's number lead to it: its symbol and title, date, session, meeting record, draft, agenda item and "Result:
+  Adopted without a vote", the links to the resolution, its Library record and the meeting record, and the right of
+  reply panel, as on every vote page. It says that no vote was taken, so the record lists no country's vote and the
+  page gives none, and that adopted without a vote does not by itself mean every Member State agreed with all of it: a
+  delegation may say where it disagrees, in explanation of its position, in the meeting's record, which this site does
+  not yet tie to the resolution (the plenary parser links explanations of position only where a recorded vote
+  follows, decision 31). No country page or briefing changes: there is no country's vote to show.
+- **Where they are listed.** Each session's page lists them under "Adopted without a vote", after its recorded votes;
+  a session with none of the latter (23 of 122, mostly special sessions) gets a page of its own, titled "Resolutions
+  adopted without a vote, …". The index says how many there are and lists each session's count; its latest votes are
+  still recorded votes. A search of titles lists them below the recorded votes found. They are in the sitemap.
+- **N7's list now includes them.** The section on a vote's or resolution's page is "Others with the same title", with
+  how many of each kind ("1 other recorded vote and 13 resolutions adopted without a vote"), each with its date and
+  "adopted without a vote" or the vote's result. On the data of 15 October 2026, A/RES/80/310 (Multilingualism) lists
+  its versions every other year back to 1995, the earliest the only one put to a recorded vote. Grouping all 19,163
+  titles takes about 1.8 seconds, once each time either file changes.
+- The glossary gains "Adopted without a vote", and /methodology and /data name the file. CI's sample data has one such
+  resolution, so the accessibility check covers its page.
+
+### Human Rights Council votes (N5): not done
+
+- **What was found** (8 December 2026). The UN Digital Library's datasets (its collection "Datasets") hold the
+  General Assembly's and the Security Council's voting data and resolutions, and no Human Rights Council file. The
+  Council's votes are kept by the OHCHR Library, in the "Voting" collection of its catalogue
+  (searchlibrary.ohchr.org): one record for each resolution and decision, with how it was adopted, its totals and, for
+  a recorded vote, each member's vote. It offers no bulk file: the records can be read only through the catalogue's
+  search, a page at a time, which is the crawling of a library's catalogue that N4's rule rules out. The collection
+  states no terms of its own, and OHCHR's terms of use page refused an automated request, so the plan's
+  "non-commercial licence" could not be confirmed. N5 waits for a bulk file or the OHCHR Library's permission and
+  terms; a letter like the November one to the Dag Hammarskjöld Library would ask for both.

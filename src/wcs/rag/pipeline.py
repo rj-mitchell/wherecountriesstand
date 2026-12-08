@@ -7,6 +7,7 @@ so a web page can show each step; ``answer_once`` collects them into one result 
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date
@@ -66,6 +67,13 @@ def plan_note(plan: QueryPlan, engine: Engine, evidence: dict[str, Any] | None =
 
 
 VOTES_ASKED = 6  # resolutions shown when a question asks about votes
+VOTES_EXPLAINED = 2  # votes a question names whose explanations are taken from each side (decision 57)
+
+
+def assembly_symbol(resolution: str | None) -> str:
+    """A General Assembly vote's symbol as the plenary record links explanations to it: "A/RES/79/81" (the voting
+    data can write "A/RES/79/81 "), or a decision's "A/DEC/80/506"."""
+    return re.sub(r"\s+", "", resolution or "")
 
 
 def no_records() -> dict[str, Any]:
@@ -127,8 +135,7 @@ class Pipeline:
         """The evidence for a plan: (search result, votes, numbered sources). Free: no model call."""
         limit = int(self.settings.answer.get(
             "comprehensive_sources" if req.mode == "comprehensive" else "summary_sources", 24))
-        result = self.engine.search(plan.search_text, plan.filters, req.recency, req.role_weight, limit,
-                                    diversify=True, group_by=plan.group_by, named=plan.named_countries)
+        by_symbol = self.votes.by_symbol(req.question, VOTES_ASKED)
         votes = []
         sources = plan.filters.sources
         # resolution titles are matched on the question's own subject words first: the model's search words add
@@ -154,13 +161,25 @@ class Pipeline:
         # vetoes is short and goes back to 1946
         asked = plan.filters.countries + [c for c in plan.named_countries if c not in plan.filters.countries]
         dated = any(dates_in(req.question, self.today or date.today()))
-        named = self.votes.by_symbol(req.question, VOTES_ASKED) + \
+        named = by_symbol + \
             self.votes.vetoes(req.question, asked + own_countries, plan.filters if dated else Filters(), VOTES_ASKED)
         if named:
             key = lambda v: (v.get("body"), v.get("vote_id") or v.get("undl_id"))  # noqa: E731
             named = [v for i, v in enumerate(named) if key(v) not in {key(w) for w in named[:i]}][:VOTES_ASKED]
             seen = {key(v) for v in named}
             votes = named + [v for v in votes if key(v) not in seen]
+        # the explanations of the vote the question is about, from each side (decision 57): a vote it names by its
+        # symbol, or, for a question about votes, the one found first
+        about = [v for v in by_symbol if v.get("body") in (None, "General Assembly")][:VOTES_EXPLAINED] or \
+            ([votes[0]] if plan.wants_votes and votes and votes[0].get("body") in (None, "General Assembly") else [])
+        # (a question that chooses its speakers hears only them: the sides are cut to its countries)
+        chosen = set(plan.filters.countries)
+        also = [r for v in about for r in self.engine.vote_explanations(
+            assembly_symbol(v.get("resolution")), v["date"],
+            {k: [c for c in codes if not chosen or c in chosen] for k, codes in self.votes.codes_on(v["undl_id"]).items()})]
+        result = self.engine.search(plan.search_text, plan.filters, req.recency, req.role_weight, limit,
+                                    diversify=True, group_by=plan.group_by, named=plan.named_countries,
+                                    permanent=True, also=also)
         # a long statement in part, if the settings say so (decision 32; 0, as it ships: every statement whole)
         excerpt_words = int(self.settings.answer.get("source_excerpt_words", 0))
         return result, votes, build_sources(result.records, votes, plan.group_by, excerpt_words)

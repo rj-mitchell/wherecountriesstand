@@ -12,6 +12,7 @@ checked on 24 October 2026 unless another date is given.
 | UN verbatim records (`S/PV.<n>`, `A/<session>/PV.<n>`) | Security Council from 2024; General Debate from the 79th session (2024); rights of reply from 1993 | About 300 Security Council meetings a year | © United Nations: non-commercial use, with attribution | UN Digital Library and Official Document System, read by `wcs update` |
 | General Assembly plenary records (`A/<session>/PV.<n>`, `A/ES-<n>/PV.<n>`, `A/S-<n>/PV.<n>`) beyond the General Debate | From the 49th session (1994), with the emergency special and special sessions ([decision 31](DECISIONS.md#31-the-rest-of-the-general-assemblys-plenary-record-with-explanations-of-vote)) | About 110 meetings a session, 3,700 in all; 12,500 words and 23 statements a meeting | © United Nations: non-commercial use, with attribution | The same services: `wcs backfill-plenary` once, then `wcs update` |
 | [General Assembly voting data](https://digitallibrary.un.org/record/4060887) (UN Dag Hammarskjöld Library) | 1946 to 17 September 2026 (resolution 81/1) | 954,382 rows (one country's vote on one resolution), 5,730 resolutions | © United Nations: non-commercial use, with attribution | CSV in the UN Digital Library, updated regularly: `wcs fetch-votes`, then `wcs ingest-votes` |
+| [General Assembly resolutions](https://digitallibrary.un.org/record/4060945) (UN Dag Hammarskjöld Library), version 6 | Resolution 1 (1946) to 81/1 (17 September 2026) | 20,834 resolutions, one row each, with how each was adopted: 13,433 without a vote, 5,730 by recorded vote, 1,671 by a vote not recorded (all before 1994); 7.5 MB | © United Nations: non-commercial use, with attribution | CSV in the UN Digital Library, published with the voting data: `wcs fetch-outcomes`, and each `wcs update` ([decision 57](DECISIONS.md#57-after-the-research-plan-of-8-december-2026-batch-2), N4) |
 | [Security Council voting data](https://digitallibrary.un.org/record/4055387) (UN Dag Hammarskjöld Library) | Resolution 1 (24 January 1946) to resolution 2829 (29 September 2026), version 7 | 41,559 rows (one member's vote on one resolution), 2,829 resolutions; 16 MB | © United Nations: non-commercial use, with attribution | CSV in the UN Digital Library: `wcs council-votes`, and each `wcs update` ([decision 30](DECISIONS.md#30-votes-in-the-security-council-including-vetoes)) |
 | [List of vetoes](https://research.un.org/en/docs/sc/quick/veto) (UN Dag Hammarskjöld Library) | 1946 to 30 October 2026 | 251 lines (date, draft, meeting record, agenda item, permanent members voting against) | © United Nations | Read from the Library's research guide once a day by `wcs update` |
 | [UN General Debate website](https://gadebate.un.org) | Each session's statements until its official records are published | About 190 statements a session | © United Nations | Read by `wcs update` ([OPERATIONS.md](OPERATIONS.md#before-the-records-are-published)) |
@@ -77,6 +78,13 @@ Looked at on 22 November 2026, on samples from the 47th session (1992) to the 80
   101 in the 60th, 118 in the 70th, 96 so far in the 79th and 11 in the 80th; 57 in the 10th emergency special
   session and 19 in the 11th). Records appear about a year late and out of order: in November 2026 the 80th session's
   December meetings and A/ES-10/PV.59 (December 2024) were not yet on the document system.
+  On 8 December 2026 the 80th session had 19 records issued (A/80/PV.1 to PV.9, 16 to 18, 24 to 26, 28, 34, 36 and 37:
+  18 catalogued, PV.26 only on the document system), none found after its meetings of 12 November 2025 (numbers
+  38 to 41, 46, 60, 100 and 114 were tried); the meetings at which
+  all but two of its 193 recorded votes were taken had no record on either service. The UN's Controller wrote on
+  24 February 2025 that, under the liquidity crisis, "the issuance of verbatim records of the General Assembly and
+  Security Council … will incur significant delays" (DMSPC-2025-00477). The site then held the Security
+  Council's records up to its meeting of 30 November 2026.
 * A record prints each item as "Agenda item 69 (continued)" and the item's title, then the reports and drafts under
   it as headings of their own ("Report of the Fifth Committee (A/70/647)"); the parser keeps the item's number and
   title apart. A vote is "A recorded vote was taken.", the lists, and "Draft resolution A/ES-11/L.1 was adopted by
@@ -85,6 +93,8 @@ Looked at on 22 November 2026, on samples from the 47th session (1992) to the 80
   together ("13 Abstaining:"), which the parser read as a speaker: such a fragment is taken as the President's words.
 * The voting data's meeting for a vote is sometimes the one before (A/RES/79/81 to 79/83: "A/79/PV.45", where the
   debate was; the votes were at A/79/PV.46), so explanations are linked to votes by the resolution's symbol.
+* A decision taken by a recorded vote is announced "(decision 80/506)" and linked as A/DEC/80/506; A/80/PV.3 prints
+  "adopted by 145 to 5", without "votes", and "The meeting was called order", both read as meant (decision 57).
 * Explanations of vote placed with certainty on the samples: all 24 of the 11th emergency special session's first
   vote (A/ES-11/PV.5), all 5 at A/79/PV.46, 29 of 38 at A/ES-10/PV.41 (2 more only to an amendment, which the voting
   data leaves out), 2 of 10 at A/70/PV.82, none of the 4 at A/50/PV.82 and of the 2 at A/60/PV.69, where delegations

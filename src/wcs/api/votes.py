@@ -47,7 +47,7 @@ from wts_core.dates import long_date
 from wcs.config import Settings
 from wcs.rag.sources import VOTE_LABEL
 from wcs.reference.countries import Countries, countries
-from wcs.store.parquet import votes_path
+from wcs.store.parquet import outcomes_path, votes_path
 
 SITE_NAME = "Where Countries Stand"
 SITE_MARK = "__SITE__"  # as in wcs.api.app: filled in with the site's address as a page is served
@@ -209,6 +209,7 @@ class Vote:
     counts: dict[str, int]    # how many of the countries listed voted each way
     totals: dict[str, int | None]  # the record's own totals, and its number of Member States ("M")
     url: str
+    recorded: bool = True     # False: a resolution adopted without a vote (decision 57, N4), with no country's vote
 
     @property
     def path(self) -> str:
@@ -227,6 +228,7 @@ class Vote:
 class Session:
     of: SessionOf
     votes: list[Vote] = field(default_factory=list)   # newest first
+    adopted: list[Vote] = field(default_factory=list)  # the resolutions adopted without a vote, newest first
 
     @property
     def path(self) -> str:
@@ -234,6 +236,8 @@ class Session:
 
     @property
     def name(self) -> str:
+        if not self.votes:
+            return f"Resolutions adopted without a vote, {self.of.label}"
         return f"Recorded votes, {self.of.label}"
 
 
@@ -243,19 +247,37 @@ class Catalog:
     votes: dict[str, Vote]            # by slug
     by_undl: dict[str, str]           # UN Digital Library record -> slug
     sessions: dict[str, Session]      # by key
+    adopted: dict[str, Vote] = field(default_factory=dict)  # adopted without a vote, by slug (decision 57, N4)
+
+    _titles: dict[str, list[str]] | None = field(default=None, repr=False)
 
     @property
     def newest_first(self) -> list[Vote]:
         return sorted(self.votes.values(), key=lambda v: (v.on, v.symbol), reverse=True)
+
+    def get(self, slug: str) -> Vote | None:
+        """A recorded vote, or a resolution adopted without a vote, by its page's slug."""
+        return self.votes.get(slug) or self.adopted.get(slug)
+
+    def same_title(self, v: Vote) -> list[Vote]:
+        """Every vote and resolution adopted without a vote with this one's title (``title_groups``), itself included,
+        newest first; empty if it has none."""
+        if self._titles is None:
+            self._titles = title_groups(list(self.votes.values()) + list(self.adopted.values()))
+        return [x for s in self._titles.get(v.slug, []) if (x := self.get(s)) is not None]
 
     def sessions_of(self, kind: str) -> list[Session]:
         return sorted((s for s in self.sessions.values() if s.of.kind == kind), key=lambda s: s.of.number,
                       reverse=True)
 
 
-def catalog_of(rows: list[tuple]) -> Catalog:
+def catalog_of(rows: list[tuple], adopted: list[tuple] | tuple = ()) -> Catalog:
     """The catalogue from one row per vote: (undl_id, symbol, date, session, meeting, draft, title, agenda, note,
-    total_yes, total_no, total_abstentions, total_non_voting, total_ms, url, yes, no, abstaining, not voting)."""
+    total_yes, total_no, total_abstentions, total_non_voting, total_ms, url, yes, no, abstaining, not voting); and from
+    one row per resolution adopted without a vote (``adopted``: undl_id, symbol, date, session, meeting, draft, title,
+    agenda, note, url; decision 57, N4). Both are named and given addresses in the same way, from their symbols."""
+    rows = [(*r, True) for r in rows if r[0] is not None]
+    rows += [(*a[:9], None, None, None, None, None, a[9], 0, 0, 0, 0, False) for a in adopted if a[0] is not None]
     rows = sorted(rows, key=lambda r: (r[2] or date.min, str(r[0])))  # the earliest keeps the plain address
     by_symbol: dict[str, int] = {}
     by_symbol_day: dict[tuple[str, date], int] = {}
@@ -263,13 +285,14 @@ def catalog_of(rows: list[tuple]) -> Catalog:
         by_symbol[r[1]] = by_symbol.get(r[1], 0) + 1
         by_symbol_day[(r[1], r[2])] = by_symbol_day.get((r[1], r[2]), 0) + 1
     votes: dict[str, Vote] = {}
+    without: dict[str, Vote] = {}
     by_undl: dict[str, str] = {}
     sessions: dict[str, Session] = {}
     for r in rows:
         (undl_id, symbol, on, session, meeting, draft, title, agenda, note, ty, tn, ta, tx, tm, url,
-         y, n, a, x) = r
-        if not symbol or on is None or not (y or n or a or x):
-            continue  # no table of votes: no page
+         y, n, a, x, recorded) = r
+        if not symbol or on is None or (recorded and not (y or n or a or x)):
+            continue  # a recorded vote with no table of votes: no page
         undl_id = str(undl_id)
         name = symbol
         if by_symbol[symbol] > 1:
@@ -277,20 +300,22 @@ def catalog_of(rows: list[tuple]) -> Catalog:
             if by_symbol_day[(symbol, on)] > 1:
                 name += f", UN Digital Library record {undl_id}"
         slug = slug_of(symbol)
-        if slug in votes or not SLUG.fullmatch(slug):
+        if slug in votes or slug in without or not SLUG.fullmatch(slug):
             slug = f"{slug}-{slug_of(undl_id)}".strip("-")
         of = session_of(symbol, session)
         v = Vote(undl_id=undl_id, slug=slug, name=name, symbol=symbol, on=on, session=of,
                  meeting=(meeting or "").strip(), draft=(draft or "").strip(), title=clean_title(title, agenda),
                  agenda=curl_quotes((agenda or "").strip()), note=curl_quotes((note or "").strip()),
                  counts={"Y": y or 0, "N": n or 0, "A": a or 0, "X": x or 0},
-                 totals={"Y": ty, "N": tn, "A": ta, "X": tx, "M": tm}, url=(url or "").strip())
-        votes[slug] = v
+                 totals={"Y": ty, "N": tn, "A": ta, "X": tx, "M": tm}, url=(url or "").strip(), recorded=recorded)
+        (votes if recorded else without)[slug] = v
         by_undl[undl_id] = slug
-        sessions.setdefault(of.key, Session(of)).votes.append(v)
+        held = sessions.setdefault(of.key, Session(of))
+        (held.votes if recorded else held.adopted).append(v)
     for s in sessions.values():
         s.votes.sort(key=lambda v: (v.on, v.symbol), reverse=True)
-    return Catalog(votes, by_undl, sessions)
+        s.adopted.sort(key=lambda v: (v.on, v.symbol), reverse=True)
+    return Catalog(votes, by_undl, sessions, without)
 
 
 def undocs(symbol: str) -> str:
@@ -305,9 +330,28 @@ def breadcrumbs(trail: list[tuple[str, str]]) -> dict[str, Any]:
                                 for n, (name, path) in enumerate(trail, 1)]}
 
 
+def _same_title_note(x: Vote, v: Vote) -> str:
+    """The title of a vote listed under another's, where the record spells it differently."""
+    return f": {e(x.title)}" if x.title != v.title else ""
+
+
+def outcome_words(v: Vote) -> str:
+    """A recorded vote's result, or "adopted without a vote"."""
+    return result_words(v.counts) if v.recorded else "adopted without a vote"
+
+
 def _vote_line(v: Vote) -> str:
     return (f'<li><a href="{v.path}">{e(v.heading)}</a><span class="vote-index__meta">{e(long_date(v.on))}, '
-            f"{e(result_words(v.counts))}</span></li>")
+            f"{e(outcome_words(v))}</span></li>")
+
+
+def session_meta(s: Session) -> str:
+    """How many recorded votes a session had, and how many resolutions it adopted without a vote."""
+    said = [_plural(len(s.votes), "recorded vote", "recorded votes") if s.votes else "no recorded vote"]
+    if s.adopted:
+        said.append(_plural(len(s.adopted), "resolution adopted without a vote",
+                            "resolutions adopted without a vote"))
+    return ", ".join(said)
 
 
 def _words(text: str) -> list[str]:
@@ -321,6 +365,86 @@ def matches(v: Vote, asked: list[str]) -> bool:
     ("palestin" finds "Palestinian"), a number as a whole word ("79" finds A/RES/79/123, not 1979)."""
     have = _words(f"{v.title} {v.symbol}")
     return all(any(h == w if w.isdigit() else h.startswith(w) for h in have) for w in asked)
+
+
+# Votes under the same title (N7 of the research plan of 8 December 2026; decision 57): a resolution the Assembly
+# adopts each year usually keeps its title, so a vote's page lists the other recorded votes whose title is the same,
+# allowing for the voting data's misspellings ("Unites States", "nulear") and British or American spelling, but never
+# for a different word or number ("Ghana" and "Oman", "2015" and "2020")
+TITLE_STOP = frozenset({"a", "an", "and", "the", "of", "on", "in", "to", "for"})
+TITLE_JUNK = re.compile(r"\s*\b[a-z]*resol\w*\s+adopted\s+by\s+the\s+general\s+ass\w*$")
+
+
+def title_words(title: str) -> tuple[str, ...]:
+    """A title's words for comparing it with others: lower case, no accents or punctuation, without small words or a
+    misspelt catalogue suffix left in it ("… resolultion adopted by the General Assemly")."""
+    plain = " ".join(_words(title.replace("-", " ")))
+    plain = TITLE_JUNK.sub("", plain)
+    return tuple(w for w in plain.split() if w not in TITLE_STOP)
+
+
+def _close(a: str, b: str) -> bool:
+    """Two words that are one word spelt two ways: no digits, and at most one letter different (two in a word of seven
+    letters or more), counting letters added, dropped or changed."""
+    if any(c.isdigit() for c in a + b) or min(len(a), len(b)) < 4:
+        return False
+    most = 2 if min(len(a), len(b)) >= 7 else 1
+    if abs(len(a) - len(b)) > most:
+        return False
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+        if min(row) > most:
+            return False
+    return row[-1] <= most
+
+
+def same_title(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
+    """Whether two titles' words are the same title: the same words in the same order, at most two of them spelt
+    differently."""
+    if len(a) != len(b) or not a:
+        return False
+    differ = [(x, y) for x, y in zip(a, b, strict=True) if x != y]
+    return len(differ) <= 2 and all(_close(x, y) for x, y in differ)
+
+
+def title_groups(votes: list[Vote]) -> dict[str, list[str]]:
+    """Each vote's slug, and the slugs of every vote with the same title (itself included), newest first. Titles are
+    compared only with those of as many words, so the whole record takes well under a second."""
+    exact: dict[tuple[str, ...], list[Vote]] = {}
+    for v in votes:
+        exact.setdefault(title_words(v.title), []).append(v)
+    keys = list(exact)
+    parent = {k: k for k in keys}
+
+    def root(k: tuple[str, ...]) -> tuple[str, ...]:
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    by_length: dict[int, list[tuple[str, ...]]] = {}
+    for k in keys:
+        by_length.setdefault(len(k), []).append(k)
+    for group in by_length.values():
+        for i, a in enumerate(group):
+            for b in group[i + 1:]:
+                if root(a) != root(b) and same_title(a, b):
+                    parent[root(b)] = root(a)
+    members: dict[tuple[str, ...], list[Vote]] = {}
+    for k, vs in exact.items():
+        if k:
+            members.setdefault(root(k), []).extend(vs)
+    out: dict[str, list[str]] = {}
+    for vs in members.values():
+        if len(vs) < 2:
+            continue
+        order = [v.slug for v in sorted(vs, key=lambda v: (v.on, v.symbol), reverse=True)]
+        for v in vs:
+            out[v.slug] = order
+    return out
 
 
 # The two indexes of votes, one for each body: "Votes" in the menu leads to the Assembly's (the owner, 4 December
@@ -385,7 +509,10 @@ class VotePages:
 
     def __init__(self, settings: Settings, reference: Countries | None = None, keep: int = KEEP):
         self.path: Path = votes_path(settings.parquet_dir)
+        self.outcomes: Path = outcomes_path(settings.parquet_dir)
         self.record = str(settings.sources.get("votes_record") or "https://digitallibrary.un.org/record/4060887")
+        self.outcomes_record = str(settings.sources.get("outcomes_record")
+                                   or "https://digitallibrary.un.org/record/4060945")
         self._countries = reference
         self.keep = keep
         self.frame = ""
@@ -410,12 +537,17 @@ class VotePages:
         return self._shared
 
     def stamp(self) -> str | None:
-        """Changes whenever the votes file is written again."""
+        """Changes whenever the votes file, or the file of resolutions adopted without a vote, is written again."""
         try:
             st = self.path.stat()
         except OSError:
             return None
-        return f"{st.st_mtime_ns}:{st.st_size}"
+        try:
+            more = self.outcomes.stat()
+            also = f":{more.st_mtime_ns}:{more.st_size}"
+        except OSError:
+            also = ""
+        return f"{st.st_mtime_ns}:{st.st_size}{also}"
 
     def catalog(self) -> Catalog:
         stamp = self.stamp()
@@ -423,7 +555,7 @@ class VotePages:
             return self._catalog
         with self._lock:
             if stamp != self._stamp:
-                self._catalog = catalog_of(self._rows()) if stamp else Catalog({}, {}, {})
+                self._catalog = catalog_of(self._rows(), self._adopted_rows()) if stamp else Catalog({}, {}, {})
                 self._pages.clear()
                 self._stamp = stamp
         return self._catalog
@@ -438,9 +570,19 @@ class VotePages:
                    any_value(total_non_voting), any_value(total_ms), any_value(url), {counted}
             FROM read_parquet('{path}') GROUP BY undl_id""").fetchall()
 
+    def _adopted_rows(self) -> list[tuple]:
+        """The resolutions adopted without a vote (decision 57, N4); none if the file is not there."""
+        if not self.outcomes.exists():
+            return []
+        path = str(self.outcomes).replace("'", "''")
+        return self._con.execute(f"""
+            SELECT undl_id, resolution, date, session, meeting, draft, title, agenda_title, vote_note, url
+            FROM read_parquet('{path}') WHERE modality = 'Without a vote'""").fetchall()
+
     def exists(self, slug: str) -> bool:
-        """Whether a vote has a page at /votes/<slug> (for the right of reply, ``wcs.replies``)."""
-        return slug in self.catalog().votes
+        """Whether a vote, or a resolution adopted without a vote, has a page at /votes/<slug> (for the right of
+        reply, ``wcs.replies``)."""
+        return self.catalog().get(slug) is not None
 
     def _members(self, v: Vote) -> dict[str, list[tuple[str, str]]]:
         """Each way of voting, with the countries that voted so: each country's name on the day and its code."""
@@ -497,10 +639,15 @@ class VotePages:
             parts.append("<p>Votes on separate paragraphs of a draft, and drafts that were not adopted, are not in the "
                          "UN’s voting data, so they are not listed here. Each vote’s page links to the UN’s own "
                          "record of it.</p>")
+            if cat.adopted:
+                parts.append(f"<p>Most of the Assembly’s resolutions are adopted without a vote. Those have pages too, "
+                             f"listed with each session: {len(cat.adopted):,} of them, from the UN Library’s file of "
+                             "its resolutions. With no vote, they give no country’s vote.</p>")
             parts.append('<p>The Security Council’s votes, with the drafts it did not adopt, are in <a '
                          f'href="{COUNCIL_INDEX_PATH}">{COUNCIL_INDEX_NAME}</a>.</p>')
             if asked:
                 parts.append(self._found(votes, q, asked))
+                parts.append(self._found_adopted(cat, asked))
             else:
                 parts.append('<h2 id="latest">Latest votes</h2><ul class="vote-index">'
                              + "".join(_vote_line(v) for v in votes[:LATEST]) + "</ul>")
@@ -511,12 +658,14 @@ class VotePages:
                     continue
                 parts.append(f'<h2 id="{kind}">{heading}</h2><ul class="session-index">' + "".join(
                     f'<li><a href="{s.path}">{e(s.of.label[0].upper() + s.of.label[1:])}</a>, '
-                    f'<span class="session-index__meta">{_plural(len(s.votes), "recorded vote", "recorded votes")}, '
+                    f'<span class="session-index__meta">{e(session_meta(s))}, '
                     f"{e(self._span(s))}</span></li>" for s in listed) + "</ul>")
         parts.append(f'<p class="vote-source">From the <a href="{e(self.record)}"{OPENED}>General Assembly voting '
                      "data</a> of the UN Dag Hammarskjöld Library, © United Nations, used for non-commercial purposes "
                      'with attribution. How the record is read in: <a href="/methodology#record">The record</a>, '
                      "on the methodology page.</p>")
+        if cat.adopted:
+            parts.append(self._adopted_source())
         parts.append(_named_aside(None))
         description = ("Every General Assembly resolution adopted by recorded vote since 1946, with how each Member "
                        "State voted, by session, from the UN’s own voting data.")
@@ -557,8 +706,36 @@ class VotePages:
                 + "".join(_vote_line(v) for v in found[:FOUND_MOST]) + "</ul>" + back)
 
     @staticmethod
+    def _found_adopted(cat: Catalog, asked: list[str]) -> str:
+        """The resolutions adopted without a vote whose title or symbol has every word asked, newest first, below the
+        recorded votes found (decision 57, N4)."""
+        if not cat.adopted:
+            return ""
+        found = sorted((v for v in cat.adopted.values() if matches(v, asked)), key=lambda v: (v.on, v.symbol),
+                       reverse=True)
+        head = '<h2 id="found-without">Adopted without a vote</h2>'
+        n = len(found)
+        if not n:
+            return head + "<p>No resolution adopted without a vote has every word you typed in its title or symbol.</p>"
+        if n == 1:
+            said = "1 resolution adopted without a vote has every word you typed in its title or symbol."
+        elif n > FOUND_MOST:
+            said = (f"{n:,} resolutions adopted without a vote have every word you typed in their title or symbol. The "
+                    f"newest {FOUND_MOST} are listed: add a word to narrow them.")
+        else:
+            said = (f"{n:,} resolutions adopted without a vote have every word you typed in their title or symbol, "
+                    "newest first.")
+        return head + f'<p>{said}</p><ul class="vote-index">' + "".join(_vote_line(v) for v in found[:FOUND_MOST]) + "</ul>"
+
+    def _adopted_source(self) -> str:
+        return (f'<p class="vote-source">The resolutions adopted without a vote are from the <a '
+                f'href="{e(self.outcomes_record)}"{OPENED}>General Assembly resolutions data</a> of the UN Dag '
+                "Hammarskjöld Library, © United Nations, used for non-commercial purposes with attribution.</p>")
+
+    @staticmethod
     def _span(s: Session) -> str:
-        first, last = s.votes[-1].on, s.votes[0].on
+        days = [v.on for v in s.votes + s.adopted]
+        first, last = min(days), max(days)
         return long_date(first) if first == last else f"{long_date(first)} to {long_date(last)}"
 
     def session_page(self, key: str) -> str | None:
@@ -567,16 +744,30 @@ class VotePages:
             return None
         trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (s.name, s.path)]
         n = len(s.votes)
+        m = len(s.adopted)
         what = "vote" if n == 1 else "votes"
-        main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>'
-                f"<h1>{e(s.name)}</h1>"
-                f'<p class="wts-lede">The General Assembly’s {_plural(n, "recorded vote", "recorded votes")} at its '
-                f"{e(s.of.label)}, {e(self._span(s))}, newest first, as the UN’s voting data records "
-                f"{'it' if n == 1 else 'them'}. Each vote’s page gives how each Member State voted.</p>"
-                '<ul class="vote-index">' + "".join(_vote_line(v) for v in s.votes) + "</ul>"
-                + _named_aside(None))
-        description = shorten(f"How each Member State voted in the General Assembly’s {n:,} recorded {what} at its "
-                              f"{s.of.label}, {self._span(s)}, from the UN’s own voting data.", DESCRIPTION_MAX)
+        parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>', f"<h1>{e(s.name)}</h1>"]
+        if n:
+            parts.append(f'<p class="wts-lede">The General Assembly’s {_plural(n, "recorded vote", "recorded votes")} '
+                         f"at its {e(s.of.label)}, {e(self._span(s))}, newest first, as the UN’s voting data records "
+                         f"{'it' if n == 1 else 'them'}. Each vote’s page gives how each Member State voted.</p>"
+                         '<ul class="vote-index">' + "".join(_vote_line(v) for v in s.votes) + "</ul>")
+        else:
+            parts.append(f'<p class="wts-lede">The General Assembly took no recorded vote at its {e(s.of.label)}, '
+                         f"{e(self._span(s))}, that the UN’s voting data lists.</p>")
+        if m:
+            parts.append('<h2 id="without-a-vote">Adopted without a vote</h2>'
+                         f"<p>{_plural(m, 'resolution', 'resolutions')} the Assembly adopted without a vote at this "
+                         "session, newest first. No vote was taken on these, so the record gives no country’s vote.</p>"
+                         '<ul class="vote-index">' + "".join(_vote_line(v) for v in s.adopted) + "</ul>")
+            parts.append(self._adopted_source())
+        main = "".join(parts) + _named_aside(None)
+        if n:
+            description = shorten(f"How each Member State voted in the General Assembly’s {n:,} recorded {what} at its "
+                                  f"{s.of.label}, {self._span(s)}, from the UN’s own voting data.", DESCRIPTION_MAX)
+        else:
+            description = shorten(f"The {m:,} resolutions the General Assembly adopted without a vote at its "
+                                  f"{s.of.label}, {self._span(s)}.", DESCRIPTION_MAX)
         return self.page(title=f"{s.name} | {SITE_NAME}", description=description, path=s.path, trail=trail,
                          main=main)
 
@@ -584,7 +775,7 @@ class VotePages:
         """A vote's page, with ``STATEMENTS`` where its statements go (they are filled in as it is served). A page kept
         is written again when its year of plenary records changes (its explanations of vote, decision 31)."""
         cat = self.catalog()
-        v = cat.votes.get(slug)
+        v = cat.get(slug)
         if v is None:
             return None
         ga = self._plenary_stamp(v.on.year)
@@ -593,7 +784,7 @@ class VotePages:
             if kept is not None and kept[0] == ga:
                 self._pages.move_to_end(slug)
                 return kept[1]
-        text = self._vote_page(v)
+        text = self._vote_page(v) if v.recorded else self._adopted_page(v)
         with self._lock:
             if self._stamp == self.stamp():
                 self._pages[slug] = (ga, text)
@@ -679,6 +870,7 @@ class VotePages:
                          f'<ul class="vote-list" aria-labelledby="{anchor}">'
                          + "".join(self._country(name, code) for name, code in names) + "</ul>")
         parts.append(self._explanations_html(v, members))
+        parts.append(self._same_title_html(v))
         parts.append('<p class="vote-source">Each country is given the UN’s short name, as everywhere on this site; '
                      "China’s seat to 25 October 1971 is the Republic of China’s, and Germany before 3 October "
                      "1990 is the Federal Republic of Germany. The voting data itself gives each Member State’s "
@@ -687,6 +879,57 @@ class VotePages:
         parts.append(STATEMENTS)
         parts.append("</div>" + _named_aside(v.path) + "</div>")
         return self.page(title=v.page_title, description=self.description(v), path=v.path, trail=trail,
+                         main="".join(parts))
+
+    def _adopted_page(self, v: Vote) -> str:
+        """The page of a resolution adopted without a vote (decision 57, N4): what the record gives of it, that no
+        vote was taken, and the other resolutions and votes with its title. No country's vote is given, as none was
+        recorded."""
+        trail = [(SITE_NAME, "/"), (INDEX_NAME, INDEX_PATH), (v.heading, v.path)]
+        facts = [("Resolution", f'<a href="{e(undocs(v.symbol))}"{OPENED}>{e(v.symbol)}</a>'),
+                 ("Title", e(v.title)),
+                 ("Date", e(long_date(v.on))),
+                 ("Session", f'<a href="/votes/session-{v.session.key}">{e(v.session.label)}</a>')]
+        if v.meeting:
+            facts.append(("Meeting record", f'<a href="{e(undocs(v.meeting))}"{OPENED}>{e(v.meeting)}</a>'))
+        drafts = [d.strip() for d in v.draft.split("|") if d.strip()]
+        if drafts:
+            facts.append(("Draft" if len(drafts) == 1 else "Drafts", ", ".join(
+                f'<a href="{e(undocs(d))}"{OPENED}>{e(d)}</a>' for d in drafts)))
+        items = [a.strip().rstrip(".") for a in v.agenda.split("|") if a.strip()]
+        if items:
+            facts.append(("Agenda item" if len(items) == 1 else "Agenda items", "<br>".join(e(a) for a in items)))
+        facts.append(("Result", "Adopted without a vote"))
+        links = [f'<li><a href="{e(undocs(v.symbol))}"{OPENED}>The resolution, {e(v.symbol)}, on undocs.org</a></li>']
+        if v.url:
+            links.append(f'<li><a href="{e(v.url)}"{OPENED}>Its record in the UN Digital Library</a></li>')
+        if v.meeting:
+            links.append(f'<li><a href="{e(undocs(v.meeting))}"{OPENED}>The record of the meeting, {e(v.meeting)}, on '
+                         "undocs.org</a></li>")
+        meeting = f" in the record of the meeting, {e(v.meeting)}" if v.meeting else " in the record of the meeting"
+        parts = [f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p>',
+                 f"<h1>{e(v.heading)}</h1>",
+                 f'<p class="wts-lede">A resolution the General Assembly adopted without a vote on '
+                 f"{e(long_date(v.on))}, at its {e(v.session.label)}.</p>",
+                 '<p class="vote-binding">' + BINDING + "</p>",
+                 '<div class="vote-layout"><div class="vote-main">',
+                 '<dl class="facts vote-facts">' + "".join(f"<div><dt>{k}</dt><dd>{val}</dd></div>"
+                                                           for k, val in facts) + "</dl>",
+                 '<h2 id="without-a-vote">Adopted without a vote</h2>'
+                 "<p>No vote was taken on this resolution, so the record lists no country’s vote, and this page gives "
+                 "none. Adopted without a vote does not by itself mean that every Member State agreed with all of it: "
+                 f"a delegation may say where it disagrees, in explanation of its position{meeting}. This site does "
+                 "not yet list those explanations on this page.</p>",
+                 '<h2 id="record">In the UN’s records</h2><ul class="plain-list">' + "".join(links) + "</ul>"]
+        if v.note:
+            parts.append(f"<p>The UN’s data notes: “{e(v.note)}”</p>")
+        parts.append(self._same_title_html(v))
+        parts.append(self._adopted_source())
+        parts.append(STATEMENTS)
+        parts.append("</div>" + _named_aside(v.path) + "</div>")
+        description = shorten(f"General Assembly resolution {v.name}, adopted without a vote on {long_date(v.on)}. "
+                              f"{v.title}.", DESCRIPTION_MAX)
+        return self.page(title=v.page_title, description=description, path=v.path, trail=trail,
                          main="".join(parts))
 
     # Explanations of vote (decision 31)
@@ -718,7 +961,7 @@ class VotePages:
         vote beside it: its members may have voted differently (decision 7)."""
         found = self.explanations(v)
         if not found:
-            return ""
+            return self._no_record_note(v)
         voted = {code: how for how, names in (members or {}).items() for _, code in names if code}
         items = []
         for i, x in enumerate(found, 1):
@@ -750,10 +993,74 @@ class VotePages:
                 "or its draft, or were given in a round of voting on it alone.</p>"
                 f'<ol class="country-statements">{"".join(items)}</ol>')
 
+    def _same_title_html(self, v: Vote) -> str:
+        """The other recorded votes under the same title, with their results, newest first, this one among them
+        unlinked: a resolution's earlier and later versions, where the Assembly adopts it each year (decision 57)."""
+        found = self.catalog().same_title(v)
+        if len(found) < 2:
+            return ""
+        lines = []
+        this = "this vote" if v.recorded else "this resolution"
+        for x in found:
+            meta = f"{e(long_date(x.on))}, {e(outcome_words(x))}"
+            if x.slug == v.slug:
+                lines.append(f'<li aria-current="page"><strong>{e(x.name)}</strong> ({this})'
+                             f'<span class="vote-index__meta">{meta}</span></li>')
+            else:
+                lines.append(f'<li><a href="{x.path}">{e(x.name)}</a>{_same_title_note(x, v)}'
+                             f'<span class="vote-index__meta">{meta}</span></li>')
+        voted = sum(1 for x in found if x.recorded and x.slug != v.slug)
+        unvoted = sum(1 for x in found if not x.recorded and x.slug != v.slug)
+        said = [_plural(voted, "other recorded vote", "other recorded votes")] if voted else []
+        if unvoted:
+            said.append(_plural(unvoted, "resolution adopted without a vote", "resolutions adopted without a vote"))
+        one = len(found) - 1 == 1
+        if self.catalog().adopted:
+            missing = ("A year not listed had no resolution of this title in the UN’s data, or one that this site "
+                       "does not match to it.")
+        else:
+            missing = ("A year with no recorded vote is not listed: the resolution may have been adopted without a "
+                       "vote, or not at all.")
+        return ('<h2 id="same-title">Others with the same title</h2>'
+                f"<p>{e(' and '.join(said))} of the General Assembly {'has' if one else 'have'} this title, newest "
+                "first, with this one among them. A resolution the Assembly adopts every year usually keeps its "
+                "title, so these are often its earlier and later versions; some titles cover several different "
+                f"resolutions, even in one session. {missing}</p>"
+                f'<ul class="vote-index">{"".join(lines)}</ul>')
+
+    def _record_held(self, v: Vote) -> bool | None:
+        """Whether the site holds any statement from the plenary meetings of the vote's day; None where it holds none
+        of the plenary record from that year on (before the 49th session, or a site with none of it loaded)."""
+        folder = self.path.parent / "records" / "ga"
+        held = sorted(int(p.stem) for p in folder.glob("*.parquet") if p.stem.isdigit()) if folder.exists() else []
+        if not held or v.on.year < held[0]:
+            return None
+        path = folder / f"{v.on.year}.parquet"
+        if not path.exists():
+            return False
+        n = self._con.execute(
+            f"SELECT count(*) FROM read_parquet('{str(path).replace(chr(39), chr(39) * 2)}', union_by_name=true) "
+            "WHERE date = ?", [v.on]).fetchone()[0]
+        return bool(n)
+
+    def _no_record_note(self, v: Vote) -> str:
+        """Where the record of the vote's meeting is not in the site's data, so no explanation can be listed: a line
+        that says so, rather than a page that looks as if nobody explained their vote (decision 57). Since 2025 the
+        UN has issued many of the Assembly's meeting records long after the meeting (the 80th session's from its 38th
+        meeting on were not issued by December 2026)."""
+        if self._record_held(v) is not False:
+            return ""
+        meeting = f", {e(v.meeting)}," if v.meeting else ""
+        late = (" The UN has issued many of the General Assembly’s meeting records since 2025 long after the meeting; "
+                "this site reads each one in once it is issued." if v.on.year >= 2025 else "")
+        return ('<h2 id="explanations">Explanations of vote</h2>'
+                f'<p class="vote-no-record">The record of the meeting{meeting} is not yet in this site’s data, so '
+                f"what delegations said in explanation of this vote can’t be listed here yet.{late}</p>")
+
     def hidden_page(self, slug: str, note: str) -> str | None:
         """What stands in place of a vote's page while a concern about it is decided (the impartiality policy,
         7.3): its name and the note, and nothing of the vote."""
-        v = self.catalog().votes.get(slug)
+        v = self.catalog().get(slug)
         if v is None:
             return None
         main = (f'<p class="crumbs"><a href="{INDEX_PATH}">{INDEX_NAME}</a></p><h1>{e(v.name)}</h1>'
@@ -773,22 +1080,23 @@ class VotePages:
             return INDEX_PATH
         cat = self.catalog()
         if asked.isdigit() and asked in cat.by_undl:
-            return cat.votes[cat.by_undl[asked]].path
+            return cat.get(cat.by_undl[asked]).path  # type: ignore[union-attr]
         slug = slug_of(asked)
         if slug.startswith("session-") and slug.removeprefix("session-") in cat.sessions:
             return cat.sessions[slug.removeprefix("session-")].path
-        if slug in cat.votes:
-            return cat.votes[slug].path
-        return None
+        found = cat.get(slug)
+        return found.path if found is not None else None
 
     def sitemap(self, hidden: Callable[[str], bool] = lambda _: False) -> list[tuple[str, str]]:
         """Every page here, with the date of its newest vote (a date from the record, never a made-up one): the
-        index, each session, each vote that is not hidden."""
+        index, each session, each vote and each resolution adopted without a vote that is not hidden."""
         cat = self.catalog()
         out: list[tuple[str, str]] = []
         votes = cat.newest_first
         out.append((INDEX_PATH, votes[0].on.isoformat() if votes else ""))
         for kind in ("regular", "emergency", "special", "other"):
-            out += [(s.path, s.votes[0].on.isoformat()) for s in cat.sessions_of(kind)]
+            out += [(s.path, max(v.on for v in s.votes + s.adopted).isoformat()) for s in cat.sessions_of(kind)]
         out += [(v.path, v.on.isoformat()) for v in votes if not hidden(v.path)]
+        adopted = sorted(cat.adopted.values(), key=lambda v: (v.on, v.symbol), reverse=True)
+        out += [(v.path, v.on.isoformat()) for v in adopted if not hidden(v.path)]
         return out

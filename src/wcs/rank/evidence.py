@@ -10,8 +10,10 @@ deterministic:
    remaining places by score.
 
 Before the groups take turns, a State the question names (``named``) that has spoken on the subject is given its
-best records, ``named_each`` of them, if they clear the same relevance floor (docs/DECISIONS.md, 21). They take
-places within the same number, so the turns that would have come last are the ones that make way.
+best records, ``named_each`` of them, if they clear the same relevance floor (docs/DECISIONS.md, 21); then each
+permanent member of the Security Council the question does not name (``reserved``) its best one, on the same terms,
+when the question leaves its speakers open (docs/DECISIONS.md, 57). They take places within the same number, so the
+turns that would have come last are the ones that make way.
 
 So is a group the question restricts speakers to, where the group itself speaks (``voices``: "What is the EU's line
 on Gaza?"): its own statements, made on its behalf, are taken first, ``voice_each`` of them, and are held to that
@@ -140,7 +142,8 @@ def own_statement_of(rec: dict[str, Any]) -> str | None:
 
 def select_evidence(scored: list[Scored], k: int, *, group_by: str = "region", max_per_speaker: int = 2,
                     max_per_country: int = 2, min_relevance_ratio: float = 0.25, named: Sequence[str] = (),
-                    named_each: int = 1, voices: Sequence[str] = (), voice_each: int = 0) -> list[Scored]:
+                    named_each: int = 1, voices: Sequence[str] = (), voice_each: int = 0,
+                    reserved: Sequence[Sequence[str]] = ()) -> list[Scored]:
     """The balanced set: the turn-taking between groups is the Where They Stand sites' shared one (wts-core,
     ``wts_core.checks.round_robin``, whose ``seeds`` are taken first); the relevance floor, the grouping, the
     caps, the States named in the question and the groups whose own statements it asks for are this site's."""
@@ -151,6 +154,10 @@ def select_evidence(scored: list[Scored], k: int, *, group_by: str = "region", m
     seeds: list[Scored] = []
     for code in named:
         seeds += [s for s in pool if own_statement_of(s.candidate.data) == code][:named_each]
+    # then one statement for each seat ``reserved`` holds (the permanent members, docs/DECISIONS.md, 57), its codes
+    # as the evidence carries them, if it clears the same floor
+    for codes in reserved:
+        seeds += [s for s in pool if own_statement_of(s.candidate.data) in codes and s not in seeds][:1]
     voices = list(voices) if voice_each > 0 else []
     for key in voices:
         seeds += [s for s in pool if voice_of(s.candidate.data, voices) == key][:voice_each]

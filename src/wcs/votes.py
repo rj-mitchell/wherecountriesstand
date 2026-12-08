@@ -249,6 +249,17 @@ class VoteFinder:
             out.setdefault(vote, []).append(self.countries.name_on(code, on))
         return {k: sorted(v) for k, v in out.items()}
 
+    def codes_on(self, undl_id: str) -> dict[str, list[str]]:
+        """How each Member State voted on a General Assembly vote: "Y", "N", "A", "X" to their codes."""
+        if not self.available():
+            return {}
+        rows = self.con.execute(f"SELECT country_code, vote FROM read_parquet('{self.path}') WHERE undl_id = ? AND "
+                                "country_code IS NOT NULL", [undl_id]).fetchall()
+        out: dict[str, list[str]] = {}
+        for code, vote in rows:
+            out.setdefault(vote, []).append(code)
+        return out
+
     def votes_on(self, undl_id: str, on: date) -> dict[str, list[str]]:
         rows = self.con.execute(f"SELECT country_code, vote FROM read_parquet('{self.path}') WHERE undl_id = ?",
                                 [undl_id]).fetchall()

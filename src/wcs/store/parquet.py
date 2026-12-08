@@ -175,6 +175,12 @@ def votes_path(root: Path) -> Path:
     return Path(root) / "votes.parquet"
 
 
+def outcomes_path(root: Path) -> Path:
+    """The General Assembly's adopted resolutions and decisions, one row each, with how each was adopted
+    (``wcs.sources.outcomes``)."""
+    return Path(root) / "outcomes.parquet"
+
+
 def write_votes(root: Path, rows: list[dict[str, Any]]) -> Path:
     path = votes_path(root)
     _atomic_write(pa.Table.from_pylist(rows, schema=VOTE_SCHEMA), path)

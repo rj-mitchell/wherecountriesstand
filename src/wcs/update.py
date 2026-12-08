@@ -39,7 +39,7 @@ from wts_core.ports import SYSTEM_CLOCK, Clock
 
 from wcs.config import Settings
 from wcs.reference.countries import Countries, countries
-from wcs.sources import council, gadebate, undocs, unga, ungd
+from wcs.sources import council, gadebate, outcomes, undocs, unga, ungd
 from wcs.sources import votes as vote_source
 from wcs.sources.verbatim import PARSER_VERSION
 from wcs.store.parquet import read_year, record_path, write_year, years
@@ -55,6 +55,7 @@ class Report:
     started: str
     finished: str | None = None
     votes: dict[str, Any] = field(default_factory=dict)
+    outcomes: dict[str, Any] = field(default_factory=dict)  # the resolutions file (decision 57, N4)
     council_votes: dict[str, Any] = field(default_factory=dict)
     discovered: int = 0
     fetched: list[str] = field(default_factory=list)
@@ -124,6 +125,24 @@ def update_votes(settings: Settings, report: Report) -> bool:
         return False
     path = vote_source.fetch(settings)
     report.votes["votes"] = vote_source.ingest(settings, path)
+    return True
+
+
+def update_outcomes(settings: Settings, report: Report) -> bool:
+    """The Library's file of every resolution the Assembly adopted, with how (decision 57, N4): read in when a new
+    version is published, as the voting data is."""
+    try:
+        url = outcomes.file_url(settings)
+    except Exception as exc:
+        report.warnings.append(f"resolutions file: could not read the record ({exc})")
+        return False
+    name = url.rsplit("/", 1)[-1]
+    current = outcomes.latest_csv(settings)
+    report.outcomes = {"file": name, "had": current.name if current else None}
+    if current and current.name == name:
+        return False
+    path = outcomes.fetch(settings)
+    report.outcomes["without_a_vote"] = outcomes.ingest(settings, path)
     return True
 
 
@@ -494,10 +513,35 @@ def plenary_number(symbol: str, prefix: str) -> int | None:
 
 
 def live_plenary_sessions(today: date | None = None) -> list[str]:
-    """What the update looks at: the session open now and the one before (records appear about a year late), and
-    the emergency special sessions, which the Assembly resumes."""
+    """What the update looks at: the session open now and the two before, and the emergency special sessions, which
+    the Assembly resumes. Records used to appear within weeks; since 2025 the UN has issued many of them more than a
+    year late (the 80th session's, decision 57), so the update keeps looking at a session for two more years."""
     current = unga.current_session(today)
-    return [str(current), str(current - 1), *(f"es-{n}" for n in EMERGENCY_SESSIONS)]
+    return [str(current), str(current - 1), str(current - 2), *(f"es-{n}" for n in EMERGENCY_SESSIONS)]
+
+
+def vote_meetings(settings: Settings, prefix: str) -> set[str]:
+    """The plenary records the voting data names as where a session's recorded votes were taken ("A/80/PV.40"), and
+    the one after each, since the data sometimes names the meeting before (A/RES/79/81: "A/79/PV.45", voted at
+    A/79/PV.46). They are looked for whether or not the catalogue lists them, so that a record the UN issues late,
+    out of order, is still found and its explanations of vote linked (decision 57)."""
+    from wcs.store.parquet import votes_path
+
+    path = votes_path(settings.parquet_dir)
+    if not path.exists():
+        return set()
+    try:
+        rows = duckdb.connect().execute(
+            f"SELECT DISTINCT meeting FROM read_parquet('{str(path).replace(chr(39), chr(39) * 2)}') "
+            "WHERE meeting LIKE ?", [prefix + "%"]).fetchall()
+    except duckdb.Error:
+        return set()
+    out: set[str] = set()
+    for (meeting,) in rows:
+        for part in (meeting or "").split("|"):
+            if (n := plenary_number(part.strip(), prefix)) is not None:
+                out.update({f"{prefix}{n}", f"{prefix}{n + 1}"})
+    return out
 
 
 def backfill_plenary_sessions(since: int, until: int) -> list[str]:
@@ -559,6 +603,10 @@ def update_plenary(settings: Settings, ref: Countries, docs: undocs.UNDocs, repo
             catalogue[f"{prefix}{n}"] = {"symbol": f"{prefix}{n}", "verbatim": True}
         for gap in todo_numbers:
             catalogue.setdefault(f"{prefix}{gap}", {"symbol": f"{prefix}{gap}", "verbatim": True})
+        # the meetings where the session's recorded votes were taken, catalogued or not, so that their explanations
+        # of vote are found as soon as the UN issues them; one not issued yet is looked for again each week
+        for symbol in vote_meetings(settings, prefix):
+            catalogue.setdefault(symbol, {"symbol": symbol, "verbatim": True})
         counts = {"catalogued": len(catalogue), "fetched": 0, "reparsed": 0, "missing": 0, "failed": 0}
         for symbol in sorted(catalogue, key=lambda s: plenary_number(s, prefix) or 0):
             if deadline is not None and time.monotonic() > deadline:
@@ -829,6 +877,11 @@ def run(settings: Settings, *, do_votes: bool = True, do_sc: bool = True, do_gd:
         except Exception as exc:
             log.exception("votes update failed")
             report.errors.append(f"voting data: {type(exc).__name__}: {exc}")
+        try:
+            update_outcomes(settings, report)
+        except Exception as exc:
+            log.exception("resolutions file update failed")
+            report.errors.append(f"resolutions file: {type(exc).__name__}: {exc}")
     if do_sc:
         try:
             docs = docs or undocs.UNDocs(settings)
