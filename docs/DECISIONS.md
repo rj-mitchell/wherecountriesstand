@@ -1617,3 +1617,16 @@ readers, not as a call for the sites to be more partisan (answer 8). What follow
   statement's country from its code. The keyword index takes the new name when it is next built (`wcs index`).
   No entry in /corrections: "Naoero" is one of the country’s own names, not something said about it, and the
   corrections log here is written from the owner's withdrawals and notes on closing reports (decision 55).
+
+### Pages in the words people search with (the plan's batch 1)
+
+- **A country's votes page** (N1; the owner's plan, 8 December 2026). A country's full list of votes
+  (`/countries/<code>/votes`) is titled and headed "How {name} has voted at the UN: General Assembly voting record"
+  ("… voted at the UN …" for a former Member State), where it was "{name}: recorded votes in the General Assembly".
+  Its address is unchanged. On the country's page, straight after the heading "Recorded votes in the General
+  Assembly", a line links to it as "{name}’s voting record: every recorded vote, by session.", and the link after
+  the latest votes stays. Decision 29 stands: votes are counted and listed, never compared. The implementer's
+  choices: the name as the UN writes it in a sentence ("The United Kingdom of Great Britain and Northern Ireland’s
+  voting record"); a name ending in "s" takes an apostrophe alone ("The Philippines’ voting record"); and a name the
+  UN writes with a part in brackets takes no possessive ("Voting record of Iran (Islamic Republic of)"), since "Iran
+  (Islamic Republic of)’s" reads badly.
