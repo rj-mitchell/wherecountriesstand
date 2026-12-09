@@ -239,6 +239,11 @@ def update(votes: bool = typer.Option(True, help="check the voting data"),
         for key, info in report.plenary.get("sessions", {}).items():
             typer.echo(f"General Assembly plenary, {key}: {info['parsed']} meetings, {info['statements']} statements")
         for session, info in report.gd.items():
+            if "statements" not in info:
+                # an older session whose records were only stored again (a new parser version): no count, as in
+                # wcs.update.health
+                typer.echo(f"General Debate, session {session}: records stored again")
+                continue
             typer.echo(f"General Debate, session {session}: {info['statements']} statements and {info['replies']} "
                        f"rights of reply from {info['meetings']} meetings{' (complete)' if info['concluded'] else ''}; "
                        f"{info['awaiting']} meetings not yet published")
