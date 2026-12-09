@@ -200,15 +200,19 @@ TALLY_WORDS = r"(?:for|against|in favour|abstain(?:ed|ing|ings)?|abstentions?|vo
 NUMBER = r"(?!(?:19|20)\d\d\b)\d[\d,]*"
 TALLY = re.compile(rf"\b{NUMBER}\s+(?:\w+\s+)?{TALLY_WORDS}\b|\b{TALLY_WORDS}\s*(?:[:(]\s*)?{NUMBER}", re.I)
 TITLES = {"Mr", "Mrs", "Ms", "Mme", "Dr", "Sir", "Lord", "Baroness", "Dame", "Ambassador", "H.E", "Prince", "Sheikh"}
+# words of an office, not a name: "The President" and "The Acting President" speak in the record under their office
+ROLES = {"The", "President", "Acting", "Vice-President", "Chair", "Co-Chair", "Chairperson", "Secretary-General",
+         "Rapporteur"}
 
 
 def _names_in(sources: Iterable[Mapping[str, Any]]) -> set[str]:
     """The surnames of the speakers in a briefing's sources ("Mr. Kimani" gives "Kimani"): a member's name from the
-    record."""
+    record. A speaker named by an office ("The President") names no one, and gives no word: before 9 December 2026,
+    "The" made every unsourced passage that began with it count as naming a person."""
     out: set[str] = set()
     for s in sources:
         for word in re.findall(r"[A-ZÀ-Þ][\w'’-]+", str(s.get("speaker_name") or "")):
-            if word.rstrip(".") not in TITLES and len(word) > 2:
+            if word.rstrip(".") not in TITLES and word not in ROLES and len(word) > 2:
                 out.add(word)
     return out
 
