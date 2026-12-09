@@ -1883,3 +1883,16 @@ the first. As in decision 56, "the owner's plan" marks what the plan itself says
   claims). This is wts-core's rule for every site, chosen so that a quotation whose marks the model left off keeps
   the record's spelling, as the Holy See's "modernization" in `/b/IEnr5xal5wM` did not (decision 56). "Belize" at
   the start of a sentence is no longer printed "Belise".
+
+## 58. The President is not a person's name (9 December 2026)
+
+The first run of `wcs topics refresh --force` after the plenary backfill held three new topic briefings back under
+decision 55's rule (a passage with no source that names a person). Two were held rightly: an unverified quotation
+given to a named representative (China's Mr. Fu Cong; Mauritania's Mr. Laghdaf). The third, women, peace and
+security, was held for a passage that names no one ("The Russian Federation said ..."): the rule takes the surnames
+of the briefing's speakers from their names in the record, and the presiding officer speaks there as "The
+President", so "The" and "President" counted as names and any unsourced passage starting with "The" was held.
+Words of an office (`ROLES` in `wcs/topics.py`: The, President, Acting, Vice-President, Chair, Co-Chair,
+Chairperson, Secretary-General, Rapporteur) are no longer taken as names; an honorific or a speaker's own surname
+still holds a passage back, as before. Test: `test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_not_published`.
+The held topics keep their previous version until the next weekly run, or `wcs topics refresh --only <slug> --force`.

@@ -424,6 +424,13 @@ def test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_
         assert held_back(answer((text, "cited")), speaker) is None, text  # with a source, it stands
     for text in ("Several African States backed a fund.", "In 2019 members of the Group spoke.", "Kenya spoke twice."):
         assert held_back(answer((text, "unsupported")), speaker) is None, text
+    # a speaker named by an office names no one: "The President" does not make "The" or "President" a name
+    chair = speaker + [{"n": 2, "speaker_name": "The President", "country_name": None},
+                       {"n": 3, "speaker_name": "The Acting President", "country_name": None}]
+    for text in ("The Russian Federation said the tasks could not be done alone.",
+                 "The President of the Assembly closed the debate.", "Acting together, States agreed."):
+        assert held_back(answer((text, "unsupported")), chair) is None, text
+    assert "names a person" in held_back(answer(("The Group heard Mr. Kimani.", "unsupported")), chair)
 
     db, parts, clock = setup(indexed)
     keep_version(db, "haiti", "goodone0001", "2026-11-01T11:23:00+00:00", "2026-10-31")
