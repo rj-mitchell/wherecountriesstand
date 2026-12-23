@@ -108,6 +108,7 @@ from wcs.api.council_votes import INDEX_PATH as COUNCIL_INDEX
 from wcs.api.council_votes import CouncilVotePages
 from wcs.api.country_pages import INDEX_PATH as COUNTRIES_INDEX
 from wcs.api.country_pages import CountryPages
+from wcs.api.crowd import Crowd, Places
 from wcs.api.measurement import NEVER_SERVED, SCRIPT, measure_tag, privacy_draft, with_measurement
 from wcs.api.topic_pages import INDEX_PATH as TOPICS_INDEX
 from wcs.api.topic_pages import TopicPages
@@ -720,6 +721,8 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
     # No generated API pages: Swagger's page loads its script from a CDN and runs inline code, which the site's
     # content security policy blocks, so it showed a blank page. The endpoints are listed at the top of this file.
     app = FastAPI(title="Where Countries Stand", docs_url=None, redoc_url=None, openapi_url=None)
+    crowd = Crowd()  # how many requests are worked on at once (api/crowd.py)
+    app.add_middleware(Places, crowd=crowd)
     app.state.parts, app.state.replies, app.state.record, app.state.db = parts, replies, record, db
     app.state.votes = votes
     app.state.council = council
@@ -775,7 +778,11 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
                                                                                   wanted.encode())
 
     @app.get("/api/health")
-    def health():
+    async def health():
+        """Asked every 30 seconds by Docker. Async, so it needs none of the threads the pages are built on: a site
+        that is only busy still answers, and one that is stuck says so (docs/DECISIONS.md, 59)."""
+        if crowd.stuck():
+            return JSONResponse({"ok": False}, status_code=503)
         return {"ok": True}
 
     def home_coverage() -> dict[str, Any]:

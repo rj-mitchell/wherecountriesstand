@@ -1896,3 +1896,19 @@ Words of an office (`ROLES` in `wcs/topics.py`: The, President, Acting, Vice-Pre
 Chairperson, Secretary-General, Rapporteur) are no longer taken as names; an honorific or a speaker's own surname
 still holds a passage back, as before. Test: `test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_not_published`.
 The held topics keep their previous version until the next weekly run, or `wcs topics refresh --only <slug> --force`.
+
+## 59. A busy site is not restarted (23 December 2026)
+
+Decided 23 December 2026 by the owner. On 22 December the watchdog restarted Where MPs Stand, which had stopped
+answering its health check while requests were still in progress (its decision 98). This site's check had the same
+weakness: it shared the server's 40 threads with every page, so enough slow pages at once would fail it, and the
+watchdog would restart a site that was only busy. No such restart has been seen here.
+
+- **At once.** At most 24 requests are worked on at a time and the rest wait their turn (`src/wcs/api/crowd.py`),
+  which leaves threads for the briefings being written, which have their own limit. One that has waited 30 seconds is
+  told the site is busy (503, with `Retry-After`).
+- **The health check** needs no thread, so a busy site is a healthy one. It fails when every place is taken and none
+  has come free for 60 seconds, and the watchdog then restarts the site as before. The log then says what each thread
+  was doing, by function and line, with no address, question or name.
+
+Tests: `tests/test_crowd.py`.
