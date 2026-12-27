@@ -1556,6 +1556,7 @@ the code (the charity's `plans/2026-12-07-overnight-audit-plan.md`). What follow
   (`held_back` in `wcs/topics.py`). The briefing is not saved where a reader could open it; its cost is recorded. The
   run's log says "held: not published, kept the previous version: …" with the passage, and the run counts as failed,
   so the weekly run's alert email carries that line from the journal (this site has no other weekly email for topics).
+  (Since 27 December 2026 the topic is written once more in the same run first: decision 60.)
   A reader's own briefing is unchanged: every passage is shown, and one with no source is marked (answer 9 of 21
   November). /methodology says so in a sentence. The implementer's choices: Ambassador, Dame and Mme among the
   honorifics, as the UN's records use them; years left out of tallies; and holding back when there is no previous
@@ -1912,3 +1913,22 @@ watchdog would restart a site that was only busy. No such restart has been seen 
   was doing, by function and line, with no address, question or name.
 
 Tests: `tests/test_crowd.py`.
+
+## 60. A topic briefing that is held back is written once more (27 December 2026)
+
+Decision 55's rule held back two of the ten topics on 27 December 2026 (Israel, Gaza and Palestine, for a vote tally
+with no source; climate, for a named representative with no source), and the run sent the alert email. Where Councils
+Stand met the same thing and, by the owner's decision of 23 December, writes such a topic a second time (its decision
+88). This site now does the same. The rule itself is unchanged.
+
+- **Once more, in the same run, judged by the same rule.** The topic is written again from the same reading of the
+  question, through every check. If the second version passes it is published and the topic has not failed; the log
+  says it was the second attempt and what held the first back. If not, the previous version stays, the run exits 1
+  and the alert is sent, with both reasons in the log. There is never a third attempt in a run.
+- **Only a version held back.** A briefing that fails and a search that finds no records are not tried again. A
+  second attempt that fails stops the run, as a first does.
+- **Within the same limits.** The site's caps and the run's own limit are asked before the second attempt, at the
+  estimate a briefing is reserved at. Both attempts are recorded and counted.
+- **Cost.** About 15 cents for each topic written again, on top of about $1.50 a week.
+
+/methodology says so. Tests: `tests/test_topics.py`.

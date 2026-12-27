@@ -7,7 +7,8 @@ the site's own pipeline, with every check a reader's briefing has: the question 
 briefing is saved as any other (it also has an address of its own, ``/b/<id>``), its cost is recorded against the
 site's caps as kind ``topic``, and a failure is noted for the owner. The previous version stands whenever a run
 fails, finds no records or is stopped at a cap, and when a passage of the new briefing that no source supports names
-a person or gives a vote tally (``held_back``, decision 55): topic briefings go live with no review.
+a person or gives a vote tally (``held_back``, decision 55): topic briefings go live with no review. A topic held back
+is written once more in the same run and judged by the same rule (decision 60).
 
 Each topic's versions are kept in the state database's key-value table (``topic:<slug>``: the briefing's id, when
 it was prepared and the latest record of the UN's it could use), newest first, so they are backed up with the
@@ -234,6 +235,21 @@ def held_back(answer: Mapping[str, Any], sources: Iterable[Mapping[str, Any]] = 
     return None
 
 
+# what became of one attempt at a topic's briefing (the words are the run's log's)
+GOOD, FAILED, NO_RECORDS, HELD = "is good", "failed", "found no records", "was held back"
+
+
+@dataclass
+class Attempt:
+    """One briefing written for a topic: what became of it and why, and its events, text and cost."""
+    verdict: str
+    why: str = ""
+    kept: list[dict[str, Any]] = field(default_factory=list)
+    text: str = ""
+    final: dict[str, Any] = field(default_factory=dict)
+    cost: float = 0.0
+
+
 def _without_usage(event: Mapping[str, Any]) -> dict[str, Any]:
     return {**event, "usage": None} if event.get("type") in ("plan", "final") and event.get("usage") else dict(event)
 
@@ -249,7 +265,8 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
     Before each topic the site's caps are asked, counting the briefing about to be written at its estimate, and so
     is the run's own limit (``[topics] max_cost_usd``): either reached stops the run, and every topic not reached
     keeps its version. A run that fails (the model or the service) stops too, as the same cause would stop the
-    others, and keeps the previous version; so does one that finds no records."""
+    others, and keeps the previous version; so does one that finds no records. A briefing held back is written once
+    more, if both limits leave room for it (decision 60)."""
     from wcs.rag.pipeline import AskRequest
     from wcs.rag.query_parse import parse_model
 
@@ -285,6 +302,54 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
         if parts.failures is not None:
             parts.failures.note(KIND, t.question, error)
 
+    def limit_reached() -> str | None:
+        """Why no other briefing may be written in this run, or None: asked before each one, a second try too."""
+        paused = parts.caps.site_paused(pending_usd=estimate)
+        if paused is not None:
+            return f"a spending cap would be reached ({paused.message})"
+        if done.spent_usd + estimate > limit:
+            return f"this run's limit of ${limit:.2f} would be reached"
+        return None
+
+    def attempt(t: Topic, req: AskRequest) -> Attempt:
+        """Write the topic's briefing from the question as read, pay for it and judge it. Nothing is published."""
+        kept: list[dict[str, Any]] = []
+        text: list[str] = []
+        final: dict[str, Any] | None = None
+        error: str | None = None
+        cost = 0.0
+        try:
+            for ev in pipeline.run(req):
+                kind = ev.get("type")
+                if kind == "text":
+                    text.append(str(ev.get("text") or ""))
+                elif kind == "citation":
+                    continue
+                elif kind == "final":
+                    final = dict(ev)
+                elif kind == "error":
+                    error = str(ev.get("message") or "the model declined")
+                    cost += spend(ev.get("model"), ev.get("usage"))
+                else:
+                    kept.append(dict(ev))
+        except Exception as exc:  # noqa: BLE001 - an API failure: the previous version stands
+            log.exception("topic %s: the briefing could not be written", t.slug)
+            error = f"{type(exc).__name__}: {exc}"
+        if final is not None:
+            cost += spend(final.get("model"), final.get("usage"))
+        answer = (final or {}).get("answer")
+        out = Attempt(GOOD, "", kept, "".join(text), final or {}, cost)
+        if error or not isinstance(answer, dict):
+            out.verdict, out.why = FAILED, error or str((final or {}).get("note") or "no briefing was written")
+        elif answer.get("no_records"):
+            out.verdict = NO_RECORDS
+        else:
+            sources = next((e.get("sources") or [] for e in kept if e.get("type") == "sources"), [])
+            held = held_back(answer, sources)
+            if held:
+                out.verdict, out.why = HELD, held
+        return out
+
     for t in topics:
         if done.stopped:
             note(t, f"not refreshed: {done.stopped}", ok=False, record=False)
@@ -298,13 +363,8 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
         if not pipeline.has_model():
             note(t, "skipped: no API key", record=False)
             continue
-        paused = parts.caps.site_paused(pending_usd=estimate)
-        if paused is not None:
-            done.stopped = f"a spending cap would be reached ({paused.message})"
-            note(t, f"not refreshed: {done.stopped}", ok=False)
-            continue
-        if done.spent_usd + estimate > limit:
-            done.stopped = f"this run's limit of ${limit:.2f} would be reached"
+        done.stopped = limit_reached()
+        if done.stopped:
             note(t, f"not refreshed: {done.stopped}", ok=False)
             continue
         cost = 0.0
@@ -328,54 +388,44 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
         read = plan.to_dict()
         read["filters"] = {**read["filters"], **t.filters}
         req.plan = {k: v for k, v in read.items() if k != "question"}
-        kept: list[dict[str, Any]] = []
-        text: list[str] = []
-        final: dict[str, Any] | None = None
-        error: str | None = None
-        try:
-            for ev in pipeline.run(req):
-                kind = ev.get("type")
-                if kind == "text":
-                    text.append(str(ev.get("text") or ""))
-                elif kind == "citation":
-                    continue
-                elif kind == "final":
-                    final = dict(ev)
-                elif kind == "error":
-                    error = str(ev.get("message") or "the model declined")
-                    cost += spend(ev.get("model"), ev.get("usage"))
-                else:
-                    kept.append(dict(ev))
-        except Exception as exc:  # noqa: BLE001 - an API failure: the previous version stands
-            log.exception("topic %s: the briefing could not be written", t.slug)
-            error = f"{type(exc).__name__}: {exc}"
-        if final is not None:
-            cost += spend(final.get("model"), final.get("usage"))
-        answer = (final or {}).get("answer")
-        if error or not isinstance(answer, dict):
-            failed(t, error or str((final or {}).get("note") or "no briefing was written"))
+        tried = attempt(t, req)
+        cost += tried.cost
+        first_held = tried.why if tried.verdict == HELD else None
+        second = ""
+        if first_held:
+            # written once more and judged by the same rule (decision 60): the pipeline is asked directly, so nothing
+            # answers from the desk's cache, and the question is not read, or paid for, again
+            log.warning("topic %s: the new briefing was not published: %s", t.slug, first_held)
+            reached = limit_reached()
+            if reached is None:
+                tried = attempt(t, req)
+                cost += tried.cost
+                second = f"the second attempt {tried.verdict}" + (f": {tried.why}" if tried.why else "")
+            else:
+                second = f"not written again: {reached}"
+        if tried.verdict == FAILED:
+            failed(t, tried.why)
             done.stopped = "a briefing could not be written"
-            note(t, "failed: kept the previous version (see the failures in wcs usage)", ok=False, cost=cost)
-            continue
-        if answer.get("no_records"):
-            note(t, "no records found: kept the previous version", cost=cost)
-            continue
-        sources = next((e.get("sources") or [] for e in kept if e.get("type") == "sources"), [])
-        held = held_back(answer, sources)
-        if held:
+        if first_held and tried.verdict != GOOD:
             # not published, and not saved where a reader could open it; the run is marked as not ok, so the weekly
             # run's alert email carries this line from the journal (decision 55)
-            log.warning("topic %s: the new briefing was not published: %s", t.slug, held)
-            note(t, f"held: not published, kept the previous version: {held}", ok=False, cost=cost)
+            note(t, f"held: not published, kept the previous version: {first_held}; {second}", ok=False, cost=cost)
+            continue
+        if tried.verdict == FAILED:
+            note(t, "failed: kept the previous version (see the failures in wcs usage)", ok=False, cost=cost)
+            continue
+        if tried.verdict == NO_RECORDS:
+            note(t, "no records found: kept the previous version", cost=cost)
             continue
         # kept as a reader's briefing is (the desk's form): the plan, the sources, the text and the final event,
         # without token counts, at an address of its own
         bid = parts.archive.new_id()
-        final = {**_without_usage(final or {}), "briefing_id": bid}
-        events = [_without_usage(e) for e in kept if e.get("type") in ("plan", "sources")]
-        events += [{"type": "text", "text": "".join(text)}, final]
+        final = {**_without_usage(tried.final), "briefing_id": bid}
+        events = [_without_usage(e) for e in tried.kept if e.get("type") in ("plan", "sources")]
+        events += [{"type": "text", "text": tried.text}, final]
         saved = parts.archive.save(t.question, {"mode": mode, "topic": t.slug}, events, id=bid,
                                    extra={"topic": t.slug})
         keep_version(db, t.slug, saved.id, saved.created_at, records_up_to())
-        note(t, f"written ({saved.id})", bid=saved.id, cost=cost)
+        note(t, f"written at the second attempt ({saved.id}); the first was held back: {first_held}" if first_held
+             else f"written ({saved.id})", bid=saved.id, cost=cost)
     return done
