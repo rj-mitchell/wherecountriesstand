@@ -445,9 +445,73 @@ def test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_
     assert done.outcomes[0].outcome.startswith("held: not published, kept the previous version: a passage with no "
                                                "source names a person")
     assert any(line.startswith("  haiti: held: not published") for line in logged)  # the run's log
+    # written once more, held back again (decision 60): both reasons are logged, and there is no third attempt
+    assert stub.calls == 2 and "; the second attempt was held back: a passage with no source" in logged[-1]
     assert [x["briefing_id"] for x in versions(db, "haiti")] == ["goodone0001"]
     assert parts.archive.recent() == []  # not saved where a reader could open it
     assert last_run(db, "haiti")["outcome"].startswith("held:")
+
+
+def attempts(*passages):
+    """A pipeline whose briefings are, in turn, one cited sentence and each of ``passages`` with no source; an
+    exception is raised in its place."""
+    left = list(passages)
+
+    def run(req):
+        said = left.pop(0)
+        yield {"type": "plan", "plan": {}, "usage": None}
+        yield {"type": "sources", "sources": [{"n": 1, "speaker_name": "Mr. Kimani"}], "evidence": {}}
+        if isinstance(said, Exception):
+            raise said
+        yield {"type": "text", "text": f"Haiti spoke. {said}"}
+        yield {"type": "final", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 500, "output_tokens": 50},
+               "answer": {"segments": [{"text": "Haiti spoke.", "status": "cited", "sources": [1]},
+                                       {"text": f" {said}", "status": "unsupported", "sources": []}],
+                          "citations_total": 1, "citations_invalid": 0, "quotes_total": 0, "quotes_unverified": 0,
+                          "unsupported_segments": 1, "loaded_words": 0}}
+    return Stub(run)
+
+
+def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(indexed):  # noqa: F811
+    db, parts, clock = setup(indexed)
+    stub = attempts("Mr. Kimani agreed.", "Several States agreed.")
+    done = refresh(indexed, db, stub, parts, only=["haiti"], clock=clock, progress=lambda _: None)
+    outcome, = done.outcomes
+    assert done.ok and stub.calls == 2 and outcome.briefing_id
+    assert outcome.outcome == (f"written at the second attempt ({outcome.briefing_id}); the first was held back: a "
+                               "passage with no source names a person (“Mr. Kimani agreed.”)")
+    # what is published is the second version, and only that; both are paid for
+    assert [x["briefing_id"] for x in versions(db, "haiti")] == [outcome.briefing_id]
+    assert len(parts.archive.recent()) == 1
+    assert parts.archive.get(outcome.briefing_id).events[2]["text"] == "Haiti spoke. Several States agreed."
+    assert done.spent_usd == pytest.approx(outcome.cost_usd, abs=1e-5)
+    assert parts.spending.spent_since("2026-11") == pytest.approx(done.spent_usd)
+    with db.connect() as con:  # the question is read once, and the briefing written twice
+        assert con.execute("SELECT COUNT(*) FROM wts_spending").fetchone()[0] == 3
+
+
+def test_a_second_attempt_keeps_to_the_limits_and_a_failure_in_it_stops_the_run(indexed):  # noqa: F811
+    # room for the first attempt at its estimate, and none for a second once the first is counted
+    db, parts, clock = setup(indexed, max_cost_usd=0.2501)
+    stub = attempts("Mr. Kimani agreed.")
+    done = refresh(indexed, db, stub, parts, only=["haiti"], clock=clock, progress=lambda _: None)
+    assert stub.calls == 1 and not done.ok and not versions(db, "haiti")
+    assert done.outcomes[0].outcome.endswith("; not written again: this run's limit of $0.25 would be reached")
+    # the same for the day's cap, over what the run above has spent of it
+    indexed.raw["usage"]["daily_spend_cap_usd"] = done.spent_usd + 0.2501
+    db, parts, clock = setup(indexed, max_cost_usd=3.0)
+    stub = attempts("Mr. Kimani agreed.")
+    done = refresh(indexed, db, stub, parts, only=["sudan"], clock=clock, progress=lambda _: None)
+    assert stub.calls == 1 and "; not written again: a spending cap would be reached" in done.outcomes[0].outcome
+    # the service failing in the second attempt: held back, noted for the owner, and the run stops as for a first
+    indexed.raw["usage"]["daily_spend_cap_usd"] = 25.0
+    db, parts, clock = setup(indexed)
+    stub = attempts("Mr. Kimani agreed.", RuntimeError("the service is overloaded"))
+    done = refresh(indexed, db, stub, parts, only=["sudan", "haiti"], clock=clock, progress=lambda _: None)
+    assert stub.calls == 2 and done.stopped == "a briefing could not be written"
+    assert "; the second attempt failed: RuntimeError: the service is overloaded" in done.outcomes[0].outcome
+    assert any("overloaded" in f["error"] for f in parts.failures.recent())
+    assert done.outcomes[1].outcome == "not refreshed: a briefing could not be written"
 
 
 def test_refresh_stops_at_a_spending_cap_and_at_its_own_limit(indexed):  # noqa: F811
