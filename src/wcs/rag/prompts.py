@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 NO_RECORDS = "No records found."
@@ -170,12 +171,38 @@ GROUP_BY_INSTRUCTIONS = {
 }
 
 
+# Asked of a topic's briefing only, after its question: what keeps one from being published (topics.held_back),
+# and at the second attempt the passages that held the first back (decision 61).
+TOPIC_NOTE = (
+    "This briefing is published with nobody reading it first, so it is not published if any words without a citation "
+    "name a person or give the numbers of a vote. Wherever it names a person or gives how many voted each way, cite "
+    "the search result for those very words, in \"In brief\" as in every other section, even if the same vote is cited "
+    "elsewhere in the briefing. If the search results do not support such a point, leave it out.")
+TOPIC_AGAIN = (
+    "An earlier version of this briefing was not published, because these passages of it had no citation, or one that "
+    "did not match its source:\n{passages}\nWrite the briefing afresh from the search results. Cite each such point "
+    "where you make it, or leave it out.")
+PASSAGES, PASSAGE = 8, 300      # of the passages given back: how many at most, and the characters of each
+
+
+def topic_note(held: Sequence[str] = ()) -> str:
+    """What a topic's briefing is asked besides its question; ``held`` is the passages that held an earlier version
+    back, for the second attempt."""
+    if not held:
+        return TOPIC_NOTE
+    lines = []
+    for text in held[:PASSAGES]:
+        words = " ".join(text.split())
+        lines.append("- " + (words if len(words) <= PASSAGE else words[:PASSAGE].rsplit(" ", 1)[0] + " …"))
+    return TOPIC_NOTE + "\n\n" + TOPIC_AGAIN.format(passages="\n".join(lines))
+
+
 def system_prompt(today: date) -> str:
     return ANSWER_SYSTEM.format(no_records=NO_RECORDS, today=today.isoformat(), stances=STANCE_LIST)
 
 
 def user_instruction(question: str, mode: str, plan_note: str, history_note: str, group_by: str = "region",
-                     compare: list[dict[str, str]] | None = None) -> str:
+                     compare: list[dict[str, str]] | None = None, note: str = "") -> str:
     parts = []
     if history_note:
         parts.append(history_note)
@@ -185,4 +212,6 @@ def user_instruction(question: str, mode: str, plan_note: str, history_note: str
     parts.append(MODE_INSTRUCTIONS.get(mode, MODE_INSTRUCTIONS["summary"]))
     if group_by in GROUP_BY_INSTRUCTIONS:
         parts.append(GROUP_BY_INSTRUCTIONS[group_by])
+    if note:
+        parts.append(note)
     return "\n\n".join(parts)

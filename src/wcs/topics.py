@@ -22,8 +22,8 @@ import json
 import logging
 import re
 import tomllib
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -222,6 +222,11 @@ def held_back(answer: Mapping[str, Any], sources: Iterable[Mapping[str, Any]] = 
     """Why a topic's new briefing is not published, or None: the first passage with no source (or whose citation did
     not match its source) that names a person, by an honorific or a speaker's name from the record, or gives a vote
     tally, a number beside for, against, abstained, voted or members."""
+    return next((why for why, _ in _holding(answer, sources)), None)
+
+
+def _holding(answer: Mapping[str, Any], sources: Iterable[Mapping[str, Any]]) -> Iterator[tuple[str, str]]:
+    """Every passage that breaks the rule of ``held_back``, once: (why, the passage whole)."""
     names = _names_in(sources)
     for seg in answer.get("segments") or []:
         if seg.get("status") not in ("unsupported", "invalid"):
@@ -229,10 +234,9 @@ def held_back(answer: Mapping[str, Any], sources: Iterable[Mapping[str, Any]] = 
         text = str(seg.get("text") or "")
         shown = " ".join(text.split())[:120]
         if HONORIFIC.search(text) or any(re.search(rf"\b{re.escape(n)}\b", text) for n in names):
-            return f"a passage with no source names a person (“{shown}”)"
-        if TALLY.search(text):
-            return f"a passage with no source gives a vote tally (“{shown}”)"
-    return None
+            yield f"a passage with no source names a person (“{shown}”)", text
+        elif TALLY.search(text):
+            yield f"a passage with no source gives a vote tally (“{shown}”)", text
 
 
 # what became of one attempt at a topic's briefing (the words are the run's log's)
@@ -248,6 +252,7 @@ class Attempt:
     text: str = ""
     final: dict[str, Any] = field(default_factory=dict)
     cost: float = 0.0
+    held: list[str] = field(default_factory=list)  # every passage that held it back, for the second attempt
 
 
 def _without_usage(event: Mapping[str, Any]) -> dict[str, Any]:
@@ -268,6 +273,7 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
     others, and keeps the previous version; so does one that finds no records. A briefing held back is written once
     more, if both limits leave room for it (decision 60)."""
     from wcs.rag.pipeline import AskRequest
+    from wcs.rag.prompts import topic_note
     from wcs.rag.query_parse import parse_model
 
     cfg = settings.section("topics")
@@ -345,9 +351,9 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
             out.verdict = NO_RECORDS
         else:
             sources = next((e.get("sources") or [] for e in kept if e.get("type") == "sources"), [])
-            held = held_back(answer, sources)
+            held = list(_holding(answer, sources))
             if held:
-                out.verdict, out.why = HELD, held
+                out.verdict, out.why, out.held = HELD, held[0][0], [text for _, text in held]
         return out
 
     for t in topics:
@@ -368,7 +374,7 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
             note(t, f"not refreshed: {done.stopped}", ok=False)
             continue
         cost = 0.0
-        req = AskRequest(question=t.question, mode=mode)
+        req = AskRequest(question=t.question, mode=mode, note=topic_note())
         try:
             plan, usage = pipeline.make_plan(req)
         except Exception as exc:  # noqa: BLE001 - the previous version stands, and the owner is told
@@ -394,11 +400,12 @@ def refresh(settings: Settings, db: StateDB, pipeline: Any, parts: Any, *, only:
         second = ""
         if first_held:
             # written once more and judged by the same rule (decision 60): the pipeline is asked directly, so nothing
-            # answers from the desk's cache, and the question is not read, or paid for, again
+            # answers from the desk's cache, and the question is not read, or paid for, again. It is told which
+            # passages held the first back, to cite or leave out (decision 61)
             log.warning("topic %s: the new briefing was not published: %s", t.slug, first_held)
             reached = limit_reached()
             if reached is None:
-                tried = attempt(t, req)
+                tried = attempt(t, replace(req, note=topic_note(tried.held)))
                 cost += tried.cost
                 second = f"the second attempt {tried.verdict}" + (f": {tried.why}" if tried.why else "")
             else:

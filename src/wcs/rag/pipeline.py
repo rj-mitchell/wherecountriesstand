@@ -41,6 +41,8 @@ class AskRequest:
     recency: float | None = None
     role_weight: float | None = None
     history: list[dict[str, str]] = field(default_factory=list)
+    note: str = ""                               # what a topic's briefing is asked besides its question
+                                                # (prompts.topic_note); never from a reader
 
 
 def plan_note(plan: QueryPlan, engine: Engine, evidence: dict[str, Any] | None = None) -> str:
@@ -210,7 +212,7 @@ class Pipeline:
             return
         request = briefing_request(self.settings, plan.question, sources, req.mode,
                                    plan_note(plan, self.engine, result.evidence),
-                                   req.history, self.today or date.today(), plan.group_by)
+                                   req.history, self.today or date.today(), plan.group_by, note=req.note)
         done: Completed | None = None
         stream = self.client.stream(request)
         try:
