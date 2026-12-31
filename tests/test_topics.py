@@ -316,7 +316,7 @@ class Stub:
     """A pipeline whose briefing is what the test says: the question read, then ``run``'s events."""
 
     def __init__(self, run):
-        self._run, self.calls = run, 0
+        self._run, self.calls, self.notes = run, 0, []
 
     def has_model(self):
         return True
@@ -327,6 +327,7 @@ class Stub:
 
     def run(self, req):
         self.calls += 1
+        self.notes.append(req.note)
         yield from self._run(req)
 
 
@@ -480,6 +481,10 @@ def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(ind
     assert done.ok and stub.calls == 2 and outcome.briefing_id
     assert outcome.outcome == (f"written at the second attempt ({outcome.briefing_id}); the first was held back: a "
                                "passage with no source names a person (“Mr. Kimani agreed.”)")
+    # the first is asked to cite every name and count; the second is given what held the first back too (decision 61)
+    first, second = stub.notes
+    assert "nobody reading it first" in first and "earlier version" not in first
+    assert second.startswith(first) and "\n- Mr. Kimani agreed.\n" in second and "Haiti spoke" not in second
     # what is published is the second version, and only that; both are paid for
     assert [x["briefing_id"] for x in versions(db, "haiti")] == [outcome.briefing_id]
     assert len(parts.archive.recent()) == 1
@@ -488,6 +493,15 @@ def test_a_topic_held_back_is_written_once_more_and_published_if_that_passes(ind
     assert parts.spending.spent_since("2026-11") == pytest.approx(done.spent_usd)
     with db.connect() as con:  # the question is read once, and the briefing written twice
         assert con.execute("SELECT COUNT(*) FROM wts_spending").fetchone()[0] == 3
+
+
+def test_the_topics_note_reaches_the_model_and_a_readers_question_has_none():
+    from wcs.rag.prompts import topic_note, user_instruction
+
+    note = topic_note(["- On 28 January 2026 Mr. Ilgis (Latvia) said “Latvia supports it.”", "word " * 200])
+    assert "Mr. Ilgis (Latvia) said" in note and "word …" in note
+    assert user_instruction("Q?", "summary", "", "", note=note).endswith(note)
+    assert "nobody reading it first" not in user_instruction("Q?", "summary", "", "")
 
 
 def test_a_second_attempt_keeps_to_the_limits_and_a_failure_in_it_stops_the_run(indexed):  # noqa: F811

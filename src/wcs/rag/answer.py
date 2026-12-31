@@ -23,13 +23,15 @@ def briefing_model(settings: Settings) -> str:
 
 def briefing_request(settings: Settings, question: str, sources: list[Source], mode: str = "summary",
                      plan_note: str = "", history: list[dict[str, str]] | None = None, today: date | None = None,
-                     group_by: str = "region", compare: list[dict[str, str]] | None = None) -> ModelRequest:
+                     group_by: str = "region", compare: list[dict[str, str]] | None = None,
+                     note: str = "") -> ModelRequest:
     """The request for one briefing: the sources as documents the model can cite, then the question in the site's
     own words. The instructions are the same for every request (apart from the date), so they are sent to be kept
     in the provider's prompt cache (``[answer] cache_instructions``: "short", as always; "long" or "off").
 
     ``history`` is the earlier questions, with each one's answer only where the site itself supplies it (the web
-    API takes the questions alone: an answer sent by a browser would read to the model as the site's own)."""
+    API takes the questions alone: an answer sent by a browser would read to the model as the site's own).
+    ``note`` is what a topic's briefing is asked besides its question (prompts.topic_note)."""
     cfg = settings.answer
     history_note = ""
     if history:
@@ -42,7 +44,7 @@ def briefing_request(settings: Settings, question: str, sources: list[Source], m
     return ModelRequest(
         model=briefing_model(settings),
         instructions=system_prompt(today or date.today()),
-        question=user_instruction(question, mode, plan_note, history_note, group_by, compare),
+        question=user_instruction(question, mode, plan_note, history_note, group_by, compare, note),
         documents=tuple(s.document() for s in sources),
         max_tokens=int(cfg.get("max_tokens", 16000)),
         effort=cfg.get("comprehensive_effort" if mode == "comprehensive" else "summary_effort", "medium"),

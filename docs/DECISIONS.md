@@ -1932,3 +1932,19 @@ Stand met the same thing and, by the owner's decision of 23 December, writes suc
 - **Cost.** About 15 cents for each topic written again, on top of about $1.50 a week.
 
 /methodology says so. Tests: `tests/test_topics.py`.
+
+## 61. A topic's briefing is told what must be cited, and what held it back
+
+31 December 2026. Israel, Gaza and the question of Palestine was held back on 27 December and, with decision 60's
+second attempt, twice more on 31 December: each time a bullet quoted a speaker by name with no citation. The second
+attempt asked the same thing in the same words, so it could make the same slip (as at Where Councils Stand, its
+decision 90).
+
+- **The rule is unchanged** (decision 55), and the second version is judged by it as the first is.
+- **Every topic briefing is told the rule** after its question: cite the search result for those very words, in "In
+  brief" as elsewhere, or leave the point out (`rag/prompts.topic_note`).
+- **The second attempt is given the passages that held the first back**, all of them (at most eight, 300 characters
+  each), to cite where they are made or leave out.
+- **Readers' briefings are asked nothing new.**
+
+Not tried with the live model before release. Tests: `tests/test_topics.py`.

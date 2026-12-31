@@ -149,8 +149,8 @@ caps as kind `topic`.
 - A new briefing is not published, and the topic keeps its last good version, when a passage with no source names
   a person (an honorific such as Mr or Ambassador, or a speaker's name from its sources) or gives a vote tally (a
   number beside for, against, in favour, abstained, voted or members): topic briefings go live with no review
-  (decision 55). The topic is first written once more in the same run, for about 15 cents, and published if the
-  second version passes (decision 60): the journal then says "written at the second attempt". If it does not, the
+  (decision 55). The topic is first written once more in the same run, for about 15 cents, told which passages those
+  were (decision 61), and published if the second version passes (decision 60): the journal then says "written at the second attempt". If it does not, the
   journal says "held: not published, …" with both reasons, and the run counts as failed, so the alert email carries
   that line. The briefing is not saved where a reader could open it; its cost is recorded.
 - It exits 1 when a topic could not be written or the run was stopped, so the server emails the operations address
