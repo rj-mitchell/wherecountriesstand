@@ -385,7 +385,7 @@ def test_refresh_keeps_the_last_good_briefing_when_a_run_fails(indexed):  # noqa
                                                   "not refreshed: a briefing could not be written"]
     assert any("overloaded" in f["error"] for f in parts.failures.recent())
     # the model declining is a failure too, and its call is paid for
-    declined = Stub(lambda req: iter([{"type": "error", "message": "declined", "model": "claude-sonnet-5-5",
+    declined = Stub(lambda req: iter([{"type": "error", "message": "declined", "model": "claude-sonnet-5-6",
                                        "usage": {"input_tokens": 500, "output_tokens": 0}}]))
     done = refresh(indexed, db, declined, parts, only=["haiti"], clock=clock, progress=lambda _: None)
     assert not done.ok and versions(db, "haiti")[0]["briefing_id"] == "goodone0001" and done.spent_usd > 0
@@ -436,7 +436,7 @@ def test_a_new_version_that_names_a_person_or_gives_a_tally_without_a_source_is_
     db, parts, clock = setup(indexed)
     keep_version(db, "haiti", "goodone0001", "2026-11-01T11:23:00+00:00", "2026-10-31")
     final = {"type": "final", "answer": answer(("Haiti spoke.", "cited"), (" Mr. Kimani agreed.", "unsupported")),
-             "model": "claude-sonnet-5-5", "usage": {"input_tokens": 500, "output_tokens": 50}}
+             "model": "claude-sonnet-5-6", "usage": {"input_tokens": 500, "output_tokens": 50}}
     stub = Stub(lambda req: iter([{"type": "plan", "plan": {}, "usage": None},
                                   {"type": "sources", "sources": speaker, "evidence": {}},
                                   {"type": "text", "text": "Haiti spoke. Mr. Kimani agreed."}, final]))
@@ -465,7 +465,7 @@ def attempts(*passages):
         if isinstance(said, Exception):
             raise said
         yield {"type": "text", "text": f"Haiti spoke. {said}"}
-        yield {"type": "final", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 500, "output_tokens": 50},
+        yield {"type": "final", "model": "claude-sonnet-5-6", "usage": {"input_tokens": 500, "output_tokens": 50},
                "answer": {"segments": [{"text": "Haiti spoke.", "status": "cited", "sources": [1]},
                                        {"text": f" {said}", "status": "unsupported", "sources": []}],
                           "citations_total": 1, "citations_invalid": 0, "quotes_total": 0, "quotes_unverified": 0,

@@ -1948,3 +1948,23 @@ decision 90).
 - **Readers' briefings are asked nothing new.**
 
 Not tried with the live model before release. Tests: `tests/test_topics.py`.
+
+## 62. Briefings are written by Claude Sonnet 5.6
+
+The owner asked on 1 January 2027 for the sites to use the newest models where they fit. Briefings are written by
+Claude Sonnet 5.6, which succeeds Sonnet 5.5 at the same published prices ($2 a million tokens read, $10 written);
+questions are still read by Claude Haiku 5.5, the newest Haiku. Efforts, instructions and the number of sources are
+as they were, and nothing in how the site calls the model had to change: it already sets its efforts, never turns
+thinking off and sends no earlier thinking back.
+
+- **Sonnet 5.5 keeps its prices in the settings.** When Sonnet 5.6 declines a question, the provider's fallback has
+  Sonnet 5.5 write the briefing, and it must be costed.
+- **Cached reading costs $0.10 a million tokens on both, not the $0.20 entered here**, so the spending record has been
+  slightly too high, never too low. Put right from now on; past days stay as they were recorded.
+- **Briefings already written stay as they are**; the record of each keeps the model that wrote it.
+- **No test run came before this**, which is the usual order (docs/EVALUATION.md, "Trying another model"): the owner
+  asked for the move itself. The test set is to be run on both models afterwards. Going back is one line,
+  `[answer] model`.
+
+Tests: the recordings of November 2026 stay as they were made (`tests/test_parity.py`, `models_then`);
+`tests/test_prices.py` holds both tables.
