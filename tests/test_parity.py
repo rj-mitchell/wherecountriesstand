@@ -7,12 +7,44 @@ beside the comparison it belongs to. Nothing is skipped.
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import re
 
 import pytest
 import shared
 
-from wcs.config import REPO_ROOT, load_settings
+from wcs import config
+from wcs.config import REPO_ROOT
+
+# The writing model has been Claude Sonnet 5.6 since 2 January 2027 (docs/DECISIONS.md, 62). The recordings were made
+# with Sonnet 5.5, when its cached reading was entered at $0.20 a million tokens, not the $0.10 it costs. They stay as
+# they were recorded: every test here reads the settings through ``load_settings`` below, which checks what the file
+# says now and gives the model and the price of then, so that nothing else can have changed unseen.
+MODEL_NOW, MODEL_THEN = "claude-sonnet-5-6", "claude-sonnet-5-5"
+PRICES_NOW = {"price_input_per_mtok": 2.0, "price_output_per_mtok": 10.0, "price_cache_read_per_mtok": 0.1}
+
+
+def models_then(raw: dict) -> dict:
+    """A settings file's contents with the writing model, and the prices of its tables, as they were recorded."""
+    raw = copy.deepcopy(raw)
+    if raw.get("answer", {}).get("model") == MODEL_NOW:
+        raw["answer"]["model"] = MODEL_THEN
+    models = raw.get("usage", {}).get("models", {})
+    if MODEL_NOW in models:
+        assert models.pop(MODEL_NOW) == PRICES_NOW == models[MODEL_THEN]
+        models[MODEL_THEN] = {**PRICES_NOW, "price_cache_read_per_mtok": 0.2}
+    return raw
+
+
+def load_settings(*args, **overrides):
+    now = config.load_settings(*args, **overrides)
+    return dataclasses.replace(now, raw=models_then(now.raw))
+
+
+@pytest.fixture
+def settings(settings):
+    return dataclasses.replace(settings, raw=models_then(settings.raw))
 
 
 def by_name(rows):
@@ -64,7 +96,7 @@ LATER = {"topics": {"file": "topics.toml", "min_days": 6, "max_cost_usd": 3.0, "
 # table, as it would with them unset.
 ADS = ({"measurement": False, "tag": ""}, {})
 
-BRIEFING_MODEL = "claude-sonnet-5-5"
+BRIEFING_MODEL = MODEL_THEN
 
 
 def without_the_added(gives: dict) -> dict:

@@ -22,19 +22,20 @@ MILLION = Usage.from_mapping({"input_tokens": 1_000_000, "output_tokens": 1_000_
 OFFLINE = {"embedding.backend": "hashing", "embedding.dim": 64, "live.gd_bundled": ""}
 
 
-def test_every_model_the_settings_name_has_a_table_and_the_briefing_models_is_the_base_prices(settings):
+def test_every_model_the_settings_name_has_a_table_and_so_does_the_briefing_models_stand_in(settings):
     usage = settings.usage
-    assert models_called(settings) == ("claude-sonnet-5-5", "claude-haiku-5-5")
-    assert set(usage["models"]) == set(models_called(settings))
-    # the briefing model was costed at the base prices until it had a table: the table is the same figures
-    assert usage["models"]["claude-sonnet-5-5"] == {k: usage[k] for k in (
-        "price_input_per_mtok", "price_output_per_mtok", "price_cache_read_per_mtok")}
+    assert models_called(settings) == ("claude-sonnet-5-6", "claude-haiku-5-5")
+    # and one that no setting names: the model the provider's fallback has write a briefing the other declines
+    assert set(usage["models"]) == {*models_called(settings), "claude-sonnet-5-5"}
+    assert settings.answer["use_fallbacks"] is True
+    assert usage["models"]["claude-sonnet-5-6"] == usage["models"]["claude-sonnet-5-5"] == {
+        "price_input_per_mtok": 2.0, "price_output_per_mtok": 10.0, "price_cache_read_per_mtok": 0.1}
     prices = PriceTable.from_settings(usage)
     prices.require(models_called(settings), base_counts=False)
-    assert prices.cost(MILLION, "claude-sonnet-5-5") == pytest.approx(12.0)
+    assert prices.cost(MILLION, "claude-sonnet-5-6") == pytest.approx(12.0)
     assert prices.cost(MILLION, "claude-haiku-5-5") == pytest.approx(0.6)
     # a dated name is the same model
-    assert prices.cost(MILLION, "claude-sonnet-5-5-20260929") == pytest.approx(12.0)
+    assert prices.cost(MILLION, "claude-sonnet-5-6-20260929") == pytest.approx(12.0)
     prices.require(["claude-haiku-5-5-20261001"], base_counts=False)
 
 
@@ -50,24 +51,24 @@ def test_a_longer_name_takes_the_longest_table_it_begins_with_and_a_variant_need
     from wcs.config import REPO_ROOT
 
     usage = {**settings.usage, "models": {**settings.usage["models"],
-                                          "claude-sonnet-5-5-larger": {"price_input_per_mtok": 9.0}}}
+                                          "claude-sonnet-5-6-larger": {"price_input_per_mtok": 9.0}}}
     prices = PriceTable.from_settings(usage)
-    prices.require(["claude-sonnet-5-5-larger"], base_counts=False)
+    prices.require(["claude-sonnet-5-6-larger"], base_counts=False)
     # its own table: 9.0 in, and the base price out, which its table does not give (it was 12.0: the first match)
-    assert prices.cost(MILLION, "claude-sonnet-5-5-larger") == pytest.approx(19.0)
-    assert prices.cost(MILLION, "claude-sonnet-5-5-larger-20270101") == pytest.approx(19.0)  # and its dated ids
+    assert prices.cost(MILLION, "claude-sonnet-5-6-larger") == pytest.approx(19.0)
+    assert prices.cost(MILLION, "claude-sonnet-5-6-larger-20270101") == pytest.approx(19.0)  # and its dated ids
     # the shorter name and its dated ids are costed as they were
-    assert prices.cost(MILLION, "claude-sonnet-5-5") == pytest.approx(12.0)
-    assert prices.cost(MILLION, "claude-sonnet-5-5-20260929") == pytest.approx(12.0)
+    assert prices.cost(MILLION, "claude-sonnet-5-6") == pytest.approx(12.0)
+    assert prices.cost(MILLION, "claude-sonnet-5-6-20260929") == pytest.approx(12.0)
     # the order of the tables no longer matters: the variant's first, and each is still costed at its own
     turned = PriceTable.from_settings({**settings.usage, "models": {
-        "claude-sonnet-5-5-larger": {"price_input_per_mtok": 9.0}, **settings.usage["models"]}})
-    assert turned.cost(MILLION, "claude-sonnet-5-5-larger") == pytest.approx(19.0)
-    assert turned.cost(MILLION, "claude-sonnet-5-5") == pytest.approx(12.0)
+        "claude-sonnet-5-6-larger": {"price_input_per_mtok": 9.0}, **settings.usage["models"]}})
+    assert turned.cost(MILLION, "claude-sonnet-5-6-larger") == pytest.approx(19.0)
+    assert turned.cost(MILLION, "claude-sonnet-5-6") == pytest.approx(12.0)
     # a variant with no table of its own is not refused: it takes the table of the name it begins with
     plain = PriceTable.from_settings(settings.usage)
-    plain.require(["claude-sonnet-5-5-larger"], base_counts=False)
-    assert plain.cost(MILLION, "claude-sonnet-5-5-larger") == pytest.approx(12.0)
+    plain.require(["claude-sonnet-5-6-larger"], base_counts=False)
+    assert plain.cost(MILLION, "claude-sonnet-5-6-larger") == pytest.approx(12.0)
     notes = " ".join((REPO_ROOT / "docs" / "DEPLOY.md").read_text(encoding="utf-8").split())
     assert "the one with the longest name is used" in notes and "Give such a variant its table" in notes
     assert "The first table that matches" not in notes  # the warning of the old fault is gone
@@ -80,12 +81,12 @@ def test_the_site_does_not_start_with_a_model_that_has_no_prices(settings, which
         create_app(settings, state=open_state(settings))
     said = str(refused.value)
     assert "no price for another-model-1" in said and '[usage.models."<name>"]' in said
-    assert "known: claude-sonnet-5-5, claude-haiku-5-5" in said and "settings.toml" in said
+    assert "known: claude-sonnet-5-6, claude-sonnet-5-5, claude-haiku-5-5" in said and "settings.toml" in said
 
 
 def test_with_no_model_for_reading_questions_the_briefing_model_reads_them_and_needs_no_second_table(settings):
     settings.raw["answer"] = {**settings.raw["answer"], "query_parse_model": ""}
-    assert models_called(settings) == ("claude-sonnet-5-5", "claude-sonnet-5-5")
+    assert models_called(settings) == ("claude-sonnet-5-6", "claude-sonnet-5-6")
     create_app(settings, state=open_state(settings))
 
 
@@ -108,7 +109,8 @@ def test_the_servers_own_settings_can_name_another_model_with_its_prices(tmp_pat
                      'price_input_per_mtok = 5.0\nprice_output_per_mtok = 25.0\nprice_cache_read_per_mtok = 0.5\n',
                      encoding="utf-8")
     settings = load_settings(**OFFLINE)
-    assert list(settings.usage["models"]) == ["claude-sonnet-5-5", "claude-haiku-5-5", "another-model-1"]
+    assert list(settings.usage["models"]) == ["claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5",
+                                                "another-model-1"]
     app = create_app(settings, state=open_state(settings))
     prices = app.state.parts.prices
     assert prices.cost(MILLION, "another-model-1") == pytest.approx(30.0)

@@ -18,7 +18,7 @@ from wcs.rag.sources import Source
 
 def briefing_model(settings: Settings) -> str:
     """The model that writes briefings (``[answer] model``)."""
-    return str(settings.answer.get("model") or "claude-sonnet-5-5")
+    return str(settings.answer.get("model") or "claude-sonnet-5-6")
 
 
 def briefing_request(settings: Settings, question: str, sources: list[Source], mode: str = "summary",

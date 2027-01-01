@@ -135,7 +135,7 @@ price_cache_read_per_mtok = 0.0
 A table there adds to the repository's tables and replaces none of them. A name matches a table if it is the
 table's name or begins with it, so a dated name needs no table of its own. Where more than one table matches, the
 one with the longest name is used. Give such a variant its table: a model whose name begins with one already there
-(`claude-sonnet-5-5` with something added, say) and has no table of its own is costed at the shorter name's
+(`claude-sonnet-5-6` with something added, say) and has no table of its own is costed at the shorter name's
 prices, and the site starts all the same. Then restart the site (`docker compose restart app`) and check
 `wcs usage`.
 
