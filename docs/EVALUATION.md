@@ -107,7 +107,7 @@ With the larger model, `claude-opus-5-6`, a run of the whole set costs about $17
 
 ```bash
 cd /opt/wherecountriesstand/deploy
-docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-6\"/model = \"claude-opus-5-6\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-6\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-6\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && WCS_CONFIG=/tmp/trial/settings.toml wcs eval run --max-cost 20'
+docker compose run --rm -T app sh -c 'cp -r config /tmp/trial && sed -i "s/^model = \"claude-sonnet-5-5\"/model = \"claude-opus-5-6\"/" /tmp/trial/settings.toml && grep -q "^model = \"claude-opus-5-6\"" /tmp/trial/settings.toml && printf "\n[usage.models.\"claude-opus-5-6\"]\nprice_input_per_mtok = 4.0\nprice_output_per_mtok = 20.0\nprice_cache_read_per_mtok = 0.2\n" >> /tmp/trial/settings.toml && WCS_CONFIG=/tmp/trial/settings.toml wcs eval run --max-cost 20'
 ```
 
 The copy goes when the container does. Nothing the site serves changes: moving the site to another model is a

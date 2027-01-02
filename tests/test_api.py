@@ -99,7 +99,7 @@ def test_ask_streams_records_spend_and_caches(indexed):  # noqa: F811
     with state.connect() as con:
         kind, spent = con.execute("SELECT kind, cost_usd FROM wts_spending").fetchone()
     assert kind == "answer" and spent == pytest.approx(cost(indexed, {"input_tokens": 1000, "output_tokens": 200},
-                                                            "claude-sonnet-5-6"))
+                                                            "claude-sonnet-5-5"))
     again = events(api.post("/api/ask", json=QUESTION))
     assert again[-1]["cached"] is True and len(client.calls) == 1   # answered from the cache
 
@@ -119,7 +119,7 @@ def test_a_refusal_is_an_error_and_nothing_is_saved_or_cached(indexed):  # noqa:
             == [(QUESTION["question"], "The model declined to answer this question.")]
         kind, spent = con.execute("SELECT kind, cost_usd FROM wts_spending").fetchone()
     assert kind == "answer" and spent == pytest.approx(cost(indexed, {"input_tokens": 1000, "output_tokens": 200},
-                                                            "claude-sonnet-5-6"))
+                                                            "claude-sonnet-5-5"))
     again = events(api.post("/api/ask", json=QUESTION))
     assert again[-1]["type"] == "error" and len(client.calls) == 2   # asked afresh: nothing was kept to replay
 
@@ -194,7 +194,7 @@ def test_reading_a_question_is_priced_as_the_model_that_read_it(indexed):  # noq
     """As Where MPs Stand: with no model set for reading questions, the briefing's model reads them, and the cost is
     recorded against that model and at its prices (it was recorded against no model, at the base prices)."""
     indexed.raw["usage"] = {**indexed.raw["usage"], "models": {
-        "claude-haiku-5-5": {"price_input_per_mtok": 0.1}, "claude-sonnet-5-6": {"price_input_per_mtok": 3.0}}}
+        "claude-haiku-5-5": {"price_input_per_mtok": 0.1}, "claude-sonnet-5-5": {"price_input_per_mtok": 3.0}}}
 
     def parse_row(client):
         api, state = make(indexed, client)
@@ -209,7 +209,7 @@ def test_reading_a_question_is_priced_as_the_model_that_read_it(indexed):  # noq
     with open_state(indexed).connect() as con:
         con.execute("DELETE FROM wts_answer_cache")
     client = ReadingClient()
-    assert parse_row(client) == ("claude-sonnet-5-6", pytest.approx(3.0)) and client.read_with == "claude-sonnet-5-6"
+    assert parse_row(client) == ("claude-sonnet-5-5", pytest.approx(3.0)) and client.read_with == "claude-sonnet-5-5"
 
 
 def test_a_reading_with_nothing_in_it_is_in_the_spending(indexed):  # noqa: F811
@@ -222,7 +222,7 @@ def test_a_reading_with_nothing_in_it_is_in_the_spending(indexed):  # noqa: F811
     with state.connect() as con:
         spent = [tuple(r) for r in con.execute("SELECT kind, model, input_tokens, output_tokens FROM wts_spending "
                                                "ORDER BY id")]
-    assert spent == [("parse", "claude-haiku-5-5", 300, 40), ("answer", "claude-sonnet-5-6", 1000, 200)]
+    assert spent == [("parse", "claude-haiku-5-5", 300, 40), ("answer", "claude-sonnet-5-5", 1000, 200)]
 
 
 def test_a_plan_or_an_earlier_answer_sent_with_a_question_is_ignored(indexed):  # noqa: F811

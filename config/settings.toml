@@ -82,8 +82,9 @@ max_per_country = 2
 min_relevance_ratio = 0.25
 
 [answer]
-# Sonnet 5.6 since 2 January 2027, at Sonnet 5.5's prices (docs/DECISIONS.md, 62).
-model = "claude-sonnet-5-6"
+# Sonnet 5.5 again since 2 January 2027: 5.6 kept readers waiting much longer for the first words
+# (docs/DECISIONS.md, 63).
+model = "claude-sonnet-5-5"
 query_parse_model = "claude-haiku-5-5"
 summary_sources = 24
 comprehensive_sources = 40
@@ -148,13 +149,13 @@ cache_write_multiplier = 1.25
 #
 # The briefing model ([answer] model). The figures are those of Where MPs Stand's config/settings.toml,
 # [usage.models."claude-sonnet-5-6"], from the provider's price list on 1 January 2027.
+# not in use; here so that a test run with it is costed (docs/EVALUATION.md, "Trying another model")
 [usage.models."claude-sonnet-5-6"]
 price_input_per_mtok = 2.0
 price_output_per_mtok = 10.0
 price_cache_read_per_mtok = 0.1
 
-# Sonnet 5.6's stand-in: when it declines a question the provider's fallback ([answer] use_fallbacks) has Sonnet 5.5
-# write the briefing, and it is costed here.
+# the model that writes briefings ([answer] model)
 [usage.models."claude-sonnet-5-5"]
 price_input_per_mtok = 2.0
 price_output_per_mtok = 10.0
