@@ -72,7 +72,7 @@ def scripted_model() -> ScriptedModel:
     return ScriptedModel(
         [TextDelta("Kenya said "), CitationDelta(0, KENYA), TextDelta("climate finance is too slow."),
          Completed(blocks=(Block("Kenya said "), Block("climate finance is too slow.", (Citation(0, KENYA),))),
-                   model="claude-sonnet-5-6", stop_reason="end_turn", usage=usage)],
+                   model="claude-sonnet-5-5", stop_reason="end_turn", usage=usage)],
         structured={"search_text": "climate finance", "date_from": "2020-01-01", "date_to": None, "sources": [],
                     "countries": [], "groups": [], "group_by": "region", "wants_votes": False,
                     "interpretation": "Statements on climate finance since 2020."},
