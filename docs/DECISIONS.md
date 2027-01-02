@@ -1982,3 +1982,36 @@ a citation against 67, and cost a sixth more. Citations and quotations were as g
   stays, and 5.6 keeps its price table so that a test run with it is costed.
 - **Briefings written by 5.6 meanwhile stay as they are**, and the record of each keeps the model that wrote it.
 - **A later model is tried on the test set before it writes for readers** (docs/EVALUATION.md, "Trying another model").
+
+## 64. A summary of what each country has said, written by AI
+
+On 2 January 2027 the owner asked for a short, sourced summary for each country's page, written once with API credit
+about to lapse, as Where MPs Stand has for its members (its decision 51). This changes decision 29, which had "no AI
+briefing for each country": the rest of a country's page is still written from the record with no AI.
+
+- **One question for every country**, in the site's words: "What has Kenya said at the United Nations since 2022? Start
+  with what matters most in its record." No model reads the question, so nothing in it can be steered.
+- **Who has one**: the 193 Member States and the two observer States, where the record holds at least two statements of
+  their own since 2022. The former Member States and Kosovo have none.
+- **The evidence is chosen without AI, by one rule** (`wcs.profiles.chosen`): the two newest General Debate statements,
+  the newest two on each of the six agenda items it spoke on, on the most separate days (since 2022 and in the last
+  twelve months in turn), then the newest others, to 16 statements and 10,000 words. A country the Council hears weekly
+  and one that speaks twice a year are read within the same bounds. Statements on behalf of groups are the group's
+  (decision 7) and are left out, as are rights of reply.
+- **The Council's agenda is not a country's own.** Members of the Council speak on most items, so the model is told to
+  let the General Debate statements decide what comes first, and never to treat the number of statements as interest.
+- **By subject, with no stance labels and no comparison with another country** (decisions 7 and 29).
+- **Stricter than a reader's briefing.** Nobody asks for one and nobody reads it first, so besides the topic briefings'
+  rule (decision 55) one is not kept with a passage with no source that says something of the country, a quotation not
+  word for word, a judgemental word in the site's own voice, markup in the text, or more than two passages with no
+  source. It is written once more, told what was wrong; if that fails too the country has none.
+- **Written by hand** (`wcs profiles write --max-cost <dollars>`, docs/OPERATIONS.md). What a run spends counts towards
+  neither cap, so it cannot pause readers' briefings; the run has its own limit.
+- **Not shown until the owner has read some**: `[profiles] shown` in `config/settings.toml`, false as it ships. Then a
+  country's page gives the opening points under "What it has said since 2022", labelled as written by AI, with a link
+  to the whole summary and its sources at `/b/<id>`; the page's and the index's "no AI" lines say so too.
+- **They go out of date.** Each says when it was prepared. There is no schedule: another run with `--force` writes them
+  again.
+
+Not tried with the live model before release: a sample of ten is to be written and read first. Tests:
+`tests/test_profiles.py`.

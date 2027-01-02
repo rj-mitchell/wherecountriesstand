@@ -15,6 +15,7 @@
     wcs tidy                               # the nightly housekeeping (scheduled)
     wcs evaluate && wcs eval run           # the test questions: how each is read (free); each briefing written (paid)
     wcs topics list && wcs topics refresh  # the topic briefings: their state; each written afresh (weekly: scheduled)
+    wcs profiles list && wcs profiles write --max-cost 5  # the countries' summaries: those kept; those missing, by hand
     wcs search "climate finance" --group sids
     wcs ask "How have small island States spoken about climate change since 2015?"
 """
@@ -1131,6 +1132,62 @@ def topics_refresh(only: list[str] = typer.Option(None, "--only", help="just thi
                                                                       else ""))
     if not done.ok:
         raise typer.Exit(1)
+
+
+# The countries' summaries (decision 64): `wcs profiles write`, `wcs profiles list`
+
+profiles_app = typer.Typer(no_args_is_help=True, help="Each country's summary, for its page (decision 64).")
+app.add_typer(profiles_app, name="profiles")
+
+
+@profiles_app.command("write")
+def profiles_write(max_cost: float = typer.Option(..., help="stop before the run's spending would pass this (USD)"),
+                   only: list[str] = typer.Option(None, "--only", help="just this country (its code, as in its page's "
+                                                                     "address: ken); may be repeated"),
+                   sample: int = typer.Option(None, help="just so many, spread from those with most statements to those "
+                                                         "with fewest"),
+                   force: bool = typer.Option(False, help="write again the ones already written")) -> None:
+    """Write a checked summary for each country that has none: what it has said at the United Nations since 2022, from
+    its own statements (src/wcs/profiles.py). What a run spends counts towards neither of the site's caps: it has its
+    own limit. Nothing is shown on the countries' pages until [profiles] shown is true. Stopping it (Ctrl+C) loses only
+    the one being written: run it again to go on. Exits 1 when the run stopped before the end."""
+    from wcs.profiles import write_profiles
+    from wcs.rag.pipeline import Pipeline
+
+    s = load_settings()
+    db = _state(s)
+    try:
+        done = write_profiles(s, db, Pipeline(s), _briefings(db), max_cost_usd=max_cost, only=only, sample=sample,
+                              force=force, hidden=_replies().all_hidden(), records_up_to=_records_up_to(s),
+                              clock=_clock(), progress=typer.echo)
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from None
+    held = sum(1 for o in done.outcomes if o.outcome.startswith("held back"))
+    typer.echo(f"{done.written} written, {held} held back, ${done.spent_usd:.2f} spent"
+               + (f"; stopped: {done.stopped}" if done.stopped else ""))
+    if done.stopped:
+        raise typer.Exit(1)
+
+
+@profiles_app.command("list")
+def profiles_list() -> None:
+    """Each country's standing summary: its address, when it was prepared and what it cost."""
+    from wcs.profiles import KINDS, current
+    from wcs.reference.countries import countries
+
+    s = load_settings()
+    db = _state(s)
+    archive, hidden = _briefings(db), _replies().all_hidden()
+    n, spent = 0, 0.0
+    for c in sorted(countries().by_code.values(), key=lambda c: c.name):
+        found = current(db, archive, c.code, hidden) if c.kind in KINDS else None
+        if found is not None:
+            version, b = found
+            n, spent = n + 1, spent + float(version.get("cost_usd") or 0)
+            typer.echo(f"{c.name:45} /b/{b.id}  {b.created_at[:10]}")
+    typer.echo(f"{n} summaries, ${spent:.2f} in all; "
+               + ("shown" if s.section("profiles").get("shown") else "not shown") + " on the countries' pages")
 
 
 if __name__ == "__main__":

@@ -91,7 +91,8 @@ CHANGED = {("usage", "per_visitor_daily_questions"): (40, 8), ("usage", "briefin
 
 # Sections added to config/settings.toml since the recording, for something new (each as the file has it): the
 # topic briefings (decision 27, 21 November 2026). Nothing read before reads them.
-LATER = {"topics": {"file": "topics.toml", "min_days": 6, "max_cost_usd": 3.0, "mode": "summary"}}
+LATER = {"topics": {"file": "topics.toml", "min_days": 6, "max_cost_usd": 3.0, "mode": "summary"},
+         "profiles": {"shown": False}}  # and whether the countries' summaries are shown (decision 64)
 # And the measurement switch, [ads] (decision 28, 22 November 2026): off with no tag in the real file. Its two
 # settings can come from the environment (WCS_ADS_MEASUREMENT, WCS_ADS_TAG), so a file without it reads as an empty
 # table, as it would with them unset.

@@ -119,6 +119,7 @@ from wcs.cards import card_png, counts_in_words, shown_counts
 from wcs.config import INSTRUCTIONS_VERSION, REPO_ROOT, SITE, Settings, load_settings
 from wcs.index.lance import has_record, open_index
 from wcs.messages import MESSAGES
+from wcs.profiles import for_page as profile_for_page
 from wcs.rag.answer import briefing_model
 from wcs.rag.checks import rechecked, shown
 from wcs.rag.pipeline import AskRequest, Pipeline
@@ -828,8 +829,15 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
             raise HTTPException(423, note)
         # a topic briefing (decision 27) is labelled with its topic, whose page it links to, never as a reader's
         t = topics.topic(str((b.options or {}).get("topic") or ""))
+
+        def profile_of(code: str) -> dict[str, dict[str, str]]:
+            x = country_pages.entity(code.lower()) if code else None
+            return {} if x is None else {"profile": {"name": x.name, "path": x.path}}
+
         return {"id": b.id, "at": b.created_at, "question": b.question, "options": b.options,
                 "topic": None if t is None else {"title": t.title, "path": t.path},
+                # a country's summary (decision 64): the site's question, the same for every country
+                **profile_of(str((b.options or {}).get("profile") or "")),
                 "events": [without_counts(e) for e in shown(rechecked(b.events))]}
 
     left_off = left_off_log(settings)
@@ -1018,7 +1026,10 @@ def create_app(settings: Settings | None = None, pipeline: Pipeline | None = Non
         votes, topics, settings.parquet_dir, today=lambda: clock.now().date(),
         hidden_records=lambda: hidden_records(replies.all_hidden()),
         statements=lambda code: [as_shown(s) for s in replies.published(items=[], about=code)],
-        not_endorsed=NOT_ENDORSED, briefings=model_available, council=council)
+        not_endorsed=NOT_ENDORSED, briefings=model_available, council=council,
+        # each country's summary, once the owner has read some (decision 64)
+        profile=(lambda code: profile_for_page(db, parts.archive, code, replies.all_hidden()))
+        if settings.section("profiles").get("shown") is True else None)
     app.state.countries = country_pages
 
     site = Path(settings.section("site").get("dir") or SITE_DIR)

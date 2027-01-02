@@ -155,6 +155,18 @@ MODE_INSTRUCTIONS = {
         "points of agreement and contention, each quoting and citing an example; and finally the 'About the "
         "evidence:' paragraph, including what the supplied records do not cover. Roughly 700-1300 words."
     ),
+    # a country's page (decision 64, wcs.profiles): one country's own statements, so by subject and not by group
+    "profile": (
+        "Every search result is a statement by the same country, so write about its positions subject by subject: no "
+        "groups of countries and no stance labels. Open with the line '**In brief**' followed by three or four "
+        "bullets, each a single sentence giving one specific position, proposal, demand or criticism of the country's, "
+        "with its cited example and date. Then one short section for each of three to five subjects: a bold label "
+        "naming the subject in neutral words and nothing else, then one to three sentences or bullets giving what it "
+        "said, when, with a short exact quotation where the words matter, each cited. Where it said different things on "
+        "different dates, give each with its date and leave the comparison to the reader. Say who spoke only where the "
+        "office matters, as the title gives it. End with the short 'About the evidence:' paragraph. Keep it to roughly "
+        "300-400 words."
+    ),
 }
 
 GROUP_BY_INSTRUCTIONS = {

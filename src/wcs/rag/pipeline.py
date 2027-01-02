@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 @dataclass
 class AskRequest:
     question: str
-    mode: str = "summary"                       # summary | comprehensive
+    mode: str = "summary"                       # summary | comprehensive | profile (a country's page, wcs.profiles)
     plan: dict[str, Any] | None = None          # a plan to use instead of reading the question (tests and tools;
                                                 # the public API takes none): never its own question
     recency: float | None = None
@@ -43,6 +43,8 @@ class AskRequest:
     history: list[dict[str, str]] = field(default_factory=list)
     note: str = ""                               # what a topic's briefing is asked besides its question
                                                 # (prompts.topic_note); never from a reader
+    records: list[dict[str, Any]] | None = None  # the statements a country's summary is written from, chosen from the
+                                                # record by rule (wcs.profiles): nothing is then searched for
 
 
 def plan_note(plan: QueryPlan, engine: Engine, evidence: dict[str, Any] | None = None) -> str:
@@ -135,6 +137,9 @@ class Pipeline:
 
     def find(self, plan: QueryPlan, req: AskRequest):
         """The evidence for a plan: (search result, votes, numbered sources). Free: no model call."""
+        if req.records is not None:
+            result = self.engine.given(req.records, plan.group_by)
+            return result, [], build_sources(result.records, [], plan.group_by, 0)
         limit = int(self.settings.answer.get(
             "comprehensive_sources" if req.mode == "comprehensive" else "summary_sources", 24))
         by_symbol = self.votes.by_symbol(req.question, VOTES_ASKED)

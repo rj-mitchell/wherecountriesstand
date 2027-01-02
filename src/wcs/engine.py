@@ -361,6 +361,12 @@ class Engine:
                                    else None, passage, s.breakdown()))
         return out
 
+    def given(self, records: list[dict[str, Any]], group_by: str = "region") -> SearchResult:
+        """Records chosen without a search (a country's summary, ``wcs.profiles``), as the evidence carries them."""
+        hidden = set(self.hidden_records()) if self.hidden_records is not None else set()
+        out = [self._shown(r, None, {}, {}) for r in records if r["record_id"] not in hidden]
+        return SearchResult([], out, not out, len(out), False, None, evidence_summary(out, group_by))
+
     def _shown(self, rec: dict[str, Any], groups: list[str] | None, passage: dict[str, Any],
                ranking: dict[str, Any]) -> dict[str, Any]:
         """A stored record as the evidence carries it. ``groups``: its speaker's groups on the day, if known."""

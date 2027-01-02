@@ -182,6 +182,26 @@ title, area, question, one-line description and `date_from`, and deploy; then ru
 answer. Each topic adds about 17 cents a week. To remove one, delete it from the file and deploy: its page goes,
 and its briefings stay at their own addresses.
 
+## The countries' summaries
+
+Each country's summary (decision 64) is written by hand, never on a schedule:
+
+```bash
+docker compose run --rm -T app wcs profiles write --max-cost 2 --sample 10   # ten, from the longest record to the shortest
+docker compose run --rm -T app wcs profiles write --max-cost 15              # every country that has none yet
+docker compose run --rm -T app wcs profiles write --max-cost 1 --only ken --force   # one again
+docker compose run --rm -T app wcs profiles list                             # those standing, with their addresses
+```
+
+- `--max-cost` is the run's own limit in US dollars; what it spends counts towards neither of the site's caps and is
+  not in `wcs usage`. It stops before a summary that could pass the limit, and after three failures one after another.
+- Stopping it loses only the one being written. Run it again to go on: a country that has one is passed over.
+- One "held back" had a passage that could mislead, at both attempts, and was not saved; running again tries once more.
+- They are kept at `/b/<id>` and shown on the countries' pages only once `[profiles] shown` is true in
+  `config/settings.toml`. The lines on `about.html` and `methodology.html` that say a country's page is written with no
+  AI are to change with it.
+- To withdraw one, `wcs withdraw <id> --reason "…"`: the page shows the version before it, or none.
+
 ## The General Debate
 
 The sessions before the 79th (2023 and earlier) come from the General Debate corpus. Its authors add each new

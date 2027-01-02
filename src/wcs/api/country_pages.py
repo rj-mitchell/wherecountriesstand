@@ -18,6 +18,9 @@ of reply. Nothing here compares one country's votes with another's: counts and l
 What is read from the records and the votes file is kept until the files change (their times and sizes), as the vote
 pages keep theirs, so the update that reads in new records or a new votes file is all it takes for the pages to
 follow: there is nothing to build on the server.
+
+The one exception to "no AI" is a country's summary (decision 64, ``wcs.profiles``), where the owner has them shown
+(``[profiles] shown``): its opening points, labelled as written by AI, with a link to the whole of it.
 """
 
 from __future__ import annotations
@@ -333,7 +336,8 @@ class CountryPages:
                  statements: Callable[[str], list[dict[str, Any]]] = lambda _code: [],
                  not_endorsed: str = "",
                  briefings: Callable[[], bool] = lambda: True,
-                 council: CouncilVotePages | None = None):
+                 council: CouncilVotePages | None = None,
+                 profile: Callable[[str], dict[str, Any] | None] | None = None):
         self.votes = votes
         self.council = council or CouncilVotePages(votes)
         self.topics = topics
@@ -343,6 +347,7 @@ class CountryPages:
         self.statements = statements
         self.not_endorsed = not_endorsed
         self.briefings = briefings
+        self.profile = profile  # a country's summary (decision 64), or None while they are not shown
         self.frame = ""
         self._lock = threading.Lock()
         self._entities: dict[str, Entity] | None = None
@@ -565,7 +570,8 @@ class CountryPages:
                  "States, and for Kosovo, which speaks in the Security Council’s record: each with its groups, its "
                  "latest statements and its recorded votes in the General Assembly, from the UN’s records.</p>",
                  "<p>Which places have a page follows the UN’s own lists and records, under the UN’s names, and "
-                 "implies no view on any place’s status. Each page is written from the record, with no AI.</p>",
+                 "implies no view on any place’s status. Each page is written from the record, with no AI"
+                 + (", but for the summary at the top of some pages, which says so" if self.profile else "") + ".</p>",
                  '<nav class="country-jump" aria-label="On this page"><ul>'
                  + "".join(f'<li><a href="#{anchor}">{e(name)}</a></li>' for anchor, name in jumps) + "</ul></nav>",
                  '<h2 id="a-z">Member States and observer States, A to Z</h2>',
@@ -698,6 +704,22 @@ class CountryPages:
                 '<p class="country-ask__note">Finish the question, or write your own. A briefing includes the '
                 "statements of the countries a question names, where they have spoken on the subject.</p>"
                 "</form>")
+
+    def _profile(self, x: Entity) -> str:
+        """Its summary's opening points (decision 64), labelled as AI's, with the link to the whole of it and its
+        sources. Nothing where summaries are not shown, or it has none."""
+        found = self.profile(x.code) if self.profile else None
+        if not found:
+            return ""
+        points = "".join(f"<li>{e(p)}</li>" for p in found["points"])
+        return ('<section class="country-profile" aria-labelledby="profile-head">'
+                '<h2 id="profile-head">What it has said since 2022</h2>'
+                f'<p class="country-profile__by">A summary written by AI on {e(long_date(found["prepared_at"]))} from a '
+                "selection of its own statements at the United Nations, with every quotation and source checked. The "
+                "same question is set by this site for every country.</p>"
+                f"<ul>{points}</ul>"
+                f'<p class="record-more"><a href="{e(found["path"])}">Read the whole summary, with its sources</a></p>'
+                "</section>")
 
     INTRO = ("<p>Its most recent statements in the Security Council and the General Assembly (the General Debate, "
              "and the Assembly’s other plenary meetings), newest first, with rights of reply as records of their own. "
@@ -1125,6 +1147,7 @@ class CountryPages:
             self._contents(statements, votes, explanations, council, period, topics, published),
             '<div class="vote-layout"><div class="vote-main">',
             groups,
+            (profile := self._profile(x)),
             self._form(x),
             statements,
             votes,
@@ -1134,7 +1157,8 @@ class CountryPages:
             topics,
             published,
             self._sister(x),
-            '<p class="vote-source">Written from the UN’s records and its voting data, with no AI. The UN’s names '
+            '<p class="vote-source">Written from the UN’s records and its voting data, with no AI'
+            + (", but for the summary marked as AI’s" if profile else "") + ". The UN’s names "
             "and status are used throughout.</p>",
             "</div>" + self._named(x.path) + "</div>",
         ])

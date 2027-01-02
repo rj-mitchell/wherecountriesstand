@@ -748,8 +748,8 @@ function handle(ev, st) {
       if (ev.answer && ev.answer.no_records) $("briefing").append(tryAnother());
       else if (!ev.answer && st.searched && !st.sources.length) $("briefing").append(tryAnother("No records found. "));
     }
-    // not for a topic's briefing, whose question is about the United Nations (decision 27)
-    if (ev.answer && !ev.answer.no_records && !st.topic) sisters($("question").textContent, st.countries);
+    // not for a topic's briefing or a country's summary, whose question is about the United Nations (decisions 27, 64)
+    if (ev.answer && !ev.answer.no_records && !st.topic && !st.profile) sisters($("question").textContent, st.countries);
     if (ev.note) note(ev.note);
     if (ev.cached && !st.saved) note("This briefing was written earlier for the same question and the same data.");
     if (ev.briefing_id) { saved(ev.briefing_id, st); showStatements(ev.briefing_id); }
@@ -878,13 +878,16 @@ async function openSaved(id) {
   reset(b.question);
   // a topic briefing, prepared every week (decision 27), is the site's, not a reader's: it is labelled with its topic
   if (b.topic) $("asked").replaceChildren("Topic briefing, ", el("a", { href: b.topic.path }, b.topic.title), ":");
+  // a country's summary (decision 64) is the site's too: the same question is set for every country
+  if (b.profile) $("asked").replaceChildren("Summary for ", el("a", { href: b.profile.path }, b.profile.name),
+    ", a question this site sets for every country:");
   $("q").value = b.question;
   hint(false);
   clearShown();
   const mode = b.options && b.options.mode === "comprehensive" ? "comprehensive" : "summary";
   setKind(mode, !!(b.options && b.options.sources_only));
   written(b.at.slice(0, 10));
-  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null };
+  const st = { drafting: null, saved: b.at.slice(0, 10), sources: [], id, topic: b.topic || null, profile: b.profile || null };
   for (const ev of b.events) handle(ev, st);
 }
 

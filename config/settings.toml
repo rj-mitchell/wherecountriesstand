@@ -203,6 +203,11 @@ max_cost_usd = 3.0
 # Summary briefings (decision 14), as a reader's question gets unless they choose otherwise.
 mode = "summary"
 
+[profiles]
+# Each country's summary (docs/DECISIONS.md, 64): whether its page shows it. Off until the owner has read a few after a
+# run of `wcs profiles write`; the summaries are written and kept either way, at /b/<id>.
+shown = false
+
 [logs]
 # The structured log of briefings (data/logs/briefings.jsonl): one line for each stage a briefing reaches and one
 # for how it ended, never a reader's words. Kept for 14 days or 50 MB, whichever is less (wts-core docs/adr/0012).
